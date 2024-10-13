@@ -1,0 +1,64 @@
+//
+//  MediaPlayable.swift
+//  my-music-app
+//
+//  Created by Deepak Malkan on 9/11/24.
+//
+
+#if os(iOS)
+import Foundation
+import MediaPlayer
+import SwiftUI
+import AVKit
+
+/// A PlayableItem that represents an audio item in the user's media library (manually downloaded audio data).
+/// The Item is based on MPMediaItem which is available only on iOS.
+@available(iOS 15, *)
+class UserLibraryPlayableItem: PlayableItem {
+    var mediaItem: MPMediaItem
+    
+    override var url: URL? {
+        mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
+    }
+    
+    init (id: Int, name: String, mediaItem: MPMediaItem) {
+        self.mediaItem = mediaItem
+        super.init (id: id, name: name)
+    }
+    
+    override func getImage () -> Image {
+        guard let artwork = mediaItem.artwork else { return getDefaultImage () }
+        guard let image = artwork.image (at: CGSize (width: 40, height: 40)) else { return getDefaultImage ()}
+        return Image (uiImage: image)
+    }
+    
+    /*
+    override func getProperty (property: PlayableProperty?) -> String? {
+        guard let property = property else { return nil }
+        
+        switch property {
+        case .Album:
+            return mediaItem.albumTitle
+        case .Artist:
+            return mediaItem.artist
+        case .Composer:
+            return mediaItem.comments
+        case .Genre:
+            return mediaItem.genre
+        case .Language:
+            return nil // not supported by MPMediaItem
+        case .Title:
+            return mediaItem.title
+        case .Track:
+            return String (mediaItem.albumTrackNumber)
+        case .Year:
+            guard let releaseDate = mediaItem.releaseDate else { return nil }
+            let dateFormatter = DateFormatter ()
+            dateFormatter.dateFormat = "yyyy"
+            let year: String = dateFormatter.string (from: releaseDate)
+            return year
+        }
+    }
+     */
+}
+#endif
