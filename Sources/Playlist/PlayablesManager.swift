@@ -12,7 +12,7 @@ import SetExpression
 /// A PlayablesProvider manages & provides the list of playables that a MusicPlayer lists.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
-public class PlayablesProvider: ObservableObject {
+public class PlayablesManager: ObservableObject {
     public let allPlaylist: StaticPlaylist
     public let selectedPlaylist: Playlist
     
