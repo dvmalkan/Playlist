@@ -8,10 +8,10 @@ struct Playlist {
         return extractMusicItemsFromPath (path:"/Users/deepakmalkan/Music/Music/Media.localized")
     }
     
-    private func getPlaylistProvider () -> PlaylistProvider {
+    private func getPlaylistManager () -> PlaylistManager {
         let allPlaylist = getAllPlaylist ()
         
-        return PlaylistProvider (allPlaylist: allPlaylist)
+        return PlaylistManager (allPlaylist: allPlaylist)
     }
     
     @Test func testAllPlaylist () async throws {
@@ -19,16 +19,16 @@ struct Playlist {
         #expect (allPlaylist.getPlayables() != nil)
     }
     
-    @Test func testPlaylistProvider () async throws {
-        let playlistProvider = getPlaylistProvider ()
-        #expect (playlistProvider != nil)
+    @Test func testPlaylistManager () async throws {
+        let playlistManager = getPlaylistManager ()
+        #expect (playlistManager != nil)
     }
     
     @Test func testDynamicPlaylist () async throws {
-        let playlistProvider = getPlaylistProvider ()
-        #expect (playlistProvider != nil)
+        let playlistManager = getPlaylistManager ()
+        #expect (playlistManager != nil)
         
-        let allPlaylist = playlistProvider.allPlaylist
+        let allPlaylist = playlistManager.allPlaylist
         #expect (allPlaylist != nil)
         
         if #available(iOS 15, *) {

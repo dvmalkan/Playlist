@@ -1,5 +1,5 @@
 //
-//  PlayableProvider.swift
+//  PlayablesManager.swift
 //  my-music-app
 //
 //  Created by Deepak Malkan on 9/19/24.
@@ -9,7 +9,7 @@ import Foundation
 import MyUtilLib
 import SetExpression
 
-/// A PlayablesProvider manages & provides the list of playables that a MusicPlayer lists.
+/// A PlayablesManager manages & provides the list of playables that a MusicPlayer lists.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
@@ -18,8 +18,6 @@ public class PlayablesManager: ObservableObject {
     
     private var workingPlaylist: DynamicPlaylist
     private var inEditMode: Bool?
-    // private(set) var workingPlayables: [Playable]?
-    // private var filterText: String?
     
     @available(iOS 17.0, *)
     public init (allPlaylist: StaticPlaylist, selectedPlaylist: Playlist) {

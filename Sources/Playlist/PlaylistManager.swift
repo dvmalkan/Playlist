@@ -13,8 +13,6 @@ import MyUtilLib
 @available(iOS 13.0, *)
 @available(macOS 10.15, *)
 public class PlaylistManager: ObservableObject {
-    // static let singleton = PlaylistProvider ()
-    
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
     
