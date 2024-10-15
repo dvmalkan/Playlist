@@ -24,25 +24,6 @@ public class PlaylistProvider: ObservableObject {
         try! addPlaylist (playlist: allPlaylist)
     }
     
-    /*
-    static func get () -> PlaylistProvider {
-        return singleton
-    }
-     */
-    
-/*
-    static func setupAllPlaylist () {
-    #if targetEnvironment(simulator)
-            print ("Simulator Resource Bundle")
-            allPlaylist = extractMusicItemsFromSimulatorResourceBundle ()
-    #else
-            print ("User Library")
-            allPlaylist = extractMusicItemsFromUserLibrary ()
-    #endif
-        singleton.playlistDict[allPlaylist!.name] = allPlaylist!
-        }
- */
-    
     public func addPlaylist (playlist: Playlist) throws {
         if playlistDict != nil && playlistDict![caseInsensitive: playlist.name] != nil {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(playlist.name) already exists")
@@ -147,7 +128,7 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
 
 #if os(iOS)
 @available(iOS 15, *)
-public func extractMusicItemsFromUserLibrary () -> StaticPlaylist? {
+public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
         var playableList = [Playable] ()
         
         // let songs = MPMediaQuery.songs ()
