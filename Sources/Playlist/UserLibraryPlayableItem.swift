@@ -14,19 +14,19 @@ import AVKit
 /// A PlayableItem that represents an audio item in the user's media library (manually downloaded audio data).
 /// The Item is based on MPMediaItem which is available only on iOS.
 @available(iOS 15, *)
-class UserLibraryPlayableItem: PlayableItem {
+public class UserLibraryPlayableItem: PlayableItem {
     var mediaItem: MPMediaItem
     
     override var url: URL? {
         mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
-    init (id: Int, name: String, mediaItem: MPMediaItem) {
+    public init (id: Int, name: String, mediaItem: MPMediaItem) {
         self.mediaItem = mediaItem
         super.init (id: id, name: name)
     }
     
-    override func getImage () -> Image {
+    public override func getImage () -> Image {
         guard let artwork = mediaItem.artwork else { return getDefaultImage () }
         guard let image = artwork.image (at: CGSize (width: 40, height: 40)) else { return getDefaultImage ()}
         return Image (uiImage: image)

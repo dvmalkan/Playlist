@@ -5,6 +5,6 @@
 //  Created by Deepak Malkan on 10/9/24.
 //
 
-enum ErrorPlaylistCreate: Error {
+public enum ErrorPlaylistCreate: Error {
     case AlreadyExists(String)
 }

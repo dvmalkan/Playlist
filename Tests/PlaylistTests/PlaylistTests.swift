@@ -4,20 +4,19 @@ import Testing
 @Suite("Playlist")
 struct Playlist {
     
-    private func getAllPlaylist () -> StaticPlaylist? {
+    private func getAllPlaylist () -> StaticPlaylist {
         return extractMusicItemsFromPath (path:"/Users/deepakmalkan/Music/Music/Media.localized")
     }
     
     private func getPlaylistProvider () -> PlaylistProvider {
         let allPlaylist = getAllPlaylist ()
-        #expect (allPlaylist != nil)
         
-        return PlaylistProvider (allPlaylist: allPlaylist!)
+        return PlaylistProvider (allPlaylist: allPlaylist)
     }
     
     @Test func testAllPlaylist () async throws {
         let allPlaylist = getAllPlaylist ()
-        #expect (allPlaylist != nil)
+        #expect (allPlaylist.getPlayables() != nil)
     }
     
     @Test func testPlaylistProvider () async throws {
@@ -32,9 +31,13 @@ struct Playlist {
         let allPlaylist = playlistProvider.allPlaylist
         #expect (allPlaylist != nil)
         
-        await allPlaylist!.loadMetadata ()
+        if #available(iOS 15, *) {
+            await allPlaylist.loadMetadata ()
+        } else {
+            // No fallback on earlier versions
+        }
         
-        let dynamicPlaylist = DynamicPlaylist (name: "Lata", basePlaylist: allPlaylist!, filterExpression: "Lata")
+        let dynamicPlaylist = DynamicPlaylist (name: "Lata", basePlaylist: allPlaylist, filterExpression: "Lata")
         let dynamicPlayables = dynamicPlaylist.getPlayables ()
         #expect(dynamicPlayables != nil)
         #expect(dynamicPlayables!.count > 0)

@@ -9,7 +9,7 @@ import Foundation
 import AVKit
 
 /// Store of metadata extracted from the PlayableItem's url/file.
-class Metadata {
+public class Metadata {
     var metadataDict: [String:String]
 #if os(iOS)
     var image: UIImage?
@@ -18,22 +18,22 @@ class Metadata {
 #endif
 
 #if os(iOS)
-    init (metadataDict: [String:String], image: UIImage?) {
+    public init (metadataDict: [String:String], image: UIImage?) {
         self.metadataDict = metadataDict
         self.image = image
     }
 #elseif os(macOS)
-    init (metadataDict: [String:String], image: NSImage?) {
+    public init (metadataDict: [String:String], image: NSImage?) {
         self.metadataDict = metadataDict
         self.image = image
     }
 #endif
 
-    func getTag (tagId: String) -> String? {
+    public func getTag (tagId: String) -> String? {
         return metadataDict[tagId]
     }
 
-    func printData () {
+    public func printData () {
         print ("**** Printing data")
         for (identifier, value) in metadataDict {
             print("identifier: \(identifier) && value: \(value)")

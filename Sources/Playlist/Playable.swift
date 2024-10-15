@@ -15,29 +15,45 @@ import SetExpression
 /// Essentially we have created our own observations (or state changed propagation) mechanism, since we want to call a function of the observer
 /// when the 'Playable" finishes playing (as represented by the var finishedPlaying) rather than just send a generic update to the observer's view.
 /// At some point, we can generalize the implementation into a set of macros (TBD), or maybe use the Notification mechanism
-@available(macOS 10.15, *)
-@available(iOS 15, *)
-class Playable: SetElement, Hashable, Identifiable {
-    var playableItem: PlayableItem
-    var selectionId: Int = 0
+public class Playable: SetElement, Hashable, Identifiable {
     
-    var filterMessage: String?
+    public var id: Int { playableItem.id }
+    public var name: String { playableItem.name }
+    
+    public var playableItem: PlayableItem
+    public var selectionId: Int = 0
+    
+    public var filterMessage: String?
 
     private var audioPlayer: AVAudioPlayer? = nil
     private var audioPlayerHandler: AudioPlayerHandler? = nil
     
+    public init (
+        playableItem: PlayableItem,
+        selectionId: Int = 0,
+        filterMessage: String? = nil,
+        audioPlayer: AVAudioPlayer? = nil,
+        audioPlayerHandler: AudioPlayerHandler? = nil,
+        finishedPlaying: Bool = false,
+        observerList: [ObjectIdentifier : Playable.Observer] = [ObjectIdentifier : Observer] ()) {
+            
+        self.playableItem = playableItem
+        self.selectionId = selectionId
+        self.filterMessage = filterMessage
+        self.audioPlayer = audioPlayer
+        self.audioPlayerHandler = audioPlayerHandler
+        self.finishedPlaying = finishedPlaying
+        self.observerList = observerList
+    }
+    
     // static private var currentAudioPlayer: AVAudioPlayer? = nil
-    
-    var id: Int { playableItem.id }
-    var name: String { playableItem.name }
-    
     // To conform with Equatable protocol
-    static func == (lhs: Playable, rhs: Playable) -> Bool {
+    public static func == (lhs: Playable, rhs: Playable) -> Bool {
         return lhs.id == rhs.id
     }
 
     // To conform with Hashable protocol
-    func hash (into hasher: inout Hasher) {
+    public func hash (into hasher: inout Hasher) {
         hasher.combine(id)
     }
     
@@ -52,7 +68,7 @@ class Playable: SetElement, Hashable, Identifiable {
     // Part of the observations mechanism.
     private var observerList = [ObjectIdentifier : Observer] ()
 
-    init (playableItem: PlayableItem) {
+    public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
     }
     
@@ -71,7 +87,7 @@ class Playable: SetElement, Hashable, Identifiable {
         }
     }
     
-    func play () {
+    public func play () {
         if audioPlayer == nil {
             audioPlayer = getAudioPlayer()
         }
@@ -91,47 +107,47 @@ class Playable: SetElement, Hashable, Identifiable {
         // Playable.currentAudioPlayer = audioPlayer
     }
     
-    func playAt (atTime: Double) {
+    public func playAt (atTime: Double) {
         if audioPlayer != nil {
             audioPlayer!.currentTime = atTime
         }
     }
     
-    func isPlaying() -> Bool {
+    public func isPlaying() -> Bool {
         return audioPlayer != nil && audioPlayer!.isPlaying
     }
     
-    func pause () {
+    public func pause () {
         if audioPlayer != nil {
             audioPlayer!.pause ()
         }
     }
     
-    func stop () {
+    public func stop () {
         if audioPlayer != nil {
             audioPlayer!.stop ()
         }
     }
     
-    func getDuration() -> TimeInterval {
+    public func getDuration() -> TimeInterval {
         if audioPlayer != nil {
             return audioPlayer!.duration
         }
         return 0
     }
     
-    func getCurrentTime () -> TimeInterval {
+    public func getCurrentTime () -> TimeInterval {
         if audioPlayer != nil {
             return audioPlayer!.currentTime
         }
         return 0
     }
     
-    func registerHandler (audioPlayerHandler: AudioPlayerHandler) {
+    public func registerHandler (audioPlayerHandler: AudioPlayerHandler) {
         audioPlayer?.delegate = audioPlayerHandler
     }
     
-    func evaluateAtomicOperand (operand: String) -> EvalResult {
+    public func evaluateAtomicOperand (operand: String) -> EvalResult {
         if name.localizedStandardContains (operand) {
             return EvalResult.True("Matched \(name)")
         }
@@ -146,7 +162,7 @@ class Playable: SetElement, Hashable, Identifiable {
         return EvalResult.False
     }
 
-    func evaluateRangeOperand (from: Int, to: Int) -> EvalResult {
+    public func evaluateRangeOperand (from: Int, to: Int) -> EvalResult {
         guard let yearString = playableItem.getProperty (property: PlayableProperty.Year) else {
             return EvalResult.False
         }
@@ -157,7 +173,7 @@ class Playable: SetElement, Hashable, Identifiable {
         return year >= from && year <= to ? EvalResult.True("Matched Range for year \(year)") : EvalResult.False
     }
     
-    func evaluatePropertyAtomicOperand (property: String, value: String) -> EvalResult {
+    public func evaluatePropertyAtomicOperand (property: String, value: String) -> EvalResult {
         let allPlayableProperties = PlayableProperty.getAll ()
         for playableProperty in allPlayableProperties {
             if !playableProperty.rawValue.localizedCaseInsensitiveContains (property) {
@@ -177,9 +193,7 @@ class Playable: SetElement, Hashable, Identifiable {
 
 
 // Part of the Observations mechanism
-@available(macOS 10.15, *)
-@available(iOS 15, *)
-private extension Playable {
+public extension Playable {
     struct Observer {
         weak var playableObserver: PlayableObserver?
     }
@@ -196,10 +210,7 @@ private extension Playable {
     }
 }
     
-@available(macOS 10.15, *)
-@available(iOS 15, *)
-extension Playable {
-    
+public extension Playable {
     func addObserver (observer: PlayableObserver) {
         let id = ObjectIdentifier (observer)
         observerList[id] = Observer (playableObserver: observer)
@@ -212,11 +223,11 @@ extension Playable {
 }
 
 // The protocol defines the set of state changed response methods that a PlayableObserver implements. For now we have only one.
-protocol PlayableObserver: AnyObject {
+public protocol PlayableObserver: AnyObject {
     func playableFinishedPlaying ()
 }
 
-extension PlayableObserver {
+public extension PlayableObserver {
     // Have a default implementation. Currently, it is redundant. But when we have >1 methods in the PlayableObserver, then
     // it is helpful to have default implementations. This allows the observer to respond to only a subset of the state changed response
     // methods, not all.

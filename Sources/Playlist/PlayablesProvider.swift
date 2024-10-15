@@ -11,31 +11,29 @@ import SetExpression
 
 /// A PlayablesProvider manages & provides the list of playables that a MusicPlayer lists.
 @available(macOS 10.15, *)
-@available(iOS 13.0, *)
-@available(iOS 15, *)
-class PlayablesProvider: ObservableObject {
-    private let allPlaylist: StaticPlaylist
-    let selectedPlaylist: Playlist
+@available(iOS 17, *)
+public class PlayablesProvider: ObservableObject {
+    public let allPlaylist: StaticPlaylist
+    public let selectedPlaylist: Playlist
     
     private var workingPlaylist: DynamicPlaylist
     private var inEditMode: Bool?
     // private(set) var workingPlayables: [Playable]?
     // private var filterText: String?
     
-    
-    @available(iOS 15.0, *)
-    init (allPlaylist: StaticPlaylist, selectedPlaylist: Playlist) {
+    @available(iOS 17.0, *)
+    public init (allPlaylist: StaticPlaylist, selectedPlaylist: Playlist) {
         self.allPlaylist = allPlaylist
         self.selectedPlaylist = selectedPlaylist
         self.inEditMode = false
         self.workingPlaylist = DynamicPlaylist (name: "working", basePlaylist: selectedPlaylist)
     }
     
-    func setInEditMode (inEditMode: Bool) {
+    public func setInEditMode (inEditMode: Bool) {
         if self.inEditMode != nil && self.inEditMode! == inEditMode {
             return  // Nothing to do
         }
-            
+        
         self.inEditMode = inEditMode
         self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : selectedPlaylist)
         objectWillChange.send ()
@@ -51,11 +49,11 @@ class PlayablesProvider: ObservableObject {
         }
     }
     
-    func getWorkingPlayables () -> [Playable] {
+    public func getWorkingPlayables () -> [Playable] {
         return self.workingPlaylist.getPlayables () ?? [Playable] ()
     }
     
-    func getWorkingPlayables (filterText: String) -> [Playable] {
+    public func getWorkingPlayables (filterText: String) -> [Playable] {
         if !filterText.isEqual (self.workingPlaylist.filterExpression) {
             self.workingPlaylist.setFilterExpression (filterExpression: filterText)
             updateSelectionIds ()
@@ -86,8 +84,8 @@ class PlayablesProvider: ObservableObject {
         return compare
     }
         
-    @available(iOS 15.0, *)
-    func sortWorkingPlayables (sortOrder: SortOrder, organizeBy: PlayableProperty?) {
+    @available(iOS 17.0, *)
+    public func sortWorkingPlayables (sortOrder: PlayableSortOrder, organizeBy: PlayableProperty?) {
         workingPlaylist.sortOrder = sortOrder
         workingPlaylist.organizeBy = organizeBy
         workingPlaylist.sort ()

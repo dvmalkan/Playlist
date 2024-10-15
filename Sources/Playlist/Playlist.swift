@@ -13,34 +13,32 @@ import SetExpression
 /// The first is a traditional Playlist which is a static array of 0 or more Playables.
 /// The second is a dynamic Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 ///  Each of these two types of Playlists can be saved on disk. The base class by itself cannot be saved on disk.
-@available(macOS 10.15, *)
-@available(iOS 15, *)
 public class Playlist: SetElement, Identifiable {
-    var name: String
-    let isReadOnly: Bool
-    var selectionId: Int?
+    public var name: String
+    public let isReadOnly: Bool
+    public var selectionId: Int?
 
-    var sortOrder: SortOrder?
-    var organizeBy: PlayableProperty?
+    public var sortOrder: PlayableSortOrder?
+    public var organizeBy: PlayableProperty?
 
     fileprivate var playables: [Playable]?
-
-    init (name: String, isReadOnly: Bool) {
+    
+    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, organizeBy: PlayableProperty? = nil, playables: [Playable]? = nil) {
         self.name = name
         self.isReadOnly = isReadOnly
+        self.selectionId = selectionId
+        self.sortOrder = sortOrder
+        self.organizeBy = organizeBy
+        self.playables = playables
     }
     
-    init (name: String) {
-        self.name = name
-        self.isReadOnly = false
-    }
-        
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    func getImage () -> Image? {
+    public func getImage () -> Image? {
         return nil
     }
     
-    func getPlayables () -> [Playable]? {
+    public func getPlayables () -> [Playable]? {
         return playables
     }
     
@@ -66,7 +64,7 @@ public class Playlist: SetElement, Identifiable {
         return compare
     }
     
-    func sort () {
+    public func sort () {
         guard let sortOrder = self.sortOrder else { return }
         guard let playables = self.getPlayables () else { return }
         
@@ -81,8 +79,8 @@ public class Playlist: SetElement, Identifiable {
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {
-        if name.localizedStandardContains (operand) {
-            return EvalResult.True("Matched \(name)")
+        if self.name.localizedStandardContains (operand) {
+            return EvalResult.True("Matched \(self.name)")
         }
         return EvalResult.False
     }
@@ -97,19 +95,15 @@ public class Playlist: SetElement, Identifiable {
 }
 
 @available(macOS 10.15, *)
-@available(iOS 15, *)
 public class StaticPlaylist: Playlist {
-    override init (name: String) {
-        super.init (name: name)
-    }
     
-    init (name: String, isReadOnly: Bool, playables: [Playable]) {
+    public init (name: String, isReadOnly: Bool = false, playables: [Playable]? = nil) {
         super.init (name: name, isReadOnly: isReadOnly)
         
         self.playables = playables
     }
     
-    func hasPlayable (playable: Playable) -> Bool {
+    public func hasPlayable (playable: Playable) -> Bool {
         if self.playables == nil { return false }
         
         for currentPlayable in self.playables! {
@@ -120,7 +114,7 @@ public class StaticPlaylist: Playlist {
         return false
     }
     
-    func addPlayable (playable: Playable) {
+    public func addPlayable (playable: Playable) {
         if hasPlayable(playable: playable) { return }
         
         if self.playables == nil {
@@ -130,7 +124,7 @@ public class StaticPlaylist: Playlist {
         self.playables!.append (playable)
     }
     
-    func removePlayable (playable: Playable) {
+    public func removePlayable (playable: Playable) {
         if self.playables == nil {
             return
         }
@@ -141,58 +135,52 @@ public class StaticPlaylist: Playlist {
                 return
             }
         }
-        
     }
     
+    @available(iOS 15, *)
     @available(macOS 12, *)
-    func loadMetadata () async {
+    public func loadMetadata () async {
         guard let playables = self.getPlayables () else { return }
         for playable in playables {
             await playable.playableItem.loadMetadata ()
         }
     }
     
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    static func getImage () -> Image {
+    public static func getImage () -> Image {
         return Image (systemName: "music.note.list")
     }
     
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    override func getImage () -> Image? {
+    public override func getImage () -> Image? {
         return StaticPlaylist.getImage ()
     }
 }
 
-@available(macOS 10.15, *)
-@available(iOS 15.0, *)
 public class DynamicPlaylist: Playlist {
-    private var basePlaylist: Playlist
+    private var basePlaylist: Playlist?
     private(set) var filterExpression: String?
     
-    init (name: String, basePlaylist: Playlist) {
-        self.basePlaylist = basePlaylist
-        
-        super.init (name: name)
-    }
-    
-    init (name: String, basePlaylist: Playlist, filterExpression: String?) {
+    public init (name: String, basePlaylist: Playlist, filterExpression: String? = nil) {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
         
-        super.init (name: name)
+        super.init (name: name, isReadOnly: false)
     }
     
-    func setBasePlaylist (basePlaylist: Playlist) {
+    public func setBasePlaylist (basePlaylist: Playlist?) {
         self.basePlaylist = basePlaylist
         self.playables = nil
     }
     
-    func setFilterExpression (filterExpression: String?) {
+    public func setFilterExpression (filterExpression: String?) {
         self.filterExpression = filterExpression
         self.playables = nil
     }
     
-    override func getPlayables () -> [Playable]? {
+    public override func getPlayables () -> [Playable]? {
         if self.playables == nil {
             updateCurrentPlayables ()
         }
@@ -201,6 +189,7 @@ public class DynamicPlaylist: Playlist {
     }
     
     private func updateCurrentPlayables () {
+        guard let basePlaylist = self.basePlaylist else { return }
         guard let basePlayables = basePlaylist.getPlayables () else { return }
         if filterExpression == nil {
             self.playables = basePlayables
@@ -217,17 +206,19 @@ public class DynamicPlaylist: Playlist {
         }
     }
     
-    func filter (playables: [Playable]?) -> [Playable]? {
+    public func filter (playables: [Playable]?) -> [Playable]? {
         return nil
     }
     
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    static func getImage () -> Image {
+    public static func getImage () -> Image {
         return Image (systemName: "camera.filters")
     }
 
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    override func getImage () -> Image? {
+    public override func getImage () -> Image? {
         return DynamicPlaylist.getImage ()
     }
 }

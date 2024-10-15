@@ -6,7 +6,7 @@
 //
 
 /// List of commonly properties
-enum PlayableProperty: String {
+public enum PlayableProperty: String {
     case Album = "album"
     case Artist = "artist"
     case Composer = "composer"

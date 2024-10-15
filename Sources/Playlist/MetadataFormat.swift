@@ -5,17 +5,17 @@
 //  Created by Deepak Malkan on 9/28/24.
 //
 
-struct TagIdData {
+public struct TagIdData {
     let property: PlayableProperty
     let tagId: String
     
-    init (property: PlayableProperty, tagId: String) {
+    public init (property: PlayableProperty, tagId: String) {
         self.property = property
         self.tagId = tagId
     }
 }
     
-enum MetadataFormat {
+public enum MetadataFormat {
     case mp3
     case mp4
     
@@ -48,7 +48,7 @@ enum MetadataFormat {
     }
     
     /// Mapping of commonly used properties to its respective tagIds depending on type
-    static func getPlayablePropertyTagIdDict (format: MetadataFormat) -> [PlayableProperty: TagIdData]? {
+    public static func getPlayablePropertyTagIdDict (format: MetadataFormat) -> [PlayableProperty: TagIdData]? {
         switch format {
         case .mp3:
             return getPlayablePropertyMp3TagIdDict ()
@@ -68,7 +68,7 @@ enum MetadataFormat {
         return tagIdDict
     }
     
-    static func getTagIdDict (format: MetadataFormat) -> [String: TagIdData]? {
+    public static func getTagIdDict (format: MetadataFormat) -> [String: TagIdData]? {
         switch format {
         case .mp3:
             return getTagIdDict (tagDict: getPlayablePropertyMp3TagIdDict())

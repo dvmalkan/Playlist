@@ -10,10 +10,8 @@ import SwiftUI
 import AVKit
 
 /// A base class that represents a music/audio item
-@available(macOS 10.15, *)
-@available(iOS 13.0, *)
-class PlayableItem : Hashable, Identifiable {
-    let id: Int
+public class PlayableItem : Hashable, Identifiable {
+    public let id: Int
     let name: String
     var metadataFormat: MetadataFormat?
     var metadata: Metadata?
@@ -23,32 +21,34 @@ class PlayableItem : Hashable, Identifiable {
        return nil
     }
 
-    init (id: Int, name: String) {
+    public init (id: Int, name: String) {
         self.id = id
         self.name = name
     }
     
     // To conform with Equatable protocol
-    static func == (lhs: PlayableItem, rhs: PlayableItem) -> Bool {
+    public static func == (lhs: PlayableItem, rhs: PlayableItem) -> Bool {
         return lhs.id == rhs.id
     }
 
     // To conform with Hashable protocol
-    func hash (into hasher: inout Hasher) {
+    public func hash (into hasher: inout Hasher) {
         hasher.combine(id)
     }
     
-    func filter (searchText: String) -> Bool {
+    public func filter (searchText: String) -> Bool {
         return name.localizedCaseInsensitiveContains (searchText)
     }
     
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    func getDefaultImage () -> Image {
+    public func getDefaultImage () -> Image {
         return Image (systemName: "waveform")
     }
     
+    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    func getImage () -> Image {
+    public func getImage () -> Image {
         guard let metadata = metadata else { return getDefaultImage () }
 #if os(iOS)
         guard let image = metadata.image else { return getDefaultImage () }
@@ -71,15 +71,15 @@ class PlayableItem : Hashable, Identifiable {
     }
     
 
-    func getProperty (property: PlayableProperty?) -> String? {
+    public func getProperty (property: PlayableProperty?) -> String? {
         guard let property = property else { return nil }
         
         return getMetadataProperty (property: property)
     }
     
-    @available(macOS 12, *)
     @available(iOS 15, *)
-    func loadMetadata () async {
+    @available(macOS 12, *)
+    public func loadMetadata () async {
         if self.metadata != nil {
             print ("Metadata already loaded for item: \(self.name)")
             return
@@ -174,7 +174,7 @@ class PlayableItem : Hashable, Identifiable {
         self.metadata = Metadata (metadataDict: metadataDict, image: image)
     }
 
-    func printMetadata () {
+    public func printMetadata () {
         guard let metadata = self.metadata else {
             print ("MetadataDict not loaded for item \(self.name)")
             return

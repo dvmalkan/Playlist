@@ -10,17 +10,18 @@ import MediaPlayer
 import SetExpression
 import MyUtilLib
 
-@available(macOS 10.15, *)
 @available(iOS 13.0, *)
-@available(iOS 15.0, *)
-class PlaylistProvider: ObservableObject {
+@available(macOS 10.15, *)
+public class PlaylistProvider: ObservableObject {
     // static let singleton = PlaylistProvider ()
     
-    var allPlaylist: StaticPlaylist?
-    private var playlistDict = [String: Playlist] ()
+    public var allPlaylist: StaticPlaylist
+    public var playlistDict: [String: Playlist]?
     
-    init (allPlaylist: StaticPlaylist) {
+    public init (allPlaylist: StaticPlaylist) {
         self.allPlaylist = allPlaylist
+        
+        try! addPlaylist (playlist: allPlaylist)
     }
     
     /*
@@ -42,25 +43,34 @@ class PlaylistProvider: ObservableObject {
         }
  */
     
-    func addPlaylist (playlist: Playlist) throws {
-        if playlistDict[caseInsensitive: playlist.name] != nil {
+    public func addPlaylist (playlist: Playlist) throws {
+        if playlistDict != nil && playlistDict![caseInsensitive: playlist.name] != nil {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(playlist.name) already exists")
         }
         
-        playlistDict[playlist.name] = playlist
+        if playlistDict == nil {
+            playlistDict = [String: Playlist] ()
+        }
+        
+        playlistDict![playlist.name] = playlist
         
         objectWillChange.send ()
     }
     
-    func removePlaylist (playlist: Playlist?) {
-        guard let playlist = playlist else { return }
-        playlistDict.removeValue (forKey: playlist.name)
+    public func removePlaylist (playlist: Playlist) {
+        if playlistDict == nil { return }
+        
+        playlistDict!.removeValue (forKey: playlist.name)
     }
     
-    func getPlaylists (filterText: String) -> [Playlist] {
+    public func getPlaylists (filterText: String) -> [Playlist] {
         var allPlaylists = [Playlist] ()
         
-        for playlist in playlistDict.values {
+        if playlistDict == nil {
+            return allPlaylists
+        }
+        
+        for playlist in playlistDict!.values {
             playlist.selectionId = nil
             allPlaylists.append (playlist)
         }
@@ -80,8 +90,12 @@ class PlaylistProvider: ObservableObject {
         return filterPlaylists
     }
     
-    func getPlaylist (selectionId: Int) -> Playlist? {
-        for playlist in playlistDict.values {
+    public func getPlaylist (selectionId: Int) -> Playlist? {
+        if playlistDict == nil {
+            return nil
+        }
+        
+        for playlist in playlistDict!.values {
             if playlist.selectionId != nil {
                 if playlist.selectionId == selectionId {
                     return playlist
@@ -93,19 +107,9 @@ class PlaylistProvider: ObservableObject {
 }
 
 @available(macOS 10.15, *)
-@available(iOS 15.0, *)
-public func extractMusicItemsFromSimulatorResourceBundle () -> StaticPlaylist? {
-    let path = Bundle.main.resourcePath
-    return extractMusicItemsFromPath (path: path)
-}
-    
-@available(macOS 10.15, *)
-@available(iOS 15.0, *)
-public func extractMusicItemsFromPath (path: String?) -> StaticPlaylist? {
-    guard let path = path else { return nil }
-    
-    let suffixList = ["m4a", "mp3"]
+public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
     var playableList = [Playable] ()
+    let suffixList = ["m4a", "mp3"]
     
     do {
         let pathURL = URL (fileURLWithPath: path)
@@ -120,7 +124,9 @@ public func extractMusicItemsFromPath (path: String?) -> StaticPlaylist? {
                     if fileAttributes.isRegularFile! {
                         for suffix in suffixList {
                             if (fileString.hasSuffix (suffix)) {
-                                let name = (fileString as NSString).deletingPathExtension
+                                let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
+                                let name = rawName.replacingOccurrences(of: "%20", with: " ")
+                                                                           
                                 let playableItem = FileURLPlayableItem (id:id, name:name, fileURL: fileURL)
                                 let playable = Playable (playableItem: playableItem)
                                 playableList.append (playable)
@@ -139,7 +145,7 @@ public func extractMusicItemsFromPath (path: String?) -> StaticPlaylist? {
     return StaticPlaylist (name: "All", isReadOnly: true, playables: playableList)
 }
 
-/*
+#if os(iOS)
 @available(iOS 15, *)
 public func extractMusicItemsFromUserLibrary () -> StaticPlaylist? {
         var playableList = [Playable] ()
@@ -170,5 +176,4 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist? {
         }
         return StaticPlaylist (name: "All", isReadOnly: true, playables: playableList)
     }
- */
-
+#endif
