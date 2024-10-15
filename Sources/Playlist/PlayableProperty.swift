@@ -12,12 +12,13 @@ public enum PlayableProperty: String {
     case Composer = "composer"
     case Genre = "genre"
     case Language = "language"
+    case Name = "name"
     case Title = "title"
     case Track = "track"
     case Year = "year"
     
     static func getAll () -> [PlayableProperty] {
-        return [.Album, .Artist, .Composer, .Genre, .Language, .Title, .Track, .Year]
+        return [.Album, .Artist, .Composer, .Genre, .Language, .Name, .Title, .Track, .Year]
     }
 }
 

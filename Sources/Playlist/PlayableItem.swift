@@ -74,7 +74,11 @@ public class PlayableItem : Hashable, Identifiable {
     public func getProperty (property: PlayableProperty?) -> String? {
         guard let property = property else { return nil }
         
-        return getMetadataProperty (property: property)
+        if property == .Name {
+            return self.name
+        } else {
+            return getMetadataProperty (property: property)
+        }
     }
     
     @available(iOS 15, *)
