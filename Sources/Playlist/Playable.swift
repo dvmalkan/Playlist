@@ -92,19 +92,11 @@ public class Playable: SetElement, Hashable, Identifiable {
             audioPlayer = getAudioPlayer()
         }
         
-        /*
-        if Playable.currentAudioPlayer != nil && audioPlayer != Playable.currentAudioPlayer {
-            Playable.currentAudioPlayer!.stop ()
-        }
-         */
-        
         audioPlayer!.prepareToPlay ()
         audioPlayer!.play ()
         
         audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
         finishedPlaying = false
-        
-        // Playable.currentAudioPlayer = audioPlayer
     }
     
     public func playAt (atTime: Double) {

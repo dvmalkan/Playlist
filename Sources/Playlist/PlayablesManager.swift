@@ -15,17 +15,17 @@ import SetExpression
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
     public let allPlaylist: StaticPlaylist
-    public let selectedPlaylist: Playlist
+    public let basePlaylist: Playlist
     
     private var workingPlaylist: DynamicPlaylist
     private var inEditMode: Bool?
     
     @available(iOS 17.0, *)
-    public init (allPlaylist: StaticPlaylist, selectedPlaylist: Playlist) {
+    public init (allPlaylist: StaticPlaylist, basePlaylist: Playlist) {
         self.allPlaylist = allPlaylist
-        self.selectedPlaylist = selectedPlaylist
+        self.basePlaylist = basePlaylist
         self.inEditMode = false
-        self.workingPlaylist = DynamicPlaylist (name: "working", basePlaylist: selectedPlaylist)
+        self.workingPlaylist = DynamicPlaylist (name: "working", basePlaylist: basePlaylist)
     }
     
     public func setInEditMode (inEditMode: Bool) {
@@ -34,7 +34,7 @@ public class PlayablesManager: ObservableObject {
         }
         
         self.inEditMode = inEditMode
-        self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : selectedPlaylist)
+        self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
         objectWillChange.send ()
     }
     
