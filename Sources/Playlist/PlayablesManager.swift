@@ -9,6 +9,8 @@ import Foundation
 import MyUtilLib
 import SetExpression
 
+fileprivate let WORKING_PLAYLIST_NAME = "working"
+
 /// A PlayablesManager manages & provides the list of playables that a MusicPlayer lists.
 /// The PlayablesManager is kept separate from PlaylistManager, since different panels listen to their respective changes.
 @available(macOS 10.15, *)
@@ -25,7 +27,7 @@ public class PlayablesManager: ObservableObject {
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist
         self.inEditMode = false
-        self.workingPlaylist = DynamicPlaylist (name: "working", basePlaylist: basePlaylist)
+        self.workingPlaylist = DynamicPlaylist (name: WORKING_PLAYLIST_NAME, basePlaylist: basePlaylist)
     }
     
     public func setInEditMode (inEditMode: Bool) {

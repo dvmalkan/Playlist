@@ -10,27 +10,149 @@
 import Foundation
 import SQLite3
 
-class mySQLite {
+class PlaylistDb {
+    var dbName: String
+    var db: OpaquePointer?
+    
+    private let MAIN_PLAYLIST_TABLE = "main_playlist_table"
+    private let STATIC_PLAYLIST_TABLE = "static_playlist_table"
+    private let DYNAMIC_PLAYLIST_TABLE = "dynamic_playlist_table"
+    private let PLAYLIST_NAME = "playlist_name"
+    private let PLAYLIST_TYPE = "playlist_type"
+    private let PLAYABLE_NAME = "playable_name"
+    private let FILTER_EXPRESSION = "filter_expression"
     
     internal static let SQLITE_STATIC = unsafeBitCast (0, to: sqlite3_destructor_type.self)
     internal static let SQLITE_TRANSIENT = unsafeBitCast (-1, to: sqlite3_destructor_type.self)
     
-    static func openDB (dbName: String) -> OpaquePointer? {
-        let fileURL = try! FileManager.default
-            .url (for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent (dbName)
-        
-        // open database
-        var db: OpaquePointer?
-        guard sqlite3_open (fileURL.path, &db) == SQLITE_OK else {
-            print("error opening database")
-            sqlite3_close (db)
-            return nil
-        }
-        
-        return db
+    init (dbName: String) {
+        self.dbName = dbName
     }
     
+    public func openOrCreate () throws {
+        // first try to open an existing database
+        if sqlite3_open_v2 (self.dbName, &self.db, SQLITE_OPEN_READWRITE, nil) != SQLITE_OK {
+            // try to create the database
+            if sqlite3_open_v2 (self.dbName, &self.db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) != SQLITE_OK {
+                sqlite3_close (self.db)
+                self.db = nil
+                
+                let errorMessage = String (cString: sqlite3_errmsg (db)!)
+                throw ErrorPlaylistSQLite.CannotOpenOrCreateDb(errorMessage)
+            }
+        }
+        
+        // Create tables, if necessary
+        try createTables ()
+    }
+    
+    public func close () {
+        sqlite3_close (self.db)
+        self.db = nil
+    }
+    
+    private func createTables () throws {
+        try createMainPlaylistTable ()
+        try createStaticPlaylistTable ()
+        try createDynamicPlaylistTable ()
+    }
+    
+    private func prepareStatement (sqlString: String) throws -> OpaquePointer? {
+        var statement: OpaquePointer?
+        if sqlite3_prepare_v2 (db, sqlString, -1, &statement, nil) != SQLITE_OK {
+            sqlite3_finalize (statement)
+            
+            let errorMessage = String (cString: sqlite3_errmsg (db)!)
+            throw ErrorPlaylistSQLite.CannotPrepareStatement(errorMessage)
+        }
+        
+        return statement
+    }
+    
+    private func runStatementSingleStep (statement: OpaquePointer?) throws {
+        if sqlite3_step (statement) != SQLITE_DONE {
+            sqlite3_finalize (statement)
+            
+            let errorMessage = String (cString: sqlite3_errmsg (db)!)
+            throw ErrorPlaylistSQLite.CannotCreateTable(errorMessage)
+        }
+    }
+    
+    private func bindText (statement: OpaquePointer?, valueIndex: Int, value: String) throws {
+        if sqlite3_bind_text (statement, Int32(valueIndex), NSString(string: value).utf8String, -1, nil) != SQLITE_OK {
+            sqlite3_finalize (statement)
+            
+            let errorMessage = String (cString: sqlite3_errmsg (db)!)
+            throw ErrorPlaylistSQLite.CannotBindText(errorMessage)
+
+        }
+    }
+
+    private func createTable (tableSQL: String) throws {
+        let createTableStatement = try prepareStatement (sqlString: tableSQL)
+        try runStatementSingleStep(statement: createTableStatement)
+        
+        // Finalize deletes the "createTableStatement" to free associated resources
+        sqlite3_finalize (createTableStatement)
+    }
+    
+    private func createMainPlaylistTable () throws {
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT PRIMARY KEY NOT NULL, \(PLAYLIST_TYPE) TEXT);"
+        try createTable (tableSQL: createTableSQL)
+    }
+    
+    private func createStaticPlaylistTable () throws {
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(STATIC_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT NOT NULL, \(PLAYABLE_NAME) TEXT NOT NULL, PRIMARY KEY(\(PLAYLIST_NAME), \(PLAYABLE_NAME)) FOREIGN KEY(\(PLAYLIST_NAME)) REFERENCES \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME)));"
+        try createTable (tableSQL: createTableSQL)
+    }
+    
+    private func createDynamicPlaylistTable () throws {
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(DYNAMIC_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT PRIMARY KEY NOT NULL, \(FILTER_EXPRESSION) TEXT, FOREIGN KEY(\(PLAYLIST_NAME)) REFERENCES \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME)));"
+        try createTable (tableSQL: createTableSQL)
+    }
+    
+    private func insertMainPlaylistTableRow (playlistName: String, playlistType: PlaylistPersistentType) throws {
+        let insertStatementSQL = "INSERT INTO \(MAIN_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYLIST_TYPE)) VALUES (?, ?);"
+
+        let insertStatement = try prepareStatement (sqlString: insertStatementSQL)
+        try bindText (statement: insertStatement, valueIndex: 1, value: playlistName)
+        try bindText (statement: insertStatement, valueIndex: 2, value: playlistType.rawValue)
+        try runStatementSingleStep (statement: insertStatement)
+        
+        sqlite3_finalize (insertStatement)
+    }
+    
+    public func insertStaticPlaylistRowInMainPlaylistTable (playlistName: String) throws {
+        try insertMainPlaylistTableRow (playlistName: playlistName, playlistType: PlaylistPersistentType.Static)
+    }
+
+    public func insertDynamicPlaylistRowInMainPlaylistTable (playlistName: String) throws {
+        try insertMainPlaylistTableRow (playlistName: playlistName, playlistType: PlaylistPersistentType.Dynamic)
+    }
+
+    public func insertStaticPlaylistTableRow (playlistName: String, playableName: String) throws {
+        let insertStatementSQL = "INSERT INTO \(STATIC_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYABLE_NAME)) VALUES (?, ?);"
+
+        let insertStatement = try prepareStatement (sqlString: insertStatementSQL)
+        try bindText (statement: insertStatement, valueIndex: 1, value: playlistName)
+        try bindText (statement: insertStatement, valueIndex: 2, value: playableName)
+        try runStatementSingleStep (statement: insertStatement)
+        
+        sqlite3_finalize (insertStatement)
+    }
+    
+    public func insertDynamicPlaylistTableRow (playlistName: String, filterExpression: String) throws {
+        let insertStatementSQL = "INSERT INTO \(DYNAMIC_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(FILTER_EXPRESSION)) VALUES (?, ?);"
+
+        let insertStatement = try prepareStatement (sqlString: insertStatementSQL)
+        try bindText (statement: insertStatement, valueIndex: 1, value: playlistName)
+        try bindText (statement: insertStatement, valueIndex: 2, value: filterExpression)
+        try runStatementSingleStep (statement: insertStatement)
+        
+        sqlite3_finalize (insertStatement)
+    }
+
+    /* Reference code from the links above
     static func exec_sql (db: OpaquePointer?) {
         if sqlite3_exec (db, "create table if not exists test (id integer primary key autoincrement, name text)", nil, nil, nil) != SQLITE_OK {
             let errmsg = String (cString: sqlite3_errmsg (db)!)
@@ -54,28 +176,6 @@ class mySQLite {
             let errmsg = String (cString: sqlite3_errmsg(db)!)
             print ("failure inserting foo: \(errmsg)")
         }
-    }
-    
-    func createTable (db: OpaquePointer?) {
-        let createTableSQL = """
-        CREATE TABLE Contact(Id INT PRIMARY KEY NOT NULL, Name CHAR(255));
-        """
-        
-        var createTableStatement: OpaquePointer?
-        // Compile the SQL statement into byte code and returns a status code
-        if sqlite3_prepare_v2 (db, createTableSQL, -1, &createTableStatement, nil) == SQLITE_OK {
-            // Runs the compiled statement. In this case, we only step once because this statement has a single result
-            if sqlite3_step (createTableStatement) == SQLITE_DONE {
-                print ("\nTable created.")
-            } else {
-                print ("\nTable is not created.")
-            }
-        } else {
-            print ("\nCREATE TABLE statement is not prepared.")
-        }
-        
-        // Finalize deletes the "createTableStatement" to free associated resources
-        sqlite3_finalize (createTableStatement)
     }
     
     func insert (db: OpaquePointer?) {
@@ -136,5 +236,5 @@ class mySQLite {
         
         sqlite3_finalize (queryStatement)
     }
-
+     */
 }

@@ -16,6 +16,7 @@ import SetExpression
 public class Playlist: SetElement, Identifiable {
     public var name: String
     public let isReadOnly: Bool
+    public let isPersistent: Bool
     public var selectionId: Int?
 
     public var sortOrder: PlayableSortOrder?
@@ -23,9 +24,10 @@ public class Playlist: SetElement, Identifiable {
 
     fileprivate var playables: [Playable]?
     
-    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, organizeBy: PlayableProperty? = nil, playables: [Playable]? = nil) {
+    public init (name: String, isReadOnly: Bool = false, isPersistent: Bool = true, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, organizeBy: PlayableProperty? = nil, playables: [Playable]? = nil) {
         self.name = name
         self.isReadOnly = isReadOnly
+        self.isPersistent = isPersistent
         self.selectionId = selectionId
         self.sortOrder = sortOrder
         self.organizeBy = organizeBy
@@ -97,8 +99,8 @@ public class Playlist: SetElement, Identifiable {
 @available(macOS 10.15, *)
 public class StaticPlaylist: Playlist {
     
-    public init (name: String, isReadOnly: Bool = false, playables: [Playable]? = nil) {
-        super.init (name: name, isReadOnly: isReadOnly)
+    public init (name: String, isReadOnly: Bool = false, isPersistent: Bool = true, playables: [Playable]? = nil) {
+        super.init (name: name, isReadOnly: isReadOnly, isPersistent: isPersistent)
         
         self.playables = playables
     }

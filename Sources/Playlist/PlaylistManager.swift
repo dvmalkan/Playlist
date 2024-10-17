@@ -10,6 +10,8 @@ import MediaPlayer
 import SetExpression
 import MyUtilLib
 
+fileprivate let ALL_PLAYLIST_NAME = "All"
+
 @available(iOS 13.0, *)
 @available(macOS 10.15, *)
 public class PlaylistManager: ObservableObject {
@@ -42,20 +44,40 @@ public class PlaylistManager: ObservableObject {
         playlistDict!.removeValue (forKey: playlist.name)
     }
     
+    public func createStaticPlaylist (name: String) throws -> StaticPlaylist {
+        let playlist = StaticPlaylist (name: name)
+        
+        try addPlaylist (playlist: playlist)
+        
+        return playlist
+    }
+
+    public func createDynamicPlaylist (name: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
+        let playlist = DynamicPlaylist (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        
+        try addPlaylist (playlist: playlist)
+        
+        return playlist
+    }
+
+    public func playlistCount () -> Int {
+        return playlistDict != nil ? playlistDict!.count : 0
+    }
+    
     public func getPlaylists (filterText: String) -> [Playlist] {
-        var allPlaylists = [Playlist] ()
+        var playlists = [Playlist] ()
         
         if playlistDict == nil {
-            return allPlaylists
+            return playlists
         }
         
         for playlist in playlistDict!.values {
             playlist.selectionId = nil
-            allPlaylists.append (playlist)
+            playlists.append (playlist)
         }
         
         let processor = SetExpressionProcessor (inputExpression: filterText)
-        let filterPlaylists = allPlaylists.filter {
+        let filterPlaylists = playlists.filter {
             let (result, _) = try! processor.evaluate(setElement: $0)
             return result
         }
@@ -121,38 +143,39 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
         }
     }
     
-    return StaticPlaylist (name: "All", isReadOnly: true, playables: playableList)
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
 }
 
 #if os(iOS)
 @available(iOS 15, *)
 public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
-        var playableList = [Playable] ()
+    var playableList = [Playable] ()
+    
+    // let songs = MPMediaQuery.songs ()
+    let songs = MPMediaQuery ()
+    // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
+    let items = songs.items
+    
+    if items == nil {
+        print ("No songs founds on device")
+        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
         
-        // let songs = MPMediaQuery.songs ()
-        let songs = MPMediaQuery ()
-        // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
-        let items = songs.items
-        
-        if items == nil {
-            print ("No songs founds on device")
-            return StaticPlaylist (name: "All", isReadOnly: true, playables: playableList)
-
-        }
-
-        var id = 0
-        for item in items! {
-            let mediaType = item.mediaType
-            if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
-                continue
-            }
-            
-            let name = item.title
-            let userLibraryPlayableItem = UserLibraryPlayableItem (id:id, name:name!, mediaItem: item)
-            let playable = Playable (playableItem: userLibraryPlayableItem)
-            playableList.append (playable)
-            id += 1
-        }
-        return StaticPlaylist (name: "All", isReadOnly: true, playables: playableList)
     }
+    
+    var id = 0
+    for item in items! {
+        let mediaType = item.mediaType
+        if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
+            continue
+        }
+        
+        let name = item.title
+        let userLibraryPlayableItem = UserLibraryPlayableItem (id:id, name:name!, mediaItem: item)
+        let playable = Playable (playableItem: userLibraryPlayableItem)
+        playableList.append (playable)
+        id += 1
+    }
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
+}
+
 #endif
