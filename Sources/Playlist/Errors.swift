@@ -12,6 +12,7 @@ public enum ErrorPlaylistCreate: Error {
 public enum ErrorPlaylistSQLite: Error {
     case CannotOpenOrCreateDb(String)
     case CannotPrepareStatement(String)
-    case CannotCreateTable(String)
-    case CannotBindText(String)
+    case CannotBind(String)
+    case CannotRunStatement(String)
+    case InvalidPlaylistType(String)
 }
