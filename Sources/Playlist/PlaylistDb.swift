@@ -10,6 +10,8 @@
 import Foundation
 import SQLite3
 
+fileprivate let ALL_PLAYLIST_ID = Int32(-1)
+
 class PlaylistDb {
     var dbName: String
     var db: OpaquePointer?
@@ -19,6 +21,7 @@ class PlaylistDb {
     private let DYNAMIC_PLAYLIST_TABLE = "dynamic_playlist_table"
     private let PLAYLIST_ID = "playlist_id"
     private let PLAYLIST_NAME = "playlist_name"
+    private let PLAYLIST_BASE_ID = "playlist_base_id"
     private let PLAYLIST_TYPE = "playlist_type"
     private let PLAYABLE_NAME = "playable_name"
     private let FILTER_EXPRESSION = "filter_expression"
@@ -67,6 +70,7 @@ class PlaylistDb {
         return statement
     }
     
+    // Just runs a single step. Do not call for a query that expects multiple rows be processed.
     private func runStatement (statement: OpaquePointer?, normalReturn: Int32) throws {
         if sqlite3_step (statement) != normalReturn {
             sqlite3_finalize (statement)
@@ -93,6 +97,7 @@ class PlaylistDb {
         }
     }
     
+    // https://www.sqlite.org/c3ref/bind_blob.html
     private func bindInt32 (statement: OpaquePointer?, valueIndex: Int, value: Int32) throws {
         if sqlite3_bind_int (statement, Int32(valueIndex), value) != SQLITE_OK {
             sqlite3_finalize (statement)
@@ -101,7 +106,7 @@ class PlaylistDb {
             throw ErrorPlaylistSQLite.CannotBind(errorMessage)
         }
     }
-
+    
     private func beginTransaction () throws {
         try prepareAndRunStatement(sqlString: "BEGIN")
     }
@@ -113,25 +118,43 @@ class PlaylistDb {
     private func rollbackTransaction () throws {
         try prepareAndRunStatement(sqlString: "ROLLBACK")
     }
-
+    
     private func createMainPlaylistTable () throws {
+        // The MAIN_PLAYLIST_TABLE has two columns:
+        //  1. The Playlist Name,
+        //  2. The Playlist Type - whether Static or Dynamic.
+        // The rowid of the table is implicitly the Playlist's Persistent ID.
         let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT UNIQUE NOT NULL, \(PLAYLIST_TYPE) TEXT);"
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
     private func createStaticPlaylistTable () throws {
+        // The STATIC_PLAYLIST_TABLE has two columns:
+        // 1.   The Playlist ID (same as rowid of the Playlist in the Main Playlist Table
+        // 2.   The Playable Name - represents one of the playable in the Static Playlist's list of Playables.
+        // There are as many rows associated with one Playlist ID, as there are Playables in the Static Playlist.
+        // Note that we ask SQLite to not create a rowid, since we do not need it (yet). This helps optimize the table management.
         let createTableSQL = "CREATE TABLE IF NOT EXISTS \(STATIC_PLAYLIST_TABLE)(\(PLAYLIST_ID) INTEGER, \(PLAYABLE_NAME) TEXT NOT NULL, PRIMARY KEY(\(PLAYLIST_ID), \(PLAYABLE_NAME)) FOREIGN KEY(\(PLAYLIST_ID)) REFERENCES \(MAIN_PLAYLIST_TABLE)(rowid)) WITHOUT ROWID;"
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
     private func createDynamicPlaylistTable () throws {
-        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(DYNAMIC_PLAYLIST_TABLE)(\(PLAYLIST_ID) INTEGER PRIMARY KEY NOT NULL, \(FILTER_EXPRESSION) TEXT, FOREIGN KEY(\(PLAYLIST_ID)) REFERENCES \(MAIN_PLAYLIST_TABLE)(rowid));"
+        // The DYNAMIC_PLAYLIST_TABLE has two columns:
+        // 1.   The Playlist ID (same as rowid of the Playlist in the Main Playlist Table)
+        // 2.   The Base Playlist ID (same as rowid of the Playlist in the Main Playlist Table).
+        //          If the ID is -1, then it implies AllPlaylist. The AllPlaylist is not stored in the Db.0
+        // 3.   The Filter Expression of the Dynamic Playlist.
+        // There is exactly one entry per Dynamic Playlist.
+        // The Playlist ID is set as Primary. Per SQLite documentation, since this is INTEGER PRIMARY - it is the same as its rowid.
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(DYNAMIC_PLAYLIST_TABLE)(\(PLAYLIST_ID) INTEGER PRIMARY KEY NOT NULL, \(PLAYLIST_BASE_ID) INTEGER NOT NULL, \(FILTER_EXPRESSION) TEXT, FOREIGN KEY(\(PLAYLIST_ID)) REFERENCES \(MAIN_PLAYLIST_TABLE)(rowid));"
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
-    private func createPlaylist (playlistName: String, playlistType: PlaylistPersistentType) throws {
+    // Save an empty playlist, without any playables (for Static Playlist), or Filter Explression (for Dynamic Playlist)
+    // Inserts a Playlist row in MAIN_PLAYLIST_TABLE.
+    private func savePlaylist (playlistName: String, playlistType: PlaylistPersistentType) throws {
         let insertSQL = "INSERT INTO \(MAIN_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYLIST_TYPE)) VALUES (?, ?);"
-
+        
         let insertStatement = try prepareStatement (sqlString: insertSQL)
         try bindText (statement: insertStatement, valueIndex: 1, value: playlistName)
         try bindText (statement: insertStatement, valueIndex: 2, value: playlistType.rawValue)
@@ -141,20 +164,21 @@ class PlaylistDb {
         sqlite3_finalize (insertStatement)
     }
     
-    public func createStaticPlaylist (playlistName: String) throws {
-        try createPlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Static)
+    // Save an empty Static Playlist by inserting a Playlist row in MAIN_PLAYLIST_TABLE of persistent type Static
+    // Any Playables of the Playlist are entered in STATIC_PLAYLIST_TABLE.
+    public func saveStaticPlaylist (playlistName: String) throws {
+        try savePlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Static)
     }
-
-    public func createDynamicPlaylist (playlistName: String, filterExpression: String? = nil) throws {
+    
+    // Save a Dynamic Playlist, optionally with a Filter Expression
+    // A Playlist row is inserted in MAIN_PLAYLIST_TABLE of persistent type Dynamic.
+    // The Base Playlist and Filter Expression are stored in DYNAMIC_PLAYLIST_TABLE.
+    public func saveDynamicPlaylist (playlistName: String, basePlaylistName: String, filterExpression: String? = nil) throws {
         try beginTransaction ()
         do {
-            try createPlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Dynamic)
-            guard let filterExpression = filterExpression else {
-                try commitTransaction ()
-                return
-            }
+            try savePlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Dynamic)
             
-            try insertDynamicPlaylistFilterExpression (playlistName: playlistName, filterExpression: filterExpression)
+            try insertDynamicPlaylistRow (playlistName: playlistName, basePlaylistName: basePlaylistName, filterExpression: filterExpression)
             try commitTransaction ()
         } catch let error {
             try rollbackTransaction ()
@@ -164,14 +188,32 @@ class PlaylistDb {
     
     // PlaylistId is the rowid of MAIN_PLAYLIST_TABLE
     private func getPlaylistId (playlistName: String) throws -> Int32 {
+        if playlistName == ALL_PLAYLIST_NAME { return ALL_PLAYLIST_ID }
+        
         let querySQL = "SELECT rowid FROM \(MAIN_PLAYLIST_TABLE) WHERE \(PLAYLIST_NAME)='\(playlistName)';"
-
         let queryStatement = try prepareStatement(sqlString: querySQL)
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
-        let rowId = sqlite3_column_int (queryStatement, 0)
-
+        
+        let playlistId = try getPlaylistIdAt (statement: queryStatement, atIndex: 0)
+        
         sqlite3_finalize (queryStatement)
-        return rowId
+        return playlistId
+    }
+    
+    private func getPlaylistName (playlistId: Int32) throws -> String {
+        if playlistId == ALL_PLAYLIST_ID { return ALL_PLAYLIST_NAME }
+        
+        let querySQL = "SELECT \(PLAYLIST_NAME) FROM \(MAIN_PLAYLIST_TABLE) WHERE rowid='\(playlistId)';"
+        let queryStatement = try prepareStatement(sqlString: querySQL)
+        try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
+        
+        guard let playlistName = try getPlaylistNameAt (statement: queryStatement, atIndex: 0) else {
+            sqlite3_finalize (queryStatement)
+            throw ErrorPlaylistSQLite.InvalidPlaylistName ("Invalid playlist Id")
+        }
+        
+        sqlite3_finalize (queryStatement)
+        return playlistName
     }
     
     public func renamePlaylist (playlistName: String, newName: String) throws {
@@ -180,17 +222,53 @@ class PlaylistDb {
         try prepareAndRunStatement (sqlString: updateSQL)
     }
     
+    private func getPlaylistIdAt (statement: OpaquePointer?, atIndex: Int32) throws -> Int32 {
+        return sqlite3_column_int (statement, atIndex)
+    }
+    
+    private func getPlaylistNameAt (statement: OpaquePointer?, atIndex: Int32) throws -> String? {
+        guard let textValue = sqlite3_column_text (statement, atIndex) else {
+            sqlite3_finalize (statement)
+            throw ErrorPlaylistSQLite.InvalidPlaylistName ("PlaylistPersistentName is missing or invalid")
+        }
+        return String (cString: textValue)
+    }
+    
+    private func getPlaylistTypeAt (statement: OpaquePointer?, atIndex: Int32) throws -> PlaylistPersistentType? {
+        guard let textValue = sqlite3_column_text (statement, atIndex) else {
+            sqlite3_finalize (statement)
+            throw ErrorPlaylistSQLite.InvalidPlaylistType ("PlaylistPersistentType is missing or invalid")
+        }
+        let stringValue = String (cString: textValue)
+        return PlaylistPersistentType (rawValue: stringValue)
+    }
+    
+    private func getFilterExpressionAt (statement: OpaquePointer?, atIndex: Int32) throws -> String? {
+        guard let textValue = sqlite3_column_text (statement, atIndex) else {
+            sqlite3_finalize (statement)
+            throw ErrorPlaylistSQLite.InvalidFilterExpression ("FilterExpression Value is missing or invalid")
+        }
+        return String (cString: textValue)
+    }
+    
+    private func getPlayableNameAt (statement: OpaquePointer?, atIndex: Int32) throws -> String? {
+        guard let textValue = sqlite3_column_text (statement, atIndex) else {
+            sqlite3_finalize (statement)
+            throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
+        }
+        return String (cString: textValue)
+    }
+    
+
+
     private func getPlaylistType (playlistId: Int32) throws -> PlaylistPersistentType? {
         let querySQL = "SELECT \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE) WHERE rowid=\(playlistId)"
         
         let queryStatement = try prepareStatement (sqlString: querySQL)
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
-        guard let textValue = sqlite3_column_text (queryStatement, 0) else {
-            throw ErrorPlaylistSQLite.InvalidPlaylistType ("PlaylistPersistentType is missing or invalid")
-        }
-        let stringValue = String (cString: textValue)
-        let playlistType = PlaylistPersistentType (rawValue: stringValue)
-
+        
+        let playlistType = try getPlaylistTypeAt (statement: queryStatement, atIndex: 0)
+        
         sqlite3_finalize (queryStatement)
         return playlistType
     }
@@ -203,6 +281,7 @@ class PlaylistDb {
         
         let playlistTable = playlistType == PlaylistPersistentType.Static ? STATIC_PLAYLIST_TABLE : DYNAMIC_PLAYLIST_TABLE
         
+        // Begin an explicit transaction, since we are going operate on multiple tables.
         try beginTransaction ()
         do {
             let deleteSQL1 = "DELETE FROM \(playlistTable) WHERE \(PLAYLIST_ID)=\(playlistId);"
@@ -217,11 +296,11 @@ class PlaylistDb {
             throw error
         }
     }
-
+    
     public func addStaticPlaylistPlayable (playlistName: String, playableName: String) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
         let insertSQL = "INSERT INTO \(STATIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYABLE_NAME)) VALUES (?, ?);"
-
+        
         let insertStatement = try prepareStatement (sqlString: insertSQL)
         try bindInt32 (statement: insertStatement, valueIndex: 1, value: playlistId)
         try bindText (statement: insertStatement, valueIndex: 2, value: playableName)
@@ -233,25 +312,29 @@ class PlaylistDb {
     public func removeStaticPlaylistPlayable (playlistName: String, playableName: String) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
         let deleteSQL = "DELETE FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID)='\(playlistId)' AND \(PLAYABLE_NAME)='\(playableName)';"
-
+        
         let deleteStatement = try prepareStatement (sqlString: deleteSQL)
         try runStatement (statement: deleteStatement, normalReturn: SQLITE_DONE)
-
-       sqlite3_finalize (deleteStatement)
+        
+        sqlite3_finalize (deleteStatement)
     }
-
-    public func insertDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String) throws {
+    
+    public func insertDynamicPlaylistRow (playlistName: String, basePlaylistName: String, filterExpression: String?) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
-        let insertSQL = "INSERT INTO \(DYNAMIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(FILTER_EXPRESSION)) VALUES (?, ?);"
-
+        let basePlaylistId = try getPlaylistId (playlistName: basePlaylistName)
+        let insertSQL = "INSERT INTO \(DYNAMIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION)) VALUES (?, ?, ?);"
+        
         let insertStatement = try prepareStatement (sqlString: insertSQL)
         try bindInt32 (statement: insertStatement, valueIndex: 1, value: playlistId)
-        try bindText (statement: insertStatement, valueIndex: 2, value: filterExpression)
+        try bindInt32 (statement: insertStatement, valueIndex: 2, value: basePlaylistId)
+        if filterExpression != nil {
+            try bindText (statement: insertStatement, valueIndex: 3, value: filterExpression!)
+        }
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
         
         sqlite3_finalize (insertStatement)
     }
-
+    
     public func updateDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
         let updateSQL = "UPDATE \(DYNAMIC_PLAYLIST_TABLE) SET \(FILTER_EXPRESSION)='\(filterExpression)' WHERE \(PLAYLIST_ID)=\(playlistId);"
@@ -261,157 +344,80 @@ class PlaylistDb {
         sqlite3_finalize (updateStatement)
     }
     
-    /* Reference code from the links above
-    static func exec_sql (db: OpaquePointer?) {
-        if sqlite3_exec (db, "create table if not exists test (id integer primary key autoincrement, name text)", nil, nil, nil) != SQLITE_OK {
-            let errmsg = String (cString: sqlite3_errmsg (db)!)
-            print("error creating table: \(errmsg)")
-        }
-    }
-    
-    static func prepare_sql (db: OpaquePointer?) {
-        var statement: OpaquePointer?
-        if sqlite3_prepare_v2(db, "insert into test (name) values (?)", -1, &statement, nil) != SQLITE_OK {
-            let errmsg = String(cString: sqlite3_errmsg(db)!)
-            print("error preparing insert: \(errmsg)")
-        }
+    private func loadStaticPlaylist (staticPlaylist: StaticPlaylist, playlistId: Int32, playableProvider: PlayableProvider) throws {
+        let querySQL = "SELECT \(PLAYABLE_NAME) FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
         
-        if sqlite3_bind_text (statement, 1, "foo", -1, SQLITE_TRANSIENT) != SQLITE_OK {
-            let errmsg = String (cString: sqlite3_errmsg(db)!)
-            print("failure binding foo: \(errmsg)")
-        }
-        
-        if sqlite3_step (statement) != SQLITE_DONE {
-            let errmsg = String (cString: sqlite3_errmsg(db)!)
-            print ("failure inserting foo: \(errmsg)")
-        }
-    }
-    
-    func insert (db: OpaquePointer?) {
-        let insertStatementSQL = "INSERT INTO Contact (Id, Name) VALUES (?, ?);"
-        
-        var insertStatement: OpaquePointer?
-        // Compile the SQL statement into byte code and returns a status code
-        if sqlite3_prepare_v2 (db, insertStatementSQL, -1, &insertStatement, nil) == SQLITE_OK {
-            // Bind an Int value that represents ID
-            // https://www.sqlite.org/c3ref/bind_blob.html
-            let id: Int32 = 1
-            sqlite3_bind_int (insertStatement, 1, id)
-            
-            // Bind a String value that represents Name
-            let name: NSString = "Ray"
-            sqlite3_bind_text (insertStatement, 2, name.utf8String, -1, nil)
-            
-            // Execute the insertStatement
-            if sqlite3_step (insertStatement) == SQLITE_DONE {
-                print ("\nSuccessfully inserted row.")
-            } else {
-                print ("\nCould not insert row.")
+        while sqlite3_step (queryStatement) == SQLITE_ROW {
+            guard let playableName = try getPlayableNameAt (statement: queryStatement, atIndex: 0) else {
+                throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
             }
-        } else {
-            print ("\nINSERT statement is not prepared.")
+            guard let playable = playableProvider.getPlayableFor (playableName: playableName) else {
+                throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
+            }
+            
+            staticPlaylist.addPlayable (playable: playable)
         }
-        // Finalize deletes the "insertStatement" to free associated resources
-        sqlite3_finalize(insertStatement)
     }
     
-    func query (db: OpaquePointer?) {
-        let queryStatementSQL = "SELECT * FROM Contact;"
-
-        var queryStatement: OpaquePointer?
-        if sqlite3_prepare_v2 (db, queryStatementSQL, -1, &queryStatement, nil) == SQLITE_OK {
-            if sqlite3_step (queryStatement) == SQLITE_ROW {
-                
-                // Get the "id" at column index 0
-                let id = sqlite3_column_int (queryStatement, 0)
-                
-                // Get the "name" at column index 1
-                guard let queryResultCol1 = sqlite3_column_text (queryStatement, 1) else {
-                    print("Query result is nil")
-                    return
-                }
-                
-                let name = String (cString: queryResultCol1)
-                
-                print("\nQuery Result:")
-                print("\(id) | \(name)")
-            } else {
-                print("\nQuery returned no results.")
+    private func loadDynamicPlaylist (dynamicPlaylist: DynamicPlaylist, playlistId: Int32, playlistDict: [Int32: Playlist]) throws {
+        let querySQL = "SELECT \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION) FROM \(DYNAMIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
+        try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
+        let playlistBaseId = try getPlaylistIdAt (statement: queryStatement, atIndex: 0)
+        let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
+    
+        let basePlaylist = playlistDict[playlistBaseId]
+        dynamicPlaylist.setBasePlaylist(basePlaylist: basePlaylist)
+        dynamicPlaylist.setFilterExpression(filterExpression: filterExpression)
+    }
+    
+    // Load all the playlists from the Db, and return as a dictionary keyed on the Playlist's name
+    public func load (playableProvider: PlayableProvider) throws -> [String: Playlist] {
+        var playlistDict1 = [Int32: Playlist] ()
+        
+        let querySQL = "SELECT rowid, \(PLAYLIST_NAME), \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE);"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
+        
+        // Round 1 - load all the playlists
+        while sqlite3_step (queryStatement) == SQLITE_ROW {
+            let playlistId = try getPlaylistIdAt (statement: queryStatement, atIndex: 0)
+            
+            guard let playlistName = try getPlaylistNameAt (statement: queryStatement, atIndex: 1) else {
+                throw ErrorPlaylistSQLite.InvalidPlaylistName ("Playlist Name is missing or invalid")
             }
-        } else {
-            let errorMessage = String (cString: sqlite3_errmsg(db))
-            print("\nQuery is not prepared \(errorMessage)")
+            guard let playlistType = try getPlaylistTypeAt (statement: queryStatement, atIndex: 2) else {
+                throw ErrorPlaylistSQLite.InvalidPlaylistType ("Playlist Type is missing or invalid")
+            }
+            
+            switch playlistType {
+            case .Static:
+                // Create an empty Static Playlist
+                let staticPlaylist = StaticPlaylist (name: playlistName, isPersistent: true)
+                playlistDict1[playlistId] = staticPlaylist
+            case .Dynamic:
+                // Create an empty Dynamic Playlist
+                let dynamicPlaylist = DynamicPlaylist (name: playlistName)
+                playlistDict1[playlistId] = dynamicPlaylist
+            }
         }
         
-        sqlite3_finalize (queryStatement)
+        // Round 2 - load data for each playlist in playlistDict1
+        var playlistDict2 = [String: Playlist] ()
+        
+        for (playlistId, playlist) in playlistDict1 {
+            if let StaticPlaylist = playlist as! StaticPlaylist? {
+                try loadStaticPlaylist (staticPlaylist: StaticPlaylist, playlistId: playlistId, playableProvider: playableProvider)
+            }
+            else if let dynamicPlaylist = playlist as! DynamicPlaylist? {
+                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist, playlistId: playlistId, playlistDict: playlistDict1)
+            }
+            else {
+                print ("Unexpected playlist type")
+            }
+            playlistDict2[playlist.name] = playlist
+        }
+        
+        return playlistDict2
     }
-     
-     func delete() {
-        let deleteStatementString = "DELETE FROM Contact WHERE Id = 1;"
-
-       var deleteStatement: OpaquePointer?
-       if sqlite3_prepare_v2(db, deleteStatementString, -1, &deleteStatement, nil) ==
-           SQLITE_OK {
-         if sqlite3_step(deleteStatement) == SQLITE_DONE {
-           print("\nSuccessfully deleted row.")
-         } else {
-           print("\nCould not delete row.")
-         }
-       } else {
-         print("\nDELETE statement could not be prepared")
-       }
-       
-       sqlite3_finalize(deleteStatement)
-     }
-
-     
-     func query() {
-        let queryStatementString = "SELECT * FROM Contact;"
-
-       var queryStatement: OpaquePointer?
-       // 1
-       if sqlite3_prepare_v2(db, queryStatementString, -1, &queryStatement, nil) ==
-           SQLITE_OK {
-         // 2
-         if sqlite3_step(queryStatement) == SQLITE_ROW {
-           // 3
-           let id = sqlite3_column_int(queryStatement, 0)
-           // 4
-           guard let queryResultCol1 = sqlite3_column_text(queryStatement, 1) else {
-             print("Query result is nil")
-             return
-           }
-           let name = String(cString: queryResultCol1)
-           // 5
-           print("\nQuery Result:")
-           print("\(id) | \(name)")
-       } else {
-           print("\nQuery returned no results.")
-       }
-       } else {
-           // 6
-         let errorMessage = String(cString: sqlite3_errmsg(db))
-         print("\nQuery is not prepared \(errorMessage)")
-       }
-       // 7
-       sqlite3_finalize(queryStatement)
-     }
-
-     func update() {
-       let updateStatementString = "UPDATE Contact SET Name = 'Adam' WHERE Id = 1;"
-       var updateStatement: OpaquePointer?
-       if sqlite3_prepare_v2(db, updateStatementString, -1, &updateStatement, nil) ==
-           SQLITE_OK {
-         if sqlite3_step(updateStatement) == SQLITE_DONE {
-           print("\nSuccessfully updated row.")
-         } else {
-           print("\nCould not update row.")
-         }
-       } else {
-         print("\nUPDATE statement is not prepared")
-       }
-       sqlite3_finalize(updateStatement)
-     }
-
-     */
 }

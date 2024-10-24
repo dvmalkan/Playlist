@@ -10,11 +10,11 @@ import MediaPlayer
 import SetExpression
 import MyUtilLib
 
-fileprivate let ALL_PLAYLIST_NAME = "All"
+let ALL_PLAYLIST_NAME = "All"
 
 @available(iOS 13.0, *)
 @available(macOS 10.15, *)
-public class PlaylistManager: ObservableObject {
+public class PlaylistManager: ObservableObject, PlayableProvider {
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
     
@@ -105,6 +105,11 @@ public class PlaylistManager: ObservableObject {
         }
         return nil
     }
+    
+    // Implementation of PlayableProvider
+    func getPlayableFor(playableName: String) -> Playable? {
+        return self.allPlaylist.getPlayableFor(playableName: playableName)
+    }
 }
 
 @available(macOS 10.15, *)
@@ -126,7 +131,7 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
                         for suffix in suffixList {
                             if (fileString.hasSuffix (suffix)) {
                                 let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
-                                let name = rawName.replacingOccurrences(of: "%20", with: " ")
+                                let name = rawName.replacingOccurrences (of: "%20", with: " ")
                                                                            
                                 let playableItem = FileURLPlayableItem (id:id, name:name, fileURL: fileURL)
                                 let playable = Playable (playableItem: playableItem)

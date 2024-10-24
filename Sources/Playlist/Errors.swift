@@ -14,5 +14,8 @@ public enum ErrorPlaylistSQLite: Error {
     case CannotPrepareStatement(String)
     case CannotBind(String)
     case CannotRunStatement(String)
+    case InvalidPlaylistName(String)
     case InvalidPlaylistType(String)
+    case InvalidFilterExpression(String)
+    case InvalidPlayableName(String)
 }

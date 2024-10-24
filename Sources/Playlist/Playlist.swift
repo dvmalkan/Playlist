@@ -96,7 +96,6 @@ public class Playlist: SetElement, Identifiable {
     }
 }
 
-@available(macOS 10.15, *)
 public class StaticPlaylist: Playlist {
     
     public init (name: String, isReadOnly: Bool = false, isPersistent: Bool = true, playables: [Playable]? = nil) {
@@ -105,17 +104,22 @@ public class StaticPlaylist: Playlist {
         self.playables = playables
     }
     
-    public func hasPlayable (playable: Playable) -> Bool {
-        if self.playables == nil { return false }
+    public func getPlayableFor (playableName: String) -> Playable? {
+        if self.playables == nil { return nil }
         
-        for currentPlayable in self.playables! {
-            if currentPlayable.name == playable.name {
-                return true
+        for playable in self.playables! {
+            if playable.name == playableName {
+                return playable
             }
         }
-        return false
+        
+        return nil
     }
     
+    public func hasPlayable (playable: Playable) -> Bool {
+        return getPlayableFor (playableName: playable.name) != nil
+    }
+
     public func addPlayable (playable: Playable) {
         if hasPlayable(playable: playable) { return }
         
@@ -165,7 +169,7 @@ public class DynamicPlaylist: Playlist {
     private var basePlaylist: Playlist?
     private(set) var filterExpression: String?
     
-    public init (name: String, basePlaylist: Playlist, filterExpression: String? = nil) {
+    public init (name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
         

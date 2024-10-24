@@ -10,28 +10,28 @@ import Testing
 @Suite("Playlist")
 struct PlaylistTests {
     
-    private func getAllPlaylist () -> StaticPlaylist {
+    private static func getAllPlaylist () -> StaticPlaylist {
         return extractMusicItemsFromPath (path:"/Users/deepakmalkan/Music/Music/Media.localized")
     }
     
-    private func getPlaylistManager () -> PlaylistManager {
-        let allPlaylist = getAllPlaylist ()
+    static func getPlaylistManager () -> PlaylistManager {
+        let allPlaylist = PlaylistTests.getAllPlaylist ()
         
         return PlaylistManager (allPlaylist: allPlaylist)
     }
     
     @Test func testAllPlaylist () async throws {
-        let allPlaylist = getAllPlaylist ()
+        let allPlaylist = PlaylistTests.getAllPlaylist ()
         #expect (allPlaylist.getPlayables() != nil)
     }
     
     @Test func testPlaylistManager () async throws {
-        let playlistManager = getPlaylistManager ()
+        let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
     }
     
     @Test func testDynamicPlaylist () async throws {
-        let playlistManager = getPlaylistManager ()
+        let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
         
         let allPlaylist = playlistManager.allPlaylist
