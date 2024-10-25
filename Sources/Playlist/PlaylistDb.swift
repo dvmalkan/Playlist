@@ -406,11 +406,13 @@ class PlaylistDb {
         var playlistDict2 = [String: Playlist] ()
         
         for (playlistId, playlist) in playlistDict1 {
-            if let StaticPlaylist = playlist as! StaticPlaylist? {
-                try loadStaticPlaylist (staticPlaylist: StaticPlaylist, playlistId: playlistId, playableProvider: playableProvider)
+            let staticPlaylist = playlist as? StaticPlaylist
+            let dynamicPlaylist = playlist as? DynamicPlaylist
+            if staticPlaylist != nil {
+                try loadStaticPlaylist (staticPlaylist: staticPlaylist!, playlistId: playlistId, playableProvider: playableProvider)
             }
-            else if let dynamicPlaylist = playlist as! DynamicPlaylist? {
-                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist, playlistId: playlistId, playlistDict: playlistDict1)
+            else if dynamicPlaylist != nil {
+                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist!, playlistId: playlistId, playlistDict: playlistDict1)
             }
             else {
                 print ("Unexpected playlist type")
