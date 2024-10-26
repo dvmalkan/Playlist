@@ -1,0 +1,103 @@
+//
+//  DynamicPlaylist.swift
+//  Playlist
+//
+//  Created by Deepak Malkan on 10/26/24.
+//
+
+import Foundation
+import SwiftUI
+import SetExpression
+
+public class DynamicPlaylist: Playlist {
+    private var basePlaylist: Playlist?
+    private(set) var filterExpression: String?
+    
+    public init (name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) {
+        self.basePlaylist = basePlaylist
+        self.filterExpression = filterExpression
+        
+        super.init (name: name, isReadOnly: false)
+    }
+    
+    public func setBasePlaylist (basePlaylist: Playlist?) {
+        self.basePlaylist = basePlaylist
+        self.playables = nil
+    }
+    
+    public func setFilterExpression (filterExpression: String?) {
+        self.filterExpression = filterExpression
+        self.playables = nil
+    }
+    
+    public override func getPlayables () -> [Playable]? {
+        if self.playables == nil {
+            updateCurrentPlayables ()
+        }
+        
+        return self.playables
+    }
+    
+    private func updateCurrentPlayables () {
+        guard let basePlaylist = self.basePlaylist else { return }
+        guard let basePlayables = basePlaylist.getPlayables () else { return }
+        if filterExpression == nil {
+            self.playables = basePlayables
+            return
+        }
+        
+        guard let filterExpression = filterExpression else { return }
+        let processor = SetExpressionProcessor (inputExpression: filterExpression)
+
+        self.playables = basePlayables.filter {
+            let (result, message) = try! processor.evaluate (setElement: $0)
+            $0.filterMessage = message
+            return result
+        }
+    }
+    
+    public func filter (playables: [Playable]?) -> [Playable]? {
+        return nil
+    }
+    
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public static func getImage () -> Image {
+        return Image (systemName: "camera.filters")
+    }
+
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public override func getImage () -> Image? {
+        return DynamicPlaylist.getImage ()
+    }
+}
+
+class PersistentDynamicPlaylist: DynamicPlaylist {
+    private var playlistDb: PlaylistDb
+    
+    init (playlistDb: PlaylistDb, name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, loading: Bool = false) {
+        self.playlistDb = playlistDb
+        
+        super.init (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        
+        if !loading {
+            let baseName = basePlaylist != nil ? basePlaylist!.name : nil
+            try! playlistDb.saveDynamicPlaylist (playlistName: name, basePlaylistName: baseName, filterExpression: filterExpression)
+        }
+    }
+    
+    override public func setFilterExpression (filterExpression: String?) {
+        super.setFilterExpression (filterExpression: filterExpression)
+        
+        try! playlistDb.updateDynamicPlaylistFilterExpression (playlistName: name, filterExpression: filterExpression)
+    }
+    
+    func setFilterExpressionOnLoad (filterExpression: String?) {
+        super.setFilterExpression (filterExpression: filterExpression)
+    }
+        
+    func setBasePlaylistOnLoad (basePlaylist: Playlist?) {
+        super.setBasePlaylist( basePlaylist: basePlaylist)
+    }
+}

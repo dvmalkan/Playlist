@@ -25,26 +25,30 @@ struct PlaylistDbTests {
     }
     
     private func createDb (baseName: String) throws -> PlaylistDb {
-        let dbName = getDbName (baseName: baseName)
-        try deleteDb (dbName: dbName)
-        return try openOrCreateDb(dbName: dbName)
+        let dbURL = getDbURL (baseName: baseName)
+        try deleteDb (dbName: dbURL.path)
+        return try openOrCreateDb (dbURL: dbURL)
     }
     
-    private func openOrCreateDb (dbName: String) throws -> PlaylistDb {
-        let playlistDb = PlaylistDb (dbName: dbName)
+    private func openOrCreateDb (dbURL: URL) throws -> PlaylistDb {
+        let playlistDb = PlaylistDb (dbURL: dbURL)
         try playlistDb.openOrCreate ()
         
         return playlistDb
     }
     
-    private func getDbName (baseName: String) -> String {
+    private func getDbURL (baseName: String) -> URL {
+        // let fileURL = try! FileManager.default.url(for: .applicationDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+        
         // The baseName is actually a function name, so we strip out "()" from the end of the baseName string
-        return "\(sqliteDbFolder)\(baseName.removeCharacters(from: " ()")).db"
+        let fileName = baseName.removeCharacters (from: " ()")
+        let fileURL = URL (string: "\(sqliteDbFolder)\(fileName).db")
+        return fileURL!
     }
     @Test func testCreateDb () async throws {
         do {
-            let dbName = getDbName (baseName: "\(#function)")
-            let playlistDb = try openOrCreateDb (dbName: dbName)
+            let dbURL = getDbURL (baseName: "\(#function)")
+            let playlistDb = try openOrCreateDb (dbURL: dbURL)
             playlistDb.close ()
         } catch {
             #expect (Bool(false))

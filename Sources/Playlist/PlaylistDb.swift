@@ -10,10 +10,11 @@
 import Foundation
 import SQLite3
 
-fileprivate let ALL_PLAYLIST_ID = Int32(-1)
+fileprivate let ALL_PLAYLIST_ID = Int32(-2)
+fileprivate let NIL_PLAYLIST_ID = Int32(-1)
 
 class PlaylistDb {
-    var dbName: String
+    var dbURL: URL
     var db: OpaquePointer?
     
     private let MAIN_PLAYLIST_TABLE = "main_playlist_table"
@@ -26,15 +27,15 @@ class PlaylistDb {
     private let PLAYABLE_NAME = "playable_name"
     private let FILTER_EXPRESSION = "filter_expression"
     
-    init (dbName: String) {
-        self.dbName = dbName
+    init (dbURL: URL) {
+        self.dbURL = dbURL
     }
     
     public func openOrCreate () throws {
         // first try to open an existing database
-        if sqlite3_open_v2 (self.dbName, &self.db, SQLITE_OPEN_READWRITE, nil) != SQLITE_OK {
+        if sqlite3_open_v2 (self.dbURL.path, &self.db, SQLITE_OPEN_READWRITE, nil) != SQLITE_OK {
             // try to create the database
-            if sqlite3_open_v2 (self.dbName, &self.db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) != SQLITE_OK {
+            if sqlite3_open_v2 (self.dbURL.path, &self.db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil) != SQLITE_OK {
                 sqlite3_close (self.db)
                 self.db = nil
                 
@@ -173,12 +174,14 @@ class PlaylistDb {
     // Save a Dynamic Playlist, optionally with a Filter Expression
     // A Playlist row is inserted in MAIN_PLAYLIST_TABLE of persistent type Dynamic.
     // The Base Playlist and Filter Expression are stored in DYNAMIC_PLAYLIST_TABLE.
-    public func saveDynamicPlaylist (playlistName: String, basePlaylistName: String, filterExpression: String? = nil) throws {
+    public func saveDynamicPlaylist (playlistName: String, basePlaylistName: String?, filterExpression: String? = nil) throws {
         try beginTransaction ()
         do {
             try savePlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Dynamic)
             
-            try insertDynamicPlaylistRow (playlistName: playlistName, basePlaylistName: basePlaylistName, filterExpression: filterExpression)
+            if basePlaylistName != nil || filterExpression != nil {
+                try insertDynamicPlaylistRow (playlistName: playlistName, basePlaylistName: basePlaylistName, filterExpression: filterExpression)
+            }
             try commitTransaction ()
         } catch let error {
             try rollbackTransaction ()
@@ -187,7 +190,8 @@ class PlaylistDb {
     }
     
     // PlaylistId is the rowid of MAIN_PLAYLIST_TABLE
-    private func getPlaylistId (playlistName: String) throws -> Int32 {
+    private func getPlaylistId (playlistName: String?) throws -> Int32 {
+        guard let playlistName = playlistName else  { return NIL_PLAYLIST_ID }
         if playlistName == ALL_PLAYLIST_NAME { return ALL_PLAYLIST_ID }
         
         let querySQL = "SELECT rowid FROM \(MAIN_PLAYLIST_TABLE) WHERE \(PLAYLIST_NAME)='\(playlistName)';"
@@ -319,7 +323,7 @@ class PlaylistDb {
         sqlite3_finalize (deleteStatement)
     }
     
-    public func insertDynamicPlaylistRow (playlistName: String, basePlaylistName: String, filterExpression: String?) throws {
+    public func insertDynamicPlaylistRow (playlistName: String, basePlaylistName: String?, filterExpression: String?) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
         let basePlaylistId = try getPlaylistId (playlistName: basePlaylistName)
         let insertSQL = "INSERT INTO \(DYNAMIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION)) VALUES (?, ?, ?);"
@@ -335,7 +339,7 @@ class PlaylistDb {
         sqlite3_finalize (insertStatement)
     }
     
-    public func updateDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String) throws {
+    public func updateDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String?) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
         let updateSQL = "UPDATE \(DYNAMIC_PLAYLIST_TABLE) SET \(FILTER_EXPRESSION)='\(filterExpression)' WHERE \(PLAYLIST_ID)=\(playlistId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
@@ -344,7 +348,7 @@ class PlaylistDb {
         sqlite3_finalize (updateStatement)
     }
     
-    private func loadStaticPlaylist (staticPlaylist: StaticPlaylist, playlistId: Int32, playableProvider: PlayableProvider) throws {
+    private func loadStaticPlaylist (staticPlaylist: PersistentStaticPlaylist, playlistId: Int32, playableProvider: PlayableProvider) throws {
         let querySQL = "SELECT \(PLAYABLE_NAME) FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         
@@ -356,11 +360,11 @@ class PlaylistDb {
                 throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
             }
             
-            staticPlaylist.addPlayable (playable: playable)
+            staticPlaylist.addPlayableOnLoad (playable: playable)
         }
     }
     
-    private func loadDynamicPlaylist (dynamicPlaylist: DynamicPlaylist, playlistId: Int32, playlistDict: [Int32: Playlist]) throws {
+    private func loadDynamicPlaylist (dynamicPlaylist: PersistentDynamicPlaylist, playlistId: Int32, playlistDict: [Int32: Playlist]) throws {
         let querySQL = "SELECT \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION) FROM \(DYNAMIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
@@ -368,8 +372,8 @@ class PlaylistDb {
         let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
     
         let basePlaylist = playlistDict[playlistBaseId]
-        dynamicPlaylist.setBasePlaylist(basePlaylist: basePlaylist)
-        dynamicPlaylist.setFilterExpression(filterExpression: filterExpression)
+        dynamicPlaylist.setBasePlaylistOnLoad (basePlaylist: basePlaylist)
+        dynamicPlaylist.setFilterExpressionOnLoad (filterExpression: filterExpression)
     }
     
     // Load all the playlists from the Db, and return as a dictionary keyed on the Playlist's name
@@ -393,11 +397,11 @@ class PlaylistDb {
             switch playlistType {
             case .Static:
                 // Create an empty Static Playlist
-                let staticPlaylist = StaticPlaylist (name: playlistName, isPersistent: true)
+                let staticPlaylist = PersistentStaticPlaylist (playlistDb: self, name: playlistName, loading: true)
                 playlistDict1[playlistId] = staticPlaylist
             case .Dynamic:
                 // Create an empty Dynamic Playlist
-                let dynamicPlaylist = DynamicPlaylist (name: playlistName)
+                let dynamicPlaylist = PersistentDynamicPlaylist (playlistDb: self, name: playlistName, loading: true)
                 playlistDict1[playlistId] = dynamicPlaylist
             }
         }
@@ -406,8 +410,8 @@ class PlaylistDb {
         var playlistDict2 = [String: Playlist] ()
         
         for (playlistId, playlist) in playlistDict1 {
-            let staticPlaylist = playlist as? StaticPlaylist
-            let dynamicPlaylist = playlist as? DynamicPlaylist
+            let staticPlaylist = playlist as? PersistentStaticPlaylist
+            let dynamicPlaylist = playlist as? PersistentDynamicPlaylist
             if staticPlaylist != nil {
                 try loadStaticPlaylist (staticPlaylist: staticPlaylist!, playlistId: playlistId, playableProvider: playableProvider)
             }

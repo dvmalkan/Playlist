@@ -18,8 +18,13 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
     
-    public init (allPlaylist: StaticPlaylist) {
+    private var playlistDb: PlaylistDb?
+    
+    public init (allPlaylist: StaticPlaylist, dbURL: URL? = nil) {
         self.allPlaylist = allPlaylist
+        self.playlistDb = dbURL != nil ? PlaylistDb (dbURL: dbURL!) : nil
+        try! self.playlistDb?.openOrCreate ()
+        try! playlistDict = self.playlistDb?.load (playableProvider: self)
         
         try! addPlaylist (playlist: allPlaylist)
     }
@@ -45,7 +50,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func createStaticPlaylist (name: String) throws -> StaticPlaylist {
-        let playlist = StaticPlaylist (name: name)
+        let playlist = playlistDb != nil ? PersistentStaticPlaylist (playlistDb: playlistDb!, name: name) : StaticPlaylist (name: name)
         
         try addPlaylist (playlist: playlist)
         
@@ -53,7 +58,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 
     public func createDynamicPlaylist (name: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
-        let playlist = DynamicPlaylist (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        let playlist = playlistDb != nil ? PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, basePlaylist: basePlaylist, filterExpression: filterExpression) : DynamicPlaylist (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist)
         
@@ -148,7 +153,7 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
         }
     }
     
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
 }
 
 #if os(iOS)
@@ -163,7 +168,7 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
     
     if items == nil {
         print ("No songs founds on device")
-        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
+        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
         
     }
     
@@ -180,7 +185,7 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
         playableList.append (playable)
         id += 1
     }
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, isPersistent: false, playables: playableList)
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
 }
 
 #endif
