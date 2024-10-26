@@ -19,6 +19,9 @@ public class PlayablesManager: ObservableObject {
     public let allPlaylist: StaticPlaylist
     public let basePlaylist: Playlist
     
+    public let basePlaylistIsStatic: Bool
+    public let basePlaylistIsDynamic: Bool
+
     private var workingPlaylist: DynamicPlaylist
     private var inEditMode: Bool?
     
@@ -28,6 +31,9 @@ public class PlayablesManager: ObservableObject {
         self.basePlaylist = basePlaylist
         self.inEditMode = false
         self.workingPlaylist = DynamicPlaylist (name: WORKING_PLAYLIST_NAME, basePlaylist: basePlaylist)
+        
+        self.basePlaylistIsStatic = self.basePlaylist as? StaticPlaylist != nil
+        self.basePlaylistIsDynamic = self.basePlaylist as? DynamicPlaylist != nil
     }
     
     public func setInEditMode (inEditMode: Bool) {
@@ -36,7 +42,12 @@ public class PlayablesManager: ObservableObject {
         }
         
         self.inEditMode = inEditMode
-        self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
+        if self.basePlaylistIsStatic {
+            self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
+        } else if self.basePlaylistIsDynamic {
+            let baseDynamicPlaylist = self.basePlaylist as? DynamicPlaylist
+            self.workingPlaylist.setBasePlaylist (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
+        }
         objectWillChange.send ()
     }
     

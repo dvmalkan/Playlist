@@ -10,8 +10,8 @@ import SwiftUI
 import SetExpression
 
 public class DynamicPlaylist: Playlist {
-    private var basePlaylist: Playlist?
-    private(set) var filterExpression: String?
+    public private(set) var basePlaylist: Playlist?
+    public private(set) var filterExpression: String?
     
     public init (name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) {
         self.basePlaylist = basePlaylist
@@ -20,6 +20,7 @@ public class DynamicPlaylist: Playlist {
         super.init (name: name, isReadOnly: false)
     }
     
+    // TBD: Check for circular dependency
     public func setBasePlaylist (basePlaylist: Playlist?) {
         self.basePlaylist = basePlaylist
         self.playables = nil
