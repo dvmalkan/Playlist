@@ -39,7 +39,7 @@ public class Playlist: SetElement, Identifiable {
     }
     
     public func getPlayables () -> [Playable]? {
-        return playables
+        return self.playables
     }
     
     private static func comparePlayables (playable0: Playable, playable1: Playable, organizeBy: PlayableProperty?) -> ComparisonResult {
@@ -64,17 +64,75 @@ public class Playlist: SetElement, Identifiable {
         return compare
     }
     
+    private func shuffle (organizeBy: PlayableProperty) -> [Playable]? {
+        guard let playables = self.getPlayables () else {
+            return nil  // Nothing to shuffle
+        }
+        
+        let nilPropValue = "NIL"
+        var organizedDict = [String: [Playable]] ()
+        var uniqueProperties = [String] ()
+        for playable in playables {
+            let property = playable.playableItem.getProperty (property: organizeBy) ?? nilPropValue
+            if organizedDict[property] == nil {
+                uniqueProperties.append (property)
+                
+                var organizedPlayables = [Playable] ()
+                organizedDict[property] = organizedPlayables
+            }
+            organizedDict[property]!.append (playable)
+        }
+        
+        for (property, _) in organizedDict {
+            organizedDict[property]!.shuffle ()
+        }
+        
+        uniqueProperties.shuffle ()
+        
+        var shuffledPlayables = [Playable] ()
+        for property in uniqueProperties {
+            let organizedPlayables = organizedDict[property]
+            for playable in organizedPlayables! {
+                shuffledPlayables.append (playable)
+            }
+        }
+        
+        return shuffledPlayables
+    }
+    
+    private func shufflePlayables () {
+        guard let organizeBy = self.organizeBy else {
+            self.playables?.shuffle ()
+            return
+        }
+        
+        switch organizeBy {
+        case .Album:
+            fallthrough
+        case .Artist:
+            fallthrough
+        case .Composer:
+            fallthrough
+        case .Genre:
+            fallthrough
+        case .Year:
+            self.playables = shuffle (organizeBy: organizeBy)
+        default:
+            self.playables?.shuffle ()
+        }
+    }
+    
     public func sort () {
         guard let sortOrder = self.sortOrder else { return }
         guard let playables = self.getPlayables () else { return }
         
         switch sortOrder {
         case .Ascending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: organizeBy) == ComparisonResult.orderedAscending }
+            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: self.organizeBy) == ComparisonResult.orderedAscending }
         case .Descending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: organizeBy) == ComparisonResult.orderedDescending }
+            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: self.organizeBy) == ComparisonResult.orderedDescending }
         case .Shuffle:
-            self.playables?.shuffle ()
+            shufflePlayables ()
         }
     }
     
