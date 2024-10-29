@@ -14,10 +14,10 @@ import SetExpression
 /// The second is a dynamic Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 ///  Each of these two types of Playlists can be saved on disk. The base class by itself cannot be saved on disk.
 public class Playlist: SetElement, Identifiable {
-    public var name: String
+    public private(set) var name: String
+    
     public let isReadOnly: Bool
     public var selectionId: Int?
-
     public var sortOrder: PlayableSortOrder?
     public var organizeBy: PlayableProperty?
 

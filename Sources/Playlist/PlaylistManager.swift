@@ -47,6 +47,10 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         if playlistDict == nil { return }
         
         playlistDict!.removeValue (forKey: playlist.name)
+        
+        if playlistDb != nil {
+            try! playlistDb?.deletePlaylist (playlistName: playlist.name)
+        }
     }
     
     public func createStaticPlaylist (name: String) throws -> StaticPlaylist {
@@ -69,6 +73,11 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlistDict != nil ? playlistDict!.count : 0
     }
     
+    private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
+        return playlist0.name.localizedCaseInsensitiveCompare (playlist1.name)
+    }
+
+    // TBD: Should cache the sortedplaylist, to improve speed
     public func getPlaylists (filterText: String) -> [Playlist] {
         var playlists = [Playlist] ()
         
@@ -81,19 +90,26 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             playlists.append (playlist)
         }
         
+        // Filter the playlists
         let processor = SetExpressionProcessor (inputExpression: filterText)
         let filterPlaylists = playlists.filter {
             let (result, _) = try! processor.evaluate(setElement: $0)
             return result
         }
         
+        // Sort the playlists
+        let sortedPlaylists = filterPlaylists.sorted {
+            comparePlaylists (playlist0: $0, playlist1: $1) == ComparisonResult.orderedAscending
+        }
+
+        // Setup selectionID
         var selectionId = 0
-        for playlist in filterPlaylists {
+        for playlist in sortedPlaylists {
             playlist.selectionId = selectionId
             selectionId += 1
         }
         
-        return filterPlaylists
+        return sortedPlaylists
     }
     
     public func getPlaylist (selectionId: Int) -> Playlist? {
