@@ -53,6 +53,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
     }
     
+    @discardableResult
     public func createStaticPlaylist (name: String) throws -> StaticPlaylist {
         let playlist = playlistDb != nil ? PersistentStaticPlaylist (playlistDb: playlistDb!, name: name) : StaticPlaylist (name: name)
         
@@ -61,6 +62,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlist
     }
 
+    @discardableResult
     public func createDynamicPlaylist (name: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
         let playlist = playlistDb != nil ? PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, basePlaylist: basePlaylist, filterExpression: filterExpression) : DynamicPlaylist (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
