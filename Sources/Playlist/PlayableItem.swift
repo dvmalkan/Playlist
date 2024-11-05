@@ -83,7 +83,7 @@ public class PlayableItem : Hashable, Identifiable {
     
     @available(iOS 15, *)
     @available(macOS 12, *)
-    public func loadMetadata () async {
+    public func loadMetadata () {
         if self.metadata != nil {
             print ("Metadata already loaded for item: \(self.name)")
             return
@@ -104,7 +104,8 @@ public class PlayableItem : Hashable, Identifiable {
         
         do {
 #if os(iOS)
-            let formats = try await asset.load (.availableMetadataFormats)
+            // let formats = try await asset.load (.availableMetadataFormats)
+            let formats = asset.availableMetadataFormats
 #elseif os(macOS)
             let formats = asset.availableMetadataFormats
 #endif
@@ -136,7 +137,8 @@ public class PlayableItem : Hashable, Identifiable {
             }
             
 #if os(iOS)
-            let assetMetadata = try await asset.load (.metadata)
+            // let assetMetadata = try await asset.load (.metadata)
+            let assetMetadata = asset.metadata
 #elseif os(macOS)
             let assetMetadata = asset.metadata
 #endif
@@ -148,7 +150,8 @@ public class PlayableItem : Hashable, Identifiable {
                 }
                 
 #if os(iOS)
-                let value = try await item.load (.value)
+                // let value = try await item.load (.value)
+                let value = item.value
 #elseif os(macOS)
                 let value = item.value
 #endif

@@ -20,13 +20,24 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     private var playlistDb: PlaylistDb?
     
-    public init (allPlaylist: StaticPlaylist, dbURL: URL? = nil) {
+    public init (allPlaylist: StaticPlaylist, dbURL: URL? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
         self.allPlaylist = allPlaylist
         self.playlistDb = dbURL != nil ? PlaylistDb (dbURL: dbURL!) : nil
         try! self.playlistDb?.openOrCreate ()
         try! playlistDict = self.playlistDb?.load (playableProvider: self)
         
         try! addPlaylist (playlist: allPlaylist)
+        
+        // The metadata of allPlaylist's Playables is loaded from here in a separate Task. This allows the UI to be responsive &
+        // not waiting while the metadata is being loaded.
+        // While the metadata is being loaded, the property values of certain Playables will be missing.
+        // the 'loadMetadataEnd ()' callback allows the PlaylistManager to send a change event that in turn allows the GUI to reload
+        // itself to fix the displayed property values of the Playables.
+        loadMetadataTask (allPlaylist, loadMetadataEnd)
+    }
+    
+    private func loadMetadataEnd () {
+        objectWillChange.send ()
     }
     
     public func addPlaylist (playlist: Playlist) throws {
