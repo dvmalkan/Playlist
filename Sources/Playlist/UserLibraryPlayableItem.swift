@@ -32,8 +32,7 @@ public class UserLibraryPlayableItem: PlayableItem {
         return Image (uiImage: image)
     }
     
-    /*
-    override func getProperty (property: PlayableProperty?) -> String? {
+    public override func getProperty (property: PlayableProperty?) -> String? {
         guard let property = property else { return nil }
         
         switch property {
@@ -47,18 +46,19 @@ public class UserLibraryPlayableItem: PlayableItem {
             return mediaItem.genre
         case .Language:
             return nil // not supported by MPMediaItem
+        case .Name:
+            return name
         case .Title:
             return mediaItem.title
         case .Track:
             return String (mediaItem.albumTrackNumber)
         case .Year:
-            guard let releaseDate = mediaItem.releaseDate else { return nil }
-            let dateFormatter = DateFormatter ()
-            dateFormatter.dateFormat = "yyyy"
-            let year: String = dateFormatter.string (from: releaseDate)
-            return year
+            guard let itemYearNumber = mediaItem.value (forProperty: "year") as? NSNumber else { return nil }
+            return "\(itemYearNumber)"
         }
     }
-     */
+    
+    // Override to do nothing. All common properties are gotten out of MPMediaItem .. set method "getProperty"
+    public override func loadMetadata () { }
 }
 #endif

@@ -85,12 +85,12 @@ public class PlayableItem : Hashable, Identifiable {
     @available(macOS 12, *)
     public func loadMetadata () {
         if self.metadata != nil {
-            print ("Metadata already loaded for item: \(self.name)")
+            debugPrint ("Metadata already loaded for item: \(self.name)")
             return
         }
         
         guard let url = self.url else {
-            print ("URL for Metadata fail")
+            debugPrint ("URL for Metadata fail")
             return
         }
         
@@ -103,15 +103,13 @@ public class PlayableItem : Hashable, Identifiable {
         let asset = AVAsset (url: url)
         
         do {
-#if os(iOS)
+#if os(iOS) || os(macOS)
             // let formats = try await asset.load (.availableMetadataFormats)
-            let formats = asset.availableMetadataFormats
-#elseif os(macOS)
             let formats = asset.availableMetadataFormats
 #endif
 
             if formats.count <= 0 {
-                print ("No metadataformat for \(self.name)")
+                debugPrint ("No metadataformat for \(self.name)")
                 return
             }
             // Even though the formats array implies that there can be multiple data formats, we pick the first one found
@@ -127,39 +125,35 @@ public class PlayableItem : Hashable, Identifiable {
                     self.metadataFormat = MetadataFormat.mp4
                     formatFound = true
                 default:
-                    print ("Unsupported metadataformat \(format) for \(self.name)")
+                    debugPrint ("Unsupported metadataformat \(format) for \(self.name)")
                 }
                 if formatFound { break }
             }
             if !formatFound {
-                print ("Did not find a recognized metadataformat \(self.name)")
+                debugPrint ("Did not find a recognized metadataformat \(self.name)")
                 return
             }
             
-#if os(iOS)
+#if os(iOS) || os(macOS)
             // let assetMetadata = try await asset.load (.metadata)
-            let assetMetadata = asset.metadata
-#elseif os(macOS)
             let assetMetadata = asset.metadata
 #endif
             
             for item in assetMetadata {
                 guard let identifier = item.identifier else {
-                    print ("Cannot get identifier")
+                    debugPrint ("Cannot get identifier")
                     continue
                 }
                 
-#if os(iOS)
+#if os(iOS) || os(macOS)
                 // let value = try await item.load (.value)
-                let value = item.value
-#elseif os(macOS)
                 let value = item.value
 #endif
                 
                 // Load image data, if identifier is of type image
                 if metadataFormat == MetadataFormat.mp3 && identifier.rawValue == "id3/APIC" {
                     guard let imageData = value as? Data else {
-                        print ("Cannot extract image from metadata")
+                        debugPrint ("Cannot extract image from metadata")
                         continue
                     }
 #if os(iOS)
@@ -174,7 +168,7 @@ public class PlayableItem : Hashable, Identifiable {
             }
         }
         catch {
-            print ("Asset.load/item.load threw error")
+            debugPrint ("Asset.load/item.load threw error")
             return
         }
         
