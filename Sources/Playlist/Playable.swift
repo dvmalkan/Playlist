@@ -144,14 +144,25 @@ public class Playable: SetElement, Hashable, Identifiable {
         if name.localizedStandardContains (operand) {
             return EvalResult.True("Matched \(name)")
         }
-        guard let metadata = playableItem.metadata else {
-            return EvalResult.False
+        let propertyNames = PlayableProperty.getAll ()
+        for propertyName in propertyNames {
+            let propertyValue = self.playableItem.getProperty(property: propertyName)
+            if nil == propertyValue { continue }
+            
+            if propertyValue!.localizedCaseInsensitiveContains(operand) {
+                return EvalResult.True("Matched \(propertyName): \(propertyValue)")
+            }
         }
+        /*
+         guard let metadata = playableItem.metadata else {
+             return EvalResult.False
+         }
         for (itemKey, itemValue) in metadata.metadataDict {
             if itemValue.localizedCaseInsensitiveContains (operand) {
                 return EvalResult.True("Matched \(itemKey): \(itemValue)")
             }
         }
+        */
         return EvalResult.False
     }
 

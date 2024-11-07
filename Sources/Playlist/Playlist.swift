@@ -15,14 +15,15 @@ import SetExpression
 ///  Each of these two types of Playlists can be saved on disk. The base class by itself cannot be saved on disk.
 public class Playlist: SetElement, Identifiable {
     public private(set) var name: String
-    
+
     public let isReadOnly: Bool
     public var selectionId: Int?
     public var sortOrder: PlayableSortOrder?
     public var organizeBy: PlayableProperty?
 
     var playables: [Playable]?
-    
+    private(set) var playablesTimeStamp: Double?      // Set when playables is changed
+
     public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, organizeBy: PlayableProperty? = nil, playables: [Playable]? = nil) {
         self.name = name
         self.isReadOnly = isReadOnly
@@ -40,6 +41,10 @@ public class Playlist: SetElement, Identifiable {
     
     public func getPlayables () -> [Playable]? {
         return self.playables
+    }
+    
+    func updatePlayablesTimeStamp () {
+        self.playablesTimeStamp = NSDate ().timeIntervalSince1970
     }
     
     private static func comparePlayables (playable0: Playable, playable1: Playable, organizeBy: PlayableProperty?) -> ComparisonResult {
@@ -151,4 +156,3 @@ public class Playlist: SetElement, Identifiable {
         return EvalResult.False
     }
 }
-
