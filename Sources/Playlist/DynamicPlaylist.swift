@@ -33,8 +33,8 @@ public class DynamicPlaylist: Playlist {
     
     public override func getPlayables () -> [Playable]? {
         let basePlaylist = self.basePlaylist
-        let currentTimeStamp = NSDate ().timeIntervalSince1970
-        if self.playables == nil || self.playablesTimeStamp == nil || self.playablesTimeStamp! < currentTimeStamp {
+        let baseTimeStamp = basePlaylist?.playablesTimeStamp
+        if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp!) {
             updateCurrentPlayables ()
             updatePlayablesTimeStamp ()
         }
