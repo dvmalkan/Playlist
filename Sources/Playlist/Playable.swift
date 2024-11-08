@@ -26,25 +26,14 @@ public class Playable: SetElement, Hashable, Identifiable {
     
     public var filterMessage: String?
 
-    private var audioPlayer: AVAudioPlayer? = nil
-    private var audioPlayerHandler: AudioPlayerHandler? = nil
+    private var audioPlayer: AVAudioPlayer?
+    private var audioPlayerHandler: AudioPlayerHandler?
     
-    public init (
-        playableItem: PlayableItem,
-        selectionId: Int = 0,
-        filterMessage: String? = nil,
-        audioPlayer: AVAudioPlayer? = nil,
-        audioPlayerHandler: AudioPlayerHandler? = nil,
-        finishedPlaying: Bool = false,
-        observerList: [ObjectIdentifier : Playable.Observer] = [ObjectIdentifier : Observer] ()) {
-            
+    public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
-        self.selectionId = selectionId
-        self.filterMessage = filterMessage
-        self.audioPlayer = audioPlayer
-        self.audioPlayerHandler = audioPlayerHandler
-        self.finishedPlaying = finishedPlaying
-        self.observerList = observerList
+        self.audioPlayer = getAudioPlayer ()
+        self.audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
+        self.observerList = [ObjectIdentifier: Observer] ()
     }
     
     // static private var currentAudioPlayer: AVAudioPlayer? = nil
@@ -69,10 +58,6 @@ public class Playable: SetElement, Hashable, Identifiable {
     // Part of the observations mechanism.
     private var observerList = [ObjectIdentifier : Observer] ()
 
-    public init (playableItem: PlayableItem) {
-        self.playableItem = playableItem
-    }
-    
     private func getAudioPlayer () -> AVAudioPlayer? {
         guard let url = playableItem.url else {
             print ("URL not found")
@@ -83,20 +68,14 @@ public class Playable: SetElement, Hashable, Identifiable {
             let player = try AVAudioPlayer (contentsOf: url)
             return player
         } catch {
-            print ("Cannot create Audio plyaer")
+            print ("Cannot create Audio player")
             return nil
         }
     }
     
     public func play () {
-        if audioPlayer == nil {
-            audioPlayer = getAudioPlayer()
-        }
-        
         audioPlayer!.prepareToPlay ()
         audioPlayer!.play ()
-        
-        audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
         finishedPlaying = false
     }
     
