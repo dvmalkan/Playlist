@@ -91,6 +91,13 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         }
     }
     
+    override public func setName (newName: String) {
+        let oldName = self.name
+        super.setName(newName: newName)
+        
+        try! playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
+    }
+    
     override public func setFilterExpression (filterExpression: String?) {
         super.setFilterExpression (filterExpression: filterExpression)
         

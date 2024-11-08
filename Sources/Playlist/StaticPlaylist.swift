@@ -94,6 +94,13 @@ class PersistentStaticPlaylist: StaticPlaylist {
         }
     }
     
+    override public func setName (newName: String) {
+        let oldName = self.name
+        super.setName (newName: newName)
+        
+        try! playlistDb.renamePlaylist (playlistName: oldName, newName: newName)
+    }
+    
     override public func addPlayable (playable: Playable) {
         super.addPlayable(playable: playable)
         

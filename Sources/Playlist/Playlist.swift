@@ -33,6 +33,10 @@ public class Playlist: SetElement, Identifiable {
         self.playables = playables
     }
     
+    public func setName (newName: String) {
+        self.name = newName
+    }
+    
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public func getImage () -> Image? {
