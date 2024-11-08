@@ -159,4 +159,18 @@ public class Playlist: SetElement, Identifiable {
     public func evaluatePropertyAtomicOperand (property: String, value: String) -> EvalResult {
         return EvalResult.False
     }
+    
+    @discardableResult
+    public func getDuration () -> TimeInterval {
+        guard let playables = playables else {
+            return 0
+        }
+        
+        var duration: TimeInterval = 0
+        for playable in playables {
+            duration = duration + playable.getDuration ()
+        }
+        
+        return duration
+    }
 }

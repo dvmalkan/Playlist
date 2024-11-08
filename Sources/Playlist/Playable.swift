@@ -28,11 +28,10 @@ public class Playable: SetElement, Hashable, Identifiable {
 
     private var audioPlayer: AVAudioPlayer?
     private var audioPlayerHandler: AudioPlayerHandler?
+    private var duration: TimeInterval?
     
     public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
-        self.audioPlayer = getAudioPlayer ()
-        self.audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
         self.observerList = [ObjectIdentifier: Observer] ()
     }
     
@@ -74,49 +73,72 @@ public class Playable: SetElement, Hashable, Identifiable {
     }
     
     public func play () {
-        audioPlayer!.prepareToPlay ()
-        audioPlayer!.play ()
+        guard let audioPlayer = getAudioPlayer () else {
+            debugPrint("Cannot get Audio Player")
+            return
+        }
+        self.audioPlayer = audioPlayer
+        self.audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
+        
+        audioPlayer.prepareToPlay ()
+        audioPlayer.play ()
         finishedPlaying = false
     }
     
     public func playAt (atTime: Double) {
-        if audioPlayer != nil {
-            audioPlayer!.currentTime = atTime
+        if self.audioPlayer != nil {
+            self.audioPlayer!.currentTime = atTime
         }
     }
     
     public func isPlaying() -> Bool {
-        return audioPlayer != nil && audioPlayer!.isPlaying
+        return self.audioPlayer != nil && self.audioPlayer!.isPlaying
     }
     
     public func pause () {
-        if audioPlayer != nil {
-            audioPlayer!.pause ()
+        if self.audioPlayer != nil {
+            self.audioPlayer!.pause ()
         }
     }
     
     public func stop () {
-        if audioPlayer != nil {
-            audioPlayer!.stop ()
+        if self.audioPlayer != nil {
+            self.audioPlayer!.stop ()
+            
+            // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
+            // If the Playable is played again, then a new audioplayer object is created.
+            self.audioPlayer!.delegate = nil
+            self.audioPlayer = nil
         }
     }
     
-    public func getDuration() -> TimeInterval {
-        if audioPlayer != nil {
-            return audioPlayer!.duration
+    public func getDuration () -> TimeInterval {
+        if self.duration == nil {
+            // For duration, we do not use self.audioPlayer. Instead we create a temp audio player, get & cache the duration.
+            // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
+            // number of audioPlayer objects may be simultaneously in existence.
+            guard let tmpAudioPlayer = getAudioPlayer() else {
+                return 0
+            }
+            self.duration = tmpAudioPlayer.duration
         }
-        return 0
+        
+        return self.duration!
     }
     
     public func getCurrentTime () -> TimeInterval {
-        if audioPlayer != nil {
-            return audioPlayer!.currentTime
+        if self.audioPlayer != nil {
+            return self.audioPlayer!.currentTime
         }
         return 0
     }
     
     public func registerHandler (audioPlayerHandler: AudioPlayerHandler) {
-        audioPlayer?.delegate = audioPlayerHandler
+        if self.audioPlayer == nil {
+            return
+        }
+        
+        self.audioPlayer!.delegate = audioPlayerHandler
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {
