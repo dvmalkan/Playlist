@@ -24,7 +24,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         self.allPlaylist = allPlaylist
         self.playlistDb = dbURL != nil ? PlaylistDb (dbURL: dbURL!) : nil
         try! self.playlistDb?.openOrCreate ()
-        try! playlistDict = self.playlistDb?.load (playableProvider: self)
+        try! playlistDict = self.playlistDb?.load (allPlaylist: allPlaylist)
         
         try! addPlaylist (playlist: allPlaylist)
         
@@ -141,8 +141,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     // Implementation of PlayableProvider
-    func getPlayableFor(playableName: String) -> Playable? {
-        return self.allPlaylist.getPlayableFor(playableName: playableName)
+    func getPlayableFor (playableName: String) -> Playable? {
+        return self.allPlaylist.getPlayableFor (playableName: playableName)
     }
 }
 

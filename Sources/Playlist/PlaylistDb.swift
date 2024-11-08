@@ -412,6 +412,7 @@ class PlaylistDb {
     
     public func updateDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String?) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
+        let filterExpression = filterExpression ?? ""
         let updateSQL = "UPDATE \(DYNAMIC_PLAYLIST_TABLE) SET \(FILTER_EXPRESSION)='\(filterExpression)' WHERE \(PLAYLIST_ID)=\(playlistId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
         try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
@@ -419,34 +420,34 @@ class PlaylistDb {
         sqlite3_finalize (updateStatement)
     }
     
-    private func loadStaticPlaylist (staticPlaylist: PersistentStaticPlaylist, playlistId: Int32, playableProvider: PlayableProvider) throws {
+    private func loadStaticPlaylist (staticPlaylist: PersistentStaticPlaylist, playlistId: Int32, allPlaylist: StaticPlaylist) throws {
         let querySQL = "SELECT \(PLAYABLE_ID) FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         
         while sqlite3_step (queryStatement) == SQLITE_ROW {
             let playableId = try getPlayableIdAt (statement: queryStatement, atIndex: 0)
             let playableName = try getPlayableName (playableId: playableId)
-            guard let playable = playableProvider.getPlayableFor (playableName: playableName) else {
+            guard let playable = allPlaylist.getPlayableFor (playableName: playableName) else {
                 throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
             }
             staticPlaylist.addPlayableOnLoad (playable: playable)
         }
     }
     
-    private func loadDynamicPlaylist (dynamicPlaylist: PersistentDynamicPlaylist, playlistId: Int32, playlistDict: [Int32: Playlist]) throws {
+    private func loadDynamicPlaylist (dynamicPlaylist: PersistentDynamicPlaylist, playlistId: Int32, playlistDict: [Int32: Playlist], allPlaylist: StaticPlaylist) throws {
         let querySQL = "SELECT \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION) FROM \(DYNAMIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         let playlistBaseId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
         let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
     
-        let basePlaylist = playlistDict[playlistBaseId]
+        let basePlaylist = playlistBaseId == ALL_PLAYLIST_ID ? allPlaylist : playlistDict[playlistBaseId]
         dynamicPlaylist.setBasePlaylistOnLoad (basePlaylist: basePlaylist)
         dynamicPlaylist.setFilterExpressionOnLoad (filterExpression: filterExpression)
     }
     
     // Load all the playlists from the Db, and return as a dictionary keyed on the Playlist's name
-    public func load (playableProvider: PlayableProvider) throws -> [String: Playlist] {
+    public func load (allPlaylist: StaticPlaylist) throws -> [String: Playlist] {
         var playlistDict1 = [Int32: Playlist] ()
         
         let querySQL = "SELECT rowid, \(PLAYLIST_NAME), \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE);"
@@ -480,10 +481,10 @@ class PlaylistDb {
             let staticPlaylist = playlist as? PersistentStaticPlaylist
             let dynamicPlaylist = playlist as? PersistentDynamicPlaylist
             if staticPlaylist != nil {
-                try loadStaticPlaylist (staticPlaylist: staticPlaylist!, playlistId: playlistId, playableProvider: playableProvider)
+                try loadStaticPlaylist (staticPlaylist: staticPlaylist!, playlistId: playlistId, allPlaylist: allPlaylist)
             }
             else if dynamicPlaylist != nil {
-                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist!, playlistId: playlistId, playlistDict: playlistDict1)
+                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist!, playlistId: playlistId, playlistDict: playlistDict1, allPlaylist: allPlaylist)
             }
             else {
                 print ("Unexpected playlist type")
