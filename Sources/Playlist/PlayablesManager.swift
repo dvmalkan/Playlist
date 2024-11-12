@@ -11,7 +11,7 @@ import SetExpression
 
 fileprivate let WORKING_PLAYLIST_NAME = "working"
 
-/// A PlayablesManager manages & provides the list of playables that a MusicPlayer lists.
+/// A PlayablesManager manages & provides the list of playables that a PlayableView lists.
 /// The PlayablesManager is kept separate from PlaylistManager, since different panels listen to their respective changes.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
