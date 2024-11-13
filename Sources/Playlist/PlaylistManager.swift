@@ -125,6 +125,21 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return sortedPlaylists
     }
     
+    public func getPlaylist (id: UUID) -> Playlist? {
+        if playlistDict == nil {
+            return nil
+        }
+        
+        for playlist in playlistDict!.values {
+            if playlist.id != nil {
+                if playlist.id == id {
+                    return playlist
+                }
+            }
+        }
+        return nil
+    }
+    
     public func getPlaylist (selectionId: Int) -> Playlist? {
         if playlistDict == nil {
             return nil

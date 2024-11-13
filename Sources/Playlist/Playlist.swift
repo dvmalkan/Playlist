@@ -13,9 +13,10 @@ import SetExpression
 /// The first is a traditional Playlist which is a static array of 0 or more Playables.
 /// The second is a dynamic Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 ///  Each of these two types of Playlists can be saved on disk. The base class by itself cannot be saved on disk.
-public class Playlist: SetElement, Identifiable {
+public class Playlist: SetElement, Hashable, Identifiable {
     public private(set) var name: String
 
+    public let id = UUID ()
     public let isReadOnly: Bool
     public var selectionId: Int?
     public var sortOrder: PlayableSortOrder?
@@ -172,5 +173,15 @@ public class Playlist: SetElement, Identifiable {
         }
         
         return duration
+    }
+    
+    // To conform with Equatable protocol
+    public static func == (lhs: Playlist, rhs: Playlist) -> Bool {
+        return lhs.id == rhs.id
+    }
+
+    // To conform with Hashable protocol
+    public func hash (into hasher: inout Hasher) {
+        hasher.combine (id)
     }
 }

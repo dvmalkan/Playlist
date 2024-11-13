@@ -14,7 +14,6 @@ import SetExpression
 /// The observations mechanism implementation is based on: https://www.swiftbysundell.com/articles/observers-in-swift-part-1/
 /// Essentially we have created our own observations (or state changed propagation) mechanism, since we want to call a function of the observer
 /// when the 'Playable" finishes playing (as represented by the var finishedPlaying) rather than just send a generic update to the observer's view.
-/// At some point, we can generalize the implementation into a set of macros (TBD), or maybe use the Notification mechanism
 public class Playable: SetElement, Hashable, Identifiable {
     
     public var id: Int { playableItem.id }
@@ -35,7 +34,6 @@ public class Playable: SetElement, Hashable, Identifiable {
         self.observerList = [ObjectIdentifier: Observer] ()
     }
     
-    // static private var currentAudioPlayer: AVAudioPlayer? = nil
     // To conform with Equatable protocol
     public static func == (lhs: Playable, rhs: Playable) -> Bool {
         return lhs.id == rhs.id

@@ -10,6 +10,7 @@ import SwiftUI
 import AVKit
 
 /// A base class that represents a music/audio item
+///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 public class PlayableItem : Hashable, Identifiable {
     public let id: Int
     let name: String
