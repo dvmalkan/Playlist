@@ -13,9 +13,9 @@ import AVKit
 public class FileURLPlayableItem: PlayableItem {
     var fileURL: URL
     
-    public init (id: Int, name: String, fileURL: URL) {
+    public init (name: String, fileURL: URL) {
         self.fileURL = fileURL
-        super.init (id: id, name: name)
+        super.init (name: name)
     }
     
     override var url: URL? {

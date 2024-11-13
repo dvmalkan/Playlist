@@ -171,7 +171,6 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
         let fileManager = FileManager.default
         if let enumerator = fileManager.enumerator (at: pathURL,
             includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
-            var id = 0
             for case let fileURL as URL in enumerator {
                 let fileString = fileURL.absoluteString
                 do {
@@ -182,10 +181,9 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
                                 let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
                                 let name = rawName.replacingOccurrences (of: "%20", with: " ")
                                                                            
-                                let playableItem = FileURLPlayableItem (id:id, name:name, fileURL: fileURL)
+                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL)
                                 let playable = Playable (playableItem: playableItem)
                                 playableList.append (playable)
-                                id += 1
                                 break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item
                             }
                         }
@@ -216,7 +214,6 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
         
     }
     
-    var id = 0
     for item in items! {
         let mediaType = item.mediaType
         if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
@@ -224,10 +221,9 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
         }
         
         let name = item.title
-        let userLibraryPlayableItem = UserLibraryPlayableItem (id:id, name:name!, mediaItem: item)
+        let userLibraryPlayableItem = UserLibraryPlayableItem (name:name!, mediaItem: item)
         let playable = Playable (playableItem: userLibraryPlayableItem)
         playableList.append (playable)
-        id += 1
     }
     return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
 }

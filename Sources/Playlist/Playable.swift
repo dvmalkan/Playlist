@@ -16,7 +16,7 @@ import SetExpression
 /// when the 'Playable" finishes playing (as represented by the var finishedPlaying) rather than just send a generic update to the observer's view.
 public class Playable: SetElement, Hashable, Identifiable {
     
-    public var id: Int { playableItem.id }
+    public let id = UUID ()
     public var name: String { playableItem.name }
     
     public var playableItem: PlayableItem

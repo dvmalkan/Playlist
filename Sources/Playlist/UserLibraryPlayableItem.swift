@@ -21,9 +21,9 @@ public class UserLibraryPlayableItem: PlayableItem {
         mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
-    public init (id: Int, name: String, mediaItem: MPMediaItem) {
+    public init (name: String, mediaItem: MPMediaItem) {
         self.mediaItem = mediaItem
-        super.init (id: id, name: name)
+        super.init (name: name)
     }
     
     public override func getImage () -> Image {

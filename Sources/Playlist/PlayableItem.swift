@@ -11,8 +11,7 @@ import AVKit
 
 /// A base class that represents a music/audio item
 ///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
-public class PlayableItem : Hashable, Identifiable {
-    public let id: Int
+public class PlayableItem {
     let name: String
     var metadataFormat: MetadataFormat?
     var metadata: Metadata?
@@ -22,19 +21,8 @@ public class PlayableItem : Hashable, Identifiable {
        return nil
     }
 
-    public init (id: Int, name: String) {
-        self.id = id
+    public init (name: String) {
         self.name = name
-    }
-    
-    // To conform with Equatable protocol
-    public static func == (lhs: PlayableItem, rhs: PlayableItem) -> Bool {
-        return lhs.id == rhs.id
-    }
-
-    // To conform with Hashable protocol
-    public func hash (into hasher: inout Hasher) {
-        hasher.combine(id)
     }
     
     public func filter (searchText: String) -> Bool {
