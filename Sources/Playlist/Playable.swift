@@ -12,7 +12,7 @@ import SetExpression
 
 /// A Playable consists of a PlayableItem that can be played.
 /// The observations mechanism implementation is based on: https://www.swiftbysundell.com/articles/observers-in-swift-part-1/
-/// Essentially we have created our own observations (or state changed propagation) mechanism, since we want to call a function of the observer
+/// Essentially we have created our own observations (or state changed propagation) mechanism, since we want to call a specified function of the observer
 /// when the 'Playable" finishes playing (as represented by the var finishedPlaying) rather than just send a generic update to the observer's view.
 public class Playable: SetElement, Hashable, Identifiable {
     

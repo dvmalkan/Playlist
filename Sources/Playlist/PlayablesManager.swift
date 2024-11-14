@@ -104,13 +104,15 @@ public class PlayablesManager: ObservableObject {
     }
         
     @available(iOS 17.0, *)
-    public func sortWorkingPlayables (sortOrder: PlayableSortOrder, organizeBy: PlayableProperty?) {
+    public func sortWorkingPlayables (sortOrder: PlayableSortOrder, groupBy: GroupBy, propagateChange: Bool = false) {
         workingPlaylist.sortOrder = sortOrder
-        workingPlaylist.organizeBy = organizeBy
+        workingPlaylist.groupBy = groupBy
         workingPlaylist.sort ()
         
         updateSelectionIds ()
         
-        objectWillChange.send ()
+        if propagateChange {
+            objectWillChange.send ()
+        }
     }
 }

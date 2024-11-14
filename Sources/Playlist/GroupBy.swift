@@ -1,0 +1,98 @@
+//
+//  GroupBy.swift
+//  Playlist
+//
+//  Created by Deepak Malkan on 11/13/24.
+//
+
+import Foundation
+
+public enum GroupBy: String {
+    case Name = "Name"
+    case Album = "Album"
+    case Genre = "Genre"
+    case Year = "Year"
+    
+    public func getPlayableProperty () -> PlayableProperty {
+        switch self {
+        case .Name:
+            return PlayableProperty.Name
+        case .Album:
+            return PlayableProperty.Album
+        case .Genre:
+            return PlayableProperty.Genre
+        case .Year:
+            return PlayableProperty.Year
+        }
+    }
+    
+    static func getAll () -> [GroupBy] {
+        return [.Name, .Album, .Genre, .Year]
+    }
+}
+
+public class SelectedGroupBy : Identifiable, Hashable {
+    public var id: String
+    public var item: GroupBy
+    public var isSelected: Bool
+    
+    init (item: GroupBy, isSelected: Bool = true) {
+        self.id = item.rawValue
+        self.item = item
+        self.isSelected = isSelected
+    }
+    
+    // To conform with Equatable protocol
+    public static func == (lhs: SelectedGroupBy, rhs: SelectedGroupBy) -> Bool {
+        return lhs.id == rhs.id
+    }
+
+    // To conform with Hashable protocol
+    public func hash (into hasher: inout Hasher) {
+        hasher.combine (id)
+    }
+    
+}
+
+@available(iOS 13.0, *)
+public class GroupByModel : Equatable, ObservableObject {
+    public var selectedGroupByList: [SelectedGroupBy]
+    public var currentGroupBy: GroupBy
+    
+    init (selectedGroupByList: [SelectedGroupBy], currentGroupBy: GroupBy) {
+        self.selectedGroupByList = selectedGroupByList
+        self.currentGroupBy = currentGroupBy
+    }
+    
+    public func setCurrentFrom (rawValue: String) {
+        for selectedGroupBy in self.selectedGroupByList {
+            if selectedGroupBy.item.rawValue == rawValue {
+                self.currentGroupBy = selectedGroupBy.item
+                return
+            }
+        }
+        
+        debugPrint ("Could not set currentGroupBy from \(rawValue)")
+    }
+    
+    // Return the list of stored GroupBy's and the current GroupBy
+    public static func load () -> GroupByModel {
+        let groupByList = GroupBy.getAll ()
+        var selectedGroupByList = [SelectedGroupBy] ()
+        for groupBy in groupByList {
+            selectedGroupByList.append (SelectedGroupBy (item: groupBy))
+        }
+        let currentGroupBy = groupByList[0]
+        let groupByModel = GroupByModel (selectedGroupByList: selectedGroupByList, currentGroupBy: currentGroupBy)
+        return groupByModel
+    }
+    
+    // Conform to Equatable
+    public static func == (lhs: GroupByModel, rhs: GroupByModel) -> Bool {
+        return lhs.currentGroupBy == rhs.currentGroupBy
+    }
+    
+    public func broadcastChange () {
+        self.objectWillChange.send ()
+    }
+}

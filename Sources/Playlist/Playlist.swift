@@ -20,17 +20,17 @@ public class Playlist: SetElement, Hashable, Identifiable {
     public let isReadOnly: Bool
     public var selectionId: Int?
     public var sortOrder: PlayableSortOrder?
-    public var organizeBy: PlayableProperty?
+    public var groupBy: GroupBy
 
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, organizeBy: PlayableProperty? = nil, playables: [Playable]? = nil) {
+    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, groupBy: GroupBy = GroupBy.Name, playables: [Playable]? = nil) {
         self.name = name
         self.isReadOnly = isReadOnly
         self.selectionId = selectionId
         self.sortOrder = sortOrder
-        self.organizeBy = organizeBy
+        self.groupBy = groupBy
         self.playables = playables
     }
     
@@ -52,9 +52,10 @@ public class Playlist: SetElement, Hashable, Identifiable {
         self.playablesTimeStamp = NSDate ().timeIntervalSince1970
     }
     
-    private static func comparePlayables (playable0: Playable, playable1: Playable, organizeBy: PlayableProperty?) -> ComparisonResult {
-        let propValue0 = (organizeBy != nil) ? playable0.playableItem.getProperty (property: organizeBy!) : nil
-        let propValue1 = (organizeBy != nil) ? playable1.playableItem.getProperty (property: organizeBy!) : nil
+    private static func comparePlayables (playable0: Playable, playable1: Playable, groupBy: GroupBy) -> ComparisonResult {
+        let property = groupBy.getPlayableProperty ()
+        let propValue0 = playable0.playableItem.getProperty (property: property)
+        let propValue1 = playable1.playableItem.getProperty (property: property)
         
         var compare = ComparisonResult.orderedSame
         if propValue0 == nil {
@@ -74,16 +75,17 @@ public class Playlist: SetElement, Hashable, Identifiable {
         return compare
     }
     
-    private func shuffle (organizeBy: PlayableProperty) -> [Playable]? {
+    private func shuffle (groupBy: GroupBy) -> [Playable]? {
         guard let playables = self.getPlayables () else {
             return nil  // Nothing to shuffle
         }
         
+        let property = groupBy.getPlayableProperty ()
         let nilPropValue = "NIL"
         var organizedDict = [String: [Playable]] ()
         var uniqueProperties = [String] ()
         for playable in playables {
-            let property = playable.playableItem.getProperty (property: organizeBy) ?? nilPropValue
+            let property = playable.playableItem.getProperty (property: property) ?? nilPropValue
             if organizedDict[property] == nil {
                 uniqueProperties.append (property)
                 
@@ -111,22 +113,13 @@ public class Playlist: SetElement, Hashable, Identifiable {
     }
     
     private func shufflePlayables () {
-        guard let organizeBy = self.organizeBy else {
-            self.playables?.shuffle ()
-            return
-        }
-        
-        switch organizeBy {
+        switch groupBy {
         case .Album:
-            fallthrough
-        case .Artist:
-            fallthrough
-        case .Composer:
             fallthrough
         case .Genre:
             fallthrough
         case .Year:
-            self.playables = shuffle (organizeBy: organizeBy)
+            self.playables = shuffle (groupBy: groupBy)
         default:
             self.playables?.shuffle ()
         }
@@ -138,9 +131,9 @@ public class Playlist: SetElement, Hashable, Identifiable {
         
         switch sortOrder {
         case .Ascending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: self.organizeBy) == ComparisonResult.orderedAscending }
+            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, groupBy: self.groupBy) == ComparisonResult.orderedAscending }
         case .Descending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, organizeBy: self.organizeBy) == ComparisonResult.orderedDescending }
+            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, groupBy: self.groupBy) == ComparisonResult.orderedDescending }
         case .Shuffle:
             shufflePlayables ()
         }
