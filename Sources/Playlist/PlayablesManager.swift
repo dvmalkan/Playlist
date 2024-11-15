@@ -18,6 +18,7 @@ fileprivate let WORKING_PLAYLIST_NAME = "working"
 public class PlayablesManager: ObservableObject {
     public let allPlaylist: StaticPlaylist
     public private(set) var basePlaylist: Playlist
+    public private(set) var startPlayable: Playable?
     
     private var workingPlaylist: DynamicPlaylist
     private var inEditMode: Bool?
@@ -30,10 +31,22 @@ public class PlayablesManager: ObservableObject {
         self.workingPlaylist = DynamicPlaylist (name: WORKING_PLAYLIST_NAME, basePlaylist: basePlaylist)
     }
     
-    public func set (basePlaylist: Playlist) {
+    public func set (basePlaylist: Playlist, propagateChange: Bool = false) {
+        if self.basePlaylist == basePlaylist {
+            return
+        }
+        
         self.basePlaylist = basePlaylist
         self.workingPlaylist = DynamicPlaylist (name: WORKING_PLAYLIST_NAME, basePlaylist: basePlaylist)
-        objectWillChange.send ()
+        self.startPlayable = nil
+        
+        if propagateChange {
+            objectWillChange.send ()
+        }
+    }
+    
+    public func set (startPlayable: Playable?) {
+        self.startPlayable = startPlayable
     }
     
     public func basePlaylistIsStatic () -> Bool {
