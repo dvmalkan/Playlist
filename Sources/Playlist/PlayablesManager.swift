@@ -33,6 +33,7 @@ public class PlayablesManager: ObservableObject {
     public func set (basePlaylist: Playlist) {
         self.basePlaylist = basePlaylist
         self.workingPlaylist = DynamicPlaylist (name: WORKING_PLAYLIST_NAME, basePlaylist: basePlaylist)
+        objectWillChange.send ()
     }
     
     public func basePlaylistIsStatic () -> Bool {
