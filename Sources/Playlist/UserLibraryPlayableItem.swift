@@ -40,8 +40,10 @@ public class UserLibraryPlayableItem: PlayableItem {
             return mediaItem.albumTitle
         case .Artist:
             return mediaItem.artist
+        case .AlbumArtist:
+            return mediaItem.albumArtist
         case .Composer:
-            return mediaItem.comments
+            return mediaItem.composer
         case .Genre:
             return mediaItem.genre
         case .Language:

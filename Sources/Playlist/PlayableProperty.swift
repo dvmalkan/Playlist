@@ -9,6 +9,7 @@
 public enum PlayableProperty: String {
     case Album = "album"
     case Artist = "artist"
+    case AlbumArtist = "albumartist"
     case Composer = "composer"
     case Genre = "genre"
     case Language = "language"
@@ -18,7 +19,7 @@ public enum PlayableProperty: String {
     case Year = "year"
     
     static func getAll () -> [PlayableProperty] {
-        return [.Album, .Artist, .Composer, .Genre, .Language, .Name, .Title, .Track, .Year]
+        return [.Album, .Artist, .AlbumArtist, .Composer, .Genre, .Language, .Name, .Title, .Track, .Year]
     }
 }
 
