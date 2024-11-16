@@ -20,7 +20,7 @@ public class PlaylistSettings {
     
     public init () {
         groupByModel = GroupByModel.load ()
-        autoStart = true
+        autoStart = false
         lastPlayed = LastPlayed ()
     }
 }
