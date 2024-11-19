@@ -20,9 +20,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     private var playlistDb: PlaylistDb?
     
-    public init (allPlaylist: StaticPlaylist, dbURL: URL? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
+    public init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
         self.allPlaylist = allPlaylist
-        self.playlistDb = dbURL != nil ? PlaylistDb (dbURL: dbURL!) : nil
+        self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
         try! playlistDict = self.playlistDb?.load (allPlaylist: allPlaylist)
         

@@ -8,20 +8,36 @@
 import Foundation
 
 public class LastPlayed {
-    public var playlist: Playlist?
-    public var playable: Playable?
+    public fileprivate(set) var playlist: Playlist?
+    public fileprivate(set) var playable: Playable?
 }
 
 @available(iOS 13.0, *)
 public class PlaylistSettings {
-    public var groupByModel: GroupByModel
-    public var autoStart: Bool
-    public var lastPlayed: LastPlayed
+    private var playlistDb: PlaylistDb?
     
-    public init () {
+    public private(set) var groupByModel: GroupByModel
+    public private(set) var autoStart: Bool
+    public private(set) var lastPlayed: LastPlayed
+    
+    public init (playlistDb: PlaylistDb? = nil) {
+        self.playlistDb = playlistDb
+        
         groupByModel = GroupByModel.load ()
         autoStart = false
         lastPlayed = LastPlayed ()
+    }
+    
+    public func set (autoStart: Bool) {
+        self.autoStart = autoStart
+    }
+    
+    public func set (lastPlaylist: Playlist?) {
+        self.lastPlayed.playlist = lastPlaylist
+    }
+    
+    public func set (lastPlayable: Playable?) {
+        self.lastPlayed.playable = lastPlayable
     }
 }
 

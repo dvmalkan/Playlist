@@ -13,7 +13,7 @@ import SQLite3
 fileprivate let ALL_PLAYLIST_ID = Int32(-2)
 fileprivate let NIL_PLAYLIST_ID = Int32(-1)
 
-class PlaylistDb {
+public class PlaylistDb {
     var dbURL: URL
     var db: OpaquePointer?
     
@@ -29,7 +29,7 @@ class PlaylistDb {
     private let PLAYABLE_NAME = "playable_name"
     private let FILTER_EXPRESSION = "filter_expression"
     
-    init (dbURL: URL) {
+    public init (dbURL: URL) {
         self.dbURL = dbURL
     }
     

@@ -71,15 +71,17 @@ public class Playable: SetElement, Hashable, Identifiable {
     }
     
     public func play () {
-        guard let audioPlayer = getAudioPlayer () else {
-            debugPrint("Cannot get Audio Player")
-            return
+        if self.audioPlayer == nil {
+            guard let audioPlayer = getAudioPlayer () else {
+                debugPrint("Cannot get Audio Player")
+                return
+            }
+            self.audioPlayer = audioPlayer
+            self.audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
+            
+            audioPlayer.prepareToPlay ()
         }
-        self.audioPlayer = audioPlayer
-        self.audioPlayerHandler = AudioPlayerHandler (audioPlayable: self)
-        
-        audioPlayer.prepareToPlay ()
-        audioPlayer.play ()
+        self.audioPlayer!.play ()
         finishedPlaying = false
     }
     

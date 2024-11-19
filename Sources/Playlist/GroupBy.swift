@@ -56,8 +56,8 @@ public class SelectedGroupBy : Identifiable, Hashable {
 
 @available(iOS 13.0, *)
 public class GroupByModel : Equatable, ObservableObject {
-    public var selectedGroupByList: [SelectedGroupBy]
-    public var currentGroupBy: GroupBy
+    public private(set) var selectedGroupByList: [SelectedGroupBy]
+    public private(set) var currentGroupBy: GroupBy
     
     init (selectedGroupByList: [SelectedGroupBy], currentGroupBy: GroupBy) {
         self.selectedGroupByList = selectedGroupByList
