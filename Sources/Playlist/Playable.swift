@@ -117,7 +117,7 @@ public class Playable: SetElement, Hashable, Identifiable {
             // For duration, we do not use self.audioPlayer. Instead we create a temp audio player, get & cache the duration.
             // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
             // number of audioPlayer objects may be simultaneously in existence.
-            guard let tmpAudioPlayer = getAudioPlayer() else {
+            guard let tmpAudioPlayer = getAudioPlayer () else {
                 return 0
             }
             self.duration = tmpAudioPlayer.duration
