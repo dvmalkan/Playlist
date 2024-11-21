@@ -26,10 +26,14 @@ public class UserLibraryPlayableItem: PlayableItem {
         super.init (name: name)
     }
     
+    public override func getUIImage () -> UIImage? {
+        guard let artwork = mediaItem.artwork else { return nil }
+        return artwork.image (at: CGSize (width: 40, height: 40))
+    }
+    
     public override func getImage () -> Image {
-        guard let artwork = mediaItem.artwork else { return getDefaultImage () }
-        guard let image = artwork.image (at: CGSize (width: 40, height: 40)) else { return getDefaultImage ()}
-        return Image (uiImage: image)
+        guard let uiImage = self.getUIImage () else { return getDefaultImage ()}
+        return Image (uiImage: uiImage)
     }
     
     public override func getProperty (property: PlayableProperty?) -> String? {
