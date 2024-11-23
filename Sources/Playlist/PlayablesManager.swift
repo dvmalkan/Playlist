@@ -126,9 +126,13 @@ public class PlayablesManager: ObservableObject {
     }
         
     @available(iOS 17.0, *)
-    public func sortCurrentPlayables (sortOrder: PlayableSortOrder, groupBy: GroupBy, propagateChange: Bool = false) {
-        currentPlaylist.sortOrder = sortOrder
-        currentPlaylist.groupBy = groupBy
+    public func sortCurrentPlayables (sortOrder: PlayableSortOrder? = nil, groupBy: GroupBy? = nil, propagateChange: Bool = false) {
+        if sortOrder != nil {
+            currentPlaylist.sortOrder = sortOrder!
+        }
+        if groupBy != nil {
+            currentPlaylist.groupBy = groupBy!
+        }
         currentPlaylist.sort ()
         
         updateSelectionIds ()
@@ -139,17 +143,15 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        self.isPlaying = nil != self.currentPlayable && self.currentPlayable!.isPlaying ()
-        self.previousPlayable = self.currentPlayable
+        self.isPlaying = self.currentPlayable != nil && self.currentPlayable!.isPlaying ()
     }
     
     public func play (fromStart: Bool) {
         guard let currentPlayable = self.currentPlayable else { return }
         
-        if self.isPlaying {
+        if self.isPlaying && currentPlayable != previousPlayable {
             previousPlayable!.stop ()
         }
-            
         if fromStart {
             currentPlayable.playAt (atTime: 0.0)
         }
@@ -157,7 +159,10 @@ public class PlayablesManager: ObservableObject {
         currentPlayable.play ()
         
         updateIsPlaying ()
-        updateNowPlayingInfo ()
+        if self.previousPlayable != self.currentPlayable {
+            updateNowPlayingInfo ()
+            self.previousPlayable = self.currentPlayable
+        }
         currentPlayable.addObserver (observer: playableViewObserver!)
     }
     
@@ -319,6 +324,7 @@ public class PlayablesManager: ObservableObject {
         var nowPlayingInfo = [String : Any]()
         nowPlayingInfo[MPMediaItemPropertyTitle] = playable.name
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = playable.playableItem.getProperty (property: .Album)
+        nowPlayingInfo[MPMediaItemPropertyArtist] = playable.playableItem.getProperty (property: .Artist)
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = playable.getDuration ()
 
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter

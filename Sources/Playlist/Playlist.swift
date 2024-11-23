@@ -19,13 +19,13 @@ public class Playlist: SetElement, Hashable, Identifiable {
     public let id = UUID ()
     public let isReadOnly: Bool
     public var selectionId: Int?
-    public var sortOrder: PlayableSortOrder?
+    public var sortOrder: PlayableSortOrder
     public var groupBy: GroupBy
 
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder? = nil, groupBy: GroupBy = GroupBy.Name, playables: [Playable]? = nil) {
+    public init (name: String, isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Ascending, groupBy: GroupBy = .Name, playables: [Playable]? = nil) {
         self.name = name
         self.isReadOnly = isReadOnly
         self.selectionId = selectionId
@@ -126,7 +126,6 @@ public class Playlist: SetElement, Hashable, Identifiable {
     }
     
     public func sort () {
-        guard let sortOrder = self.sortOrder else { return }
         guard let playables = self.getPlayables () else { return }
         
         switch sortOrder {
