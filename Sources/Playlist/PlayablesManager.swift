@@ -50,7 +50,6 @@ public class PlayablesManager: ObservableObject {
         
         self.basePlaylist = basePlaylist
         self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
-        self.currentPlayable = nil
         
         if propagateChange {
             objectWillChange.send ()
