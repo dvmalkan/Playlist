@@ -20,8 +20,6 @@ public class Playable: SetElement, Hashable, Identifiable {
     public var name: String { playableItem.name }
     
     public var playableItem: PlayableItem
-    public var selectionId: Int = 0
-    public var isVisible: Bool = false
     
     public var filterMessage: String?
 
