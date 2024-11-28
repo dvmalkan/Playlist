@@ -4,19 +4,91 @@
 //
 //  Created by Deepak Malkan on 11/25/24.
 //
+import Foundation
 
 // A ListPlayable is a playable that is displayed in a List view. It is a wrapper around Playable.
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
 public class ListPlayable: Hashable, Equatable {
     public let playable: Playable
+    public let groupByPropertyValue: String?
     public let selectionId: Int
     public var isVisible: Bool = false
 
-    public init (playable: Playable, selectionId: Int) {
+    public init (playable: Playable, selectionId: Int, groupByPropertyValue: String?) {
         self.playable = playable
+        self.groupByPropertyValue = groupByPropertyValue
         self.selectionId = selectionId
     }
         
+    static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
+        let propValue0 = listPlayable0.groupByPropertyValue
+        let propValue1 = listPlayable1.groupByPropertyValue
+        
+        var compare = ComparisonResult.orderedSame
+        if propValue0 == nil {
+            if propValue1 == nil {
+                compare = ComparisonResult.orderedSame
+            } else {
+                compare = ComparisonResult.orderedAscending
+            }
+        }
+        else if propValue1 == nil { compare = ComparisonResult.orderedDescending }
+        else { compare = propValue0!.localizedCaseInsensitiveCompare (propValue1!) }
+        
+        if compare == ComparisonResult.orderedSame {
+            compare = listPlayable0.playable.name.localizedCaseInsensitiveCompare (listPlayable1.playable.name)
+        }
+        
+        return compare
+    }
+    
+    static func shuffle (listPlayables: [ListPlayable]?) -> [ListPlayable]? {
+        guard let listPlayables = listPlayables else { return nil }
+        
+        let nilPropValue = "NIL"
+        var organizedDict = [String: [ListPlayable]] ()
+        var uniqueProperties = [String] ()
+        for listPlayable in listPlayables {
+            let property = listPlayable.groupByPropertyValue ?? nilPropValue
+            if organizedDict[property] == nil {
+                uniqueProperties.append (property)
+                
+                var organizedListPlayables = [ListPlayable] ()
+                organizedDict[property] = organizedListPlayables
+            }
+            organizedDict[property]!.append (listPlayable)
+        }
+        
+        for (property, _) in organizedDict {
+            organizedDict[property]!.shuffle ()
+        }
+        
+        uniqueProperties.shuffle ()
+        
+        var shuffledListPlayables = [ListPlayable] ()
+        for property in uniqueProperties {
+            let organizedListPlayables = organizedDict[property]
+            for listPlayable in organizedListPlayables! {
+                shuffledListPlayables.append (listPlayable)
+            }
+        }
+        
+        return shuffledListPlayables
+    }
+    
+    static func sort (listPlayables: [ListPlayable]?, sortOrder: PlayableSortOrder) -> [ListPlayable]? {
+        guard let listPlayables = listPlayables else { return nil }
+        
+        switch sortOrder {
+        case .Ascending:
+            return listPlayables.sorted { ListPlayable.compare (listPlayable0: $0, listPlayable1: $1) == ComparisonResult.orderedAscending }
+        case .Descending:
+            return listPlayables.sorted { ListPlayable.compare (listPlayable0: $0, listPlayable1: $1) == ComparisonResult.orderedDescending }
+        case .Shuffle:
+            return ListPlayable.shuffle (listPlayables: listPlayables)
+        }
+    }
+    
     // To conform with Equatable protocol
     public static func == (lhs: ListPlayable, rhs: ListPlayable) -> Bool {
         return lhs.playable.id == rhs.playable.id

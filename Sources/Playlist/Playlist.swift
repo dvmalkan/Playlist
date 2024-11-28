@@ -19,8 +19,6 @@ public class Playlist: SetElement, Hashable, Identifiable {
     public let id = UUID ()
     public let isReadOnly: Bool
     public var selectionId: Int?
-    public var sortOrder: PlayableSortOrder
-    public var groupBy: GroupBy
 
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
@@ -29,8 +27,6 @@ public class Playlist: SetElement, Hashable, Identifiable {
         self.name = name
         self.isReadOnly = isReadOnly
         self.selectionId = selectionId
-        self.sortOrder = sortOrder
-        self.groupBy = groupBy
         self.playables = playables
     }
     
@@ -50,92 +46,6 @@ public class Playlist: SetElement, Hashable, Identifiable {
     
     func updatePlayablesTimeStamp () {
         self.playablesTimeStamp = NSDate ().timeIntervalSince1970
-    }
-    
-    private static func comparePlayables (playable0: Playable, playable1: Playable, groupBy: GroupBy) -> ComparisonResult {
-        let property = groupBy.getPlayableProperty ()
-        let propValue0 = playable0.playableItem.getProperty (property: property)
-        let propValue1 = playable1.playableItem.getProperty (property: property)
-        
-        var compare = ComparisonResult.orderedSame
-        if propValue0 == nil {
-            if propValue1 == nil {
-                compare = ComparisonResult.orderedSame
-            } else {
-                compare = ComparisonResult.orderedAscending
-            }
-        }
-        else if propValue1 == nil { compare = ComparisonResult.orderedDescending }
-        else { compare = propValue0!.localizedCaseInsensitiveCompare (propValue1!) }
-        
-        if compare == ComparisonResult.orderedSame {
-            compare = playable0.name.localizedCaseInsensitiveCompare (playable1.name)
-        }
-        
-        return compare
-    }
-    
-    private func shuffle (groupBy: GroupBy) -> [Playable]? {
-        guard let playables = self.getPlayables () else {
-            return nil  // Nothing to shuffle
-        }
-        
-        let property = groupBy.getPlayableProperty ()
-        let nilPropValue = "NIL"
-        var organizedDict = [String: [Playable]] ()
-        var uniqueProperties = [String] ()
-        for playable in playables {
-            let property = playable.playableItem.getProperty (property: property) ?? nilPropValue
-            if organizedDict[property] == nil {
-                uniqueProperties.append (property)
-                
-                var organizedPlayables = [Playable] ()
-                organizedDict[property] = organizedPlayables
-            }
-            organizedDict[property]!.append (playable)
-        }
-        
-        for (property, _) in organizedDict {
-            organizedDict[property]!.shuffle ()
-        }
-        
-        uniqueProperties.shuffle ()
-        
-        var shuffledPlayables = [Playable] ()
-        for property in uniqueProperties {
-            let organizedPlayables = organizedDict[property]
-            for playable in organizedPlayables! {
-                shuffledPlayables.append (playable)
-            }
-        }
-        
-        return shuffledPlayables
-    }
-    
-    private func shufflePlayables () {
-        switch groupBy {
-        case .Album:
-            fallthrough
-        case .Genre:
-            fallthrough
-        case .Year:
-            self.playables = shuffle (groupBy: groupBy)
-        default:
-            self.playables?.shuffle ()
-        }
-    }
-    
-    public func sort () {
-        guard let playables = self.getPlayables () else { return }
-        
-        switch sortOrder {
-        case .Ascending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, groupBy: self.groupBy) == ComparisonResult.orderedAscending }
-        case .Descending:
-            self.playables = playables.sorted { Playlist.comparePlayables (playable0: $0, playable1: $1, groupBy: self.groupBy) == ComparisonResult.orderedDescending }
-        case .Shuffle:
-            shufflePlayables ()
-        }
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {
