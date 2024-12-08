@@ -149,7 +149,7 @@ public class Playable: SetElement, Hashable, Identifiable {
             if nil == propertyValue { continue }
             
             if propertyValue!.localizedCaseInsensitiveContains(operand) {
-                return EvalResult.True("Matched \(propertyName): \(propertyValue)")
+                return EvalResult.True ("Matched \(propertyName): \(propertyValue!)")
             }
         }
         /*

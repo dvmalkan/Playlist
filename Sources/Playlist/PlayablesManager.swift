@@ -23,6 +23,7 @@ public class PlayablesManager: ObservableObject {
     
     private var currentPlaylist: DynamicPlaylist
     private var listPlayables: [ListPlayable]?
+    private var listPlayableGroups: [ListPlayableGroup]?
     
     @Published public var currentListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
@@ -47,6 +48,7 @@ public class PlayablesManager: ObservableObject {
         
         self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
         self.listPlayables = nil
+        self.listPlayableGroups = nil
         self.isPlaying = false
         playableViewObserver = PlayableViewObserver (playablesManager: self)
     }
@@ -63,11 +65,18 @@ public class PlayablesManager: ObservableObject {
             objectWillChange.send ()
         }
     }
-    
-    public func set (groupBy: GroupBy, propagateChange: Bool = false) {
-        self.groupBy = groupBy
+    private func updateAll () {
         self.updateListPlayables ()
-        self.sortListPlayables ()
+        self.updateListPlayableGroups ()
+    }
+
+    public func set (groupBy: GroupBy, propagateChange: Bool = false) {
+        if self.groupBy == groupBy { return }
+        
+        self.groupBy = groupBy
+        self.listPlayables = nil
+        self.listPlayableGroups = nil
+        self.updateAll ()
         
         if propagateChange {
             objectWillChange.send ()
@@ -97,41 +106,114 @@ public class PlayablesManager: ObservableObject {
         objectWillChange.send ()
     }
     
+    private func updateSelectionIds () {
+        guard let listPlayables = self.listPlayables else { return }
+        var selectionId = 0
+        for listPlayable in listPlayables {
+            listPlayable.selectionId = selectionId
+            selectionId += 1
+        }
+    }
+    
     private func updateListPlayables () {
-        listPlayables = [ListPlayable] ()
+        if nil != self.listPlayables { return }
+        
+        self.listPlayables = [ListPlayable] ()
         
         guard let playables = self.currentPlaylist.getPlayables () else { return }
         let groupBy = self.groupBy
         let property = groupBy.getPlayableProperty ()
-        var selectionId = 0
         for playable in playables {
             let propertyValue = playable.playableItem.getProperty (property: property)
             if propertyValue != nil && propertyValue != "" {
-                let listPlayable = ListPlayable (playable: playable, selectionId: selectionId, groupByPropertyValue: propertyValue)
+                let listPlayable = ListPlayable (playable: playable, groupByPropertyValue: propertyValue)
                 
-                listPlayables!.append (listPlayable)
-                selectionId += 1
+                self.listPlayables!.append (listPlayable)
             }
+        }
+        self.sortListPlayables ()
+        self.updateSelectionIds ()
+    }
+    
+    // This function assumes that self.listPlayables is sorted by its groupByPropertyValue
+    private func updateListPlayableGroups () {
+        if nil != self.listPlayableGroups { return }
+        
+        self.listPlayableGroups = [ListPlayableGroup] ()
+        
+        guard let listPlayables = self.listPlayables else { return }
+        
+        var startId: Int?
+        var prevPropertyValue: String?
+        
+        var currentId = 0
+        for listPlayable in listPlayables {
+            if startId == nil {
+                startId = currentId
+            } else if (prevPropertyValue == nil && listPlayable.groupByPropertyValue != nil) ||
+                        (prevPropertyValue != nil && listPlayable.groupByPropertyValue != prevPropertyValue) {
+                let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
+                self.listPlayableGroups?.append (listPlayableGroup)
+                listPlayables[startId!].listPlayableGroup = listPlayableGroup
+                startId = currentId
+            }
+            prevPropertyValue = listPlayable.groupByPropertyValue
+            currentId += 1
+        }
+        
+        if startId != nil && startId! < currentId {
+            let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
+            self.listPlayableGroups?.append (listPlayableGroup)
+            listPlayables[startId!].listPlayableGroup = listPlayableGroup
         }
     }
     
     public func getListPlayables () -> [ListPlayable] {
         if nil == listPlayables {
             self.updateListPlayables ()
-            self.sortListPlayables ()
         }
+
         return listPlayables!
     }
     
-    public func getListPlayables (filterText: String) -> [ListPlayable] {
+    public func getListPlayableGroups () -> [ListPlayableGroup] {
+        if nil == listPlayableGroups {
+            self.updateAll ()
+        }
+        return listPlayableGroups!
+    }
+    
+    private func setfilterExpression (filterText:String) {
         if !filterText.isEqual (self.currentPlaylist.filterExpression) {
             self.currentPlaylist.setFilterExpression (filterExpression: filterText)
             self.listPlayables = nil
+            self.listPlayableGroups = nil
+        }
+    }
+    
+    public func getListPlayables (from: Int, to: Int) -> [ListPlayable] {
+        var subListPlayables = [ListPlayable] ()
+        guard let listPlayables = self.listPlayables else { return subListPlayables }
+        let count = listPlayables.count
+        if count < from { return subListPlayables }
+        
+        for index in from...to {
+            subListPlayables.append (listPlayables[index])
         }
         
+        return subListPlayables
+    }
+
+    public func getListPlayables (filterText: String) -> [ListPlayable] {
+        self.setfilterExpression (filterText: filterText)
         return getListPlayables ()
     }
     
+    public func getListPlayableGroups (filterText: String) -> [ListPlayableGroup] {
+        self.setfilterExpression (filterText: filterText)
+        return getListPlayableGroups ()
+    }
+
     public func sortListPlayables (sortOrder: PlayableSortOrder? = nil, propagateChange: Bool = false) {
         if sortOrder != nil {
             self.sortOrder = sortOrder!
@@ -182,9 +264,7 @@ public class PlayablesManager: ObservableObject {
         }
         
         if newListPlayable != currentListPlayable {
-            if nil != currentListPlayable {
-                currentListPlayable.playable.removeObserver (observer: playableViewObserver!)
-            }
+            currentListPlayable.playable.removeObserver (observer: playableViewObserver!)
             
             self.currentListPlayable = newListPlayable
             play (fromStart: true)
@@ -228,7 +308,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousId (currentId: currentListPlayable.selectionId, count: count, playNext: playNext)
+        let (newId, _) = getNextOrPreviousId (currentId: currentListPlayable.selectionId!, count: count, playNext: playNext)
         setAndPlay (newListPlayable: listPlayables[newId])
     }
     
@@ -307,7 +387,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousGroupId (currentId: currentListPlayable.selectionId, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
+        let (newId, _) = getNextOrPreviousGroupId (currentId: currentListPlayable.selectionId!, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return
@@ -334,6 +414,7 @@ public class PlayablesManager: ObservableObject {
         nowPlayingInfo[MPMediaItemPropertyArtist] = listPlayable.playable.playableItem.getProperty (property: .Artist)
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = listPlayable.playable.getDuration ()
 
+#if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
         let uiImage = listPlayable.playable.playableItem.getUIImage ()
         if uiImage != nil {
@@ -343,11 +424,13 @@ public class PlayablesManager: ObservableObject {
                 return uiImage!.imageWith (newSize: size)
             }
         }
+#endif
         
         MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
     }
 }
 
+#if os(iOS)
 // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
 extension UIImage {
     func imageWith (newSize: CGSize) -> UIImage {
@@ -358,9 +441,9 @@ extension UIImage {
         return image.withRenderingMode (self.renderingMode)
     }
 }
+#endif
 
-
-
+@available(macOS 10.15, *)
 @available(iOS 17, *)
 private class PlayableViewObserver: PlayableObserver {
     var playablesManager: PlayablesManager

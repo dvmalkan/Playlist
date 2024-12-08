@@ -35,10 +35,12 @@ public class PlayableItem {
         return Image (systemName: "waveform")
     }
     
+#if os(iOS)
     public func getUIImage () -> UIImage? {
         guard let metadata = metadata else { return nil }
         return metadata.image
     }
+#endif
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
@@ -96,76 +98,69 @@ public class PlayableItem {
 #endif
         let asset = AVAsset (url: url)
         
-        do {
 #if os(iOS) || os(macOS)
-            // let formats = try await asset.load (.availableMetadataFormats)
-            let formats = asset.availableMetadataFormats
+        // let formats = try await asset.load (.availableMetadataFormats)
+        let formats = asset.availableMetadataFormats
 #endif
-
-            if formats.count <= 0 {
-                debugPrint ("No metadataformat for \(self.name)")
-                return
-            }
-            // Even though the formats array implies that there can be multiple data formats, we pick the first one found
-            // Generally formats.count is = 1. But sometimes, it is = 2. This case needs more work. For now, we pick the first
-            // format that we recognize & support.
-            var formatFound = false
-            for format in formats {
-                switch format {
-                case AVMetadataFormat.id3Metadata:
-                    self.metadataFormat = MetadataFormat.mp3
-                    formatFound = true
-                case AVMetadataFormat.iTunesMetadata:
-                    self.metadataFormat = MetadataFormat.mp4
-                    formatFound = true
-                default:
-                    debugPrint ("Unsupported metadataformat \(format) for \(self.name)")
-                }
-                if formatFound { break }
-            }
-            if !formatFound {
-                debugPrint ("Did not find a recognized metadataformat \(self.name)")
-                return
-            }
-            
-#if os(iOS) || os(macOS)
-            // let assetMetadata = try await asset.load (.metadata)
-            let assetMetadata = asset.metadata
-#endif
-            
-            for item in assetMetadata {
-                guard let identifier = item.identifier else {
-                    debugPrint ("Cannot get identifier")
-                    continue
-                }
-                
-#if os(iOS) || os(macOS)
-                // let value = try await item.load (.value)
-                let value = item.value
-#endif
-                
-                // Load image data, if identifier is of type image
-                if metadataFormat == MetadataFormat.mp3 && identifier.rawValue == "id3/APIC" {
-                    guard let imageData = value as? Data else {
-                        debugPrint ("Cannot extract image from metadata")
-                        continue
-                    }
-#if os(iOS)
-                    image = UIImage (data: imageData)
-#elseif os(macOS)
-                    image = NSImage (data: imageData)
-#endif
-                    continue
-                }
-                
-                metadataDict [identifier.rawValue] = (value as? NSString) as String?
-            }
+        
+        if formats.count <= 0 {
+            debugPrint ("No metadataformat for \(self.name)")
+            return
         }
-        catch {
-            debugPrint ("Asset.load/item.load threw error")
+        // Even though the formats array implies that there can be multiple data formats, we pick the first one found
+        // Generally formats.count is = 1. But sometimes, it is = 2. This case needs more work. For now, we pick the first
+        // format that we recognize & support.
+        var formatFound = false
+        for format in formats {
+            switch format {
+            case AVMetadataFormat.id3Metadata:
+                self.metadataFormat = MetadataFormat.mp3
+                formatFound = true
+            case AVMetadataFormat.iTunesMetadata:
+                self.metadataFormat = MetadataFormat.mp4
+                formatFound = true
+            default:
+                debugPrint ("Unsupported metadataformat \(format) for \(self.name)")
+            }
+            if formatFound { break }
+        }
+        
+        if !formatFound {
+            debugPrint ("Did not find a recognized metadataformat \(self.name)")
             return
         }
         
+#if os(iOS) || os(macOS)
+        // let assetMetadata = try await asset.load (.metadata)
+        let assetMetadata = asset.metadata
+#endif
+        
+        for item in assetMetadata {
+            guard let identifier = item.identifier else {
+                debugPrint ("Cannot get identifier")
+                continue
+            }
+            
+#if os(iOS) || os(macOS)
+            // let value = try await item.load (.value)
+            let value = item.value
+#endif
+            // Load image data, if identifier is of type image
+            if metadataFormat == MetadataFormat.mp3 && identifier.rawValue == "id3/APIC" {
+                guard let imageData = value as? Data else {
+                    debugPrint ("Cannot extract image from metadata")
+                    continue
+                }
+#if os(iOS)
+                image = UIImage (data: imageData)
+#elseif os(macOS)
+                image = NSImage (data: imageData)
+#endif
+                continue
+            }
+            
+            metadataDict [identifier.rawValue] = (value as? NSString) as String?
+        }
         self.metadata = Metadata (metadataDict: metadataDict, image: image)
     }
 

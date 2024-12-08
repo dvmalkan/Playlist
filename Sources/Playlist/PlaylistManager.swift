@@ -131,10 +131,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
         
         for playlist in playlistDict!.values {
-            if playlist.id != nil {
-                if playlist.id == id {
-                    return playlist
-                }
+            if playlist.id == id {
+                return playlist
             }
         }
         return nil

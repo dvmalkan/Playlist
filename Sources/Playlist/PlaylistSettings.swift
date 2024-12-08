@@ -12,6 +12,7 @@ public class LastPlayed {
     public fileprivate(set) var playable: Playable?
 }
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class PlaylistSettings {
     private var playlistDb: PlaylistDb?
@@ -23,9 +24,10 @@ public class PlaylistSettings {
     public init (playlistDb: PlaylistDb? = nil) {
         self.playlistDb = playlistDb
         
-        groupByModel = GroupByModel.load ()
-        autoStart = false
-        lastPlayed = LastPlayed ()
+        self.groupByModel = GroupByModel.load ()
+        
+        self.autoStart = false
+        self.lastPlayed = LastPlayed ()
     }
     
     public func set (autoStart: Bool) {
@@ -40,4 +42,3 @@ public class PlaylistSettings {
         self.lastPlayed.playable = lastPlayable
     }
 }
-

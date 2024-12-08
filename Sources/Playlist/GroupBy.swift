@@ -54,6 +54,7 @@ public class SelectedGroupBy : Identifiable, Hashable {
     
 }
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class GroupByModel : Equatable, ObservableObject {
     public private(set) var selectedGroupByList: [SelectedGroupBy]

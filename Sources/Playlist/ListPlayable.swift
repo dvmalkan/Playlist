@@ -8,16 +8,17 @@ import Foundation
 
 // A ListPlayable is a playable that is displayed in a List view. It is a wrapper around Playable.
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
-public class ListPlayable: Hashable, Equatable {
+public class ListPlayable: Identifiable, Hashable, Equatable {
     public let playable: Playable
     public let groupByPropertyValue: String?
-    public let selectionId: Int
+    public var listPlayableGroup: ListPlayableGroup?
+    public var selectionId: Int?
     public var isVisible: Bool = false
 
-    public init (playable: Playable, selectionId: Int, groupByPropertyValue: String?) {
+    public init (playable: Playable, groupByPropertyValue: String?) {
         self.playable = playable
         self.groupByPropertyValue = groupByPropertyValue
-        self.selectionId = selectionId
+        self.listPlayableGroup = nil
     }
         
     static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
@@ -53,7 +54,7 @@ public class ListPlayable: Hashable, Equatable {
             if organizedDict[property] == nil {
                 uniqueProperties.append (property)
                 
-                var organizedListPlayables = [ListPlayable] ()
+                let organizedListPlayables = [ListPlayable] ()
                 organizedDict[property] = organizedListPlayables
             }
             organizedDict[property]!.append (listPlayable)
