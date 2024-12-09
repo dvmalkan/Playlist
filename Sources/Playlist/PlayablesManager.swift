@@ -25,6 +25,7 @@ public class PlayablesManager: ObservableObject {
     private let settings: PlaylistSettings
     
     private var currentPlaylist: DynamicPlaylist
+    private var listPlayableDict: [UUID: ListPlayable]
     private var listPlayables: [ListPlayable]?
     private var listPlayableGroups: [ListPlayableGroup]?
     
@@ -50,6 +51,7 @@ public class PlayablesManager: ObservableObject {
         self.groupBy = .Name
         
         self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
+        self.listPlayableDict = [UUID: ListPlayable] ()
         self.listPlayables = nil
         self.listPlayableGroups = nil
         self.isPlaying = false
@@ -141,6 +143,18 @@ public class PlayablesManager: ObservableObject {
         
         self.updateListPlayableGroups ()
     }
+    
+    private func getOrCreateListPlayable (id: Int, playable: Playable) -> ListPlayable {
+        var listPlayable = listPlayableDict[playable.id]
+        if listPlayable != nil {
+            listPlayable!.id = id
+            return listPlayable!
+        }
+        
+        listPlayable = ListPlayable (id: id, playable: playable)
+        listPlayableDict[playable.id] = listPlayable
+        return listPlayable!
+    }
 
     private func updateListPlayables () {
         if nil != self.listPlayables { return }
@@ -151,7 +165,7 @@ public class PlayablesManager: ObservableObject {
         let groupBy = self.groupBy
         var id = 0
         for playable in playables {
-            let listPlayable = ListPlayable (id: id, playable: playable)
+            let listPlayable = getOrCreateListPlayable (id: id, playable: playable)
             id += 1
             self.listPlayables!.append (listPlayable)
         }
@@ -210,14 +224,6 @@ public class PlayablesManager: ObservableObject {
         updateGroupOfListPlayables ()
     }
     
-    public func getListPlayables () -> [ListPlayable] {
-        if nil == listPlayables {
-            self.updateAll ()
-        }
-
-        return listPlayables!
-    }
-    
     public func getListPlayableGroups () -> [ListPlayableGroup] {
         if nil == listPlayableGroups {
             self.updateAll ()
@@ -233,7 +239,17 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    public func getListPlayables (from: Int, to: Int) -> [ListPlayable] {
+    // This function is only for internal use
+    private func getListPlayables () -> [ListPlayable] {
+        if nil == listPlayables {
+            self.updateAll ()
+        }
+
+        return listPlayables!
+    }
+
+    // This function is only for internal use.
+    private func getListPlayables (from: Int, to: Int) -> [ListPlayable] {
         var subListPlayables = [ListPlayable] ()
         guard let listPlayables = self.listPlayables else { return subListPlayables }
         let count = listPlayables.count
@@ -246,11 +262,17 @@ public class PlayablesManager: ObservableObject {
         return subListPlayables
     }
 
+    // This function is the public version of getListPlayables
     public func getListPlayables (filterText: String) -> [ListPlayable] {
         self.setfilterExpression (filterText: filterText)
         return getListPlayables ()
     }
     
+    // This is a convenience function to be used is a lightweight alternative to getListPlayables.
+    public func getPlayables () -> [Playable]? {
+        return self.currentPlaylist.getPlayables ()
+    }
+
     public func getListPlayableGroups (filterText: String) -> [ListPlayableGroup] {
         self.setfilterExpression (filterText: filterText)
         return getListPlayableGroups ()

@@ -10,9 +10,11 @@ import Foundation
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
 //
 // Note:
-// The 'groupByPropertyValue' should not be required, since it is also stored by listPlayableGroup. But there is a
-// sequencing issue here, since the 'groupByPropertyValue' is used to setup the listPlayableGroups. A better way to
-// calculate the listPlayableGroups first & then setup the listPlayables from the groups. This will be done later.
+// 1. The id is not a fixed value. It changes depending on the position & number of the ListPlayable in its public ListPlayables array.
+//    The id essentially indicates the position of the ListPlayable in its public ListPlayables array.
+// 2. The 'groupByPropertyValue' should not be required, since it is also stored by listPlayableGroup. But there is a
+//    sequencing issue here, since the 'groupByPropertyValue' is used to setup the listPlayableGroups. A better way to
+//    calculate the listPlayableGroups first & then setup the listPlayables from the groups. This will be done later.
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public var id: Int
     public let playable: Playable
