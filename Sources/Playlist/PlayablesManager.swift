@@ -12,8 +12,11 @@ import MediaPlayer
 
 fileprivate let CURRENT_PLAYLIST_NAME = "current"
 
-/// A PlayablesManager manages & provides the list of playables that a PlayableView lists.
-/// The PlayablesManager is kept separate from PlaylistManager, since different panels listen to their respective changes.
+// A PlayablesManager manages & provides the list of playables that a PlayableView lists.
+// The PlayablesManager is kept separate from PlaylistManager, since different panels listen to their respective changes.
+// Note:
+// We try hard to build listPlayables only once. We reuse the same list on resorting or regrouping. The PlayableView is rather
+// sensitive to change in listPlayable objects. Cannot figure out yet, since we explicitly propagate changes.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
@@ -70,8 +73,8 @@ public class PlayablesManager: ObservableObject {
         if self.groupBy == groupBy { return }
         
         self.groupBy = groupBy
-        self.listPlayables = nil
         self.listPlayableGroups = nil
+        clearGroupByData ()
         updateAll ()
         
         if propagateChange {
@@ -83,9 +86,6 @@ public class PlayablesManager: ObservableObject {
         if self.sortOrder == sortOrder { return }
         
         self.sortOrder = sortOrder
-        
-        // Do not reset self.listPlayables to nil. When changing sort order, this list does not change. Just need to resort.
-        // Reset listPlayableGroups to nil, since the from:to: of the each listPlayableGroup will change.
         self.listPlayableGroups = nil
         updateAll ()
 
@@ -117,6 +117,14 @@ public class PlayablesManager: ObservableObject {
         self.objectWillChange.send ()
     }
     
+    private func clearGroupByData () {
+        guard let listPlayables = self.listPlayables else { return }
+        for listPlayable in listPlayables {
+            listPlayable.groupByPropertyValue = nil
+            listPlayable.listPlayableGroup = nil
+        }
+    }
+    
     private func updateIds () {
         guard let listPlayables = self.listPlayables else { return }
         var id = 0
@@ -128,8 +136,9 @@ public class PlayablesManager: ObservableObject {
     
     private func updateAll () {
         self.updateListPlayables ()
+        self.updateGroupByPropertyValues ()
         self.sortListPlayables ()
-
+        
         self.updateListPlayableGroups ()
     }
 
@@ -140,16 +149,21 @@ public class PlayablesManager: ObservableObject {
         
         guard let playables = self.currentPlaylist.getPlayables () else { return }
         let groupBy = self.groupBy
-        let property = groupBy.getPlayableProperty ()
         var id = 0
         for playable in playables {
-            let propertyValue = playable.playableItem.getProperty (property: property)
-            if propertyValue != nil && propertyValue != "" {
-                let listPlayable = ListPlayable (id: id, playable: playable, groupByPropertyValue: propertyValue)
-                id += 1
-                
-                self.listPlayables!.append (listPlayable)
-            }
+            let listPlayable = ListPlayable (id: id, playable: playable)
+            id += 1
+            self.listPlayables!.append (listPlayable)
+        }
+    }
+    
+    private func updateGroupByPropertyValues () {
+        guard let listPlayables = self.listPlayables else { return }
+        
+        let property = groupBy.getPlayableProperty ()
+        for listPlayable in listPlayables {
+            let propertyValue = listPlayable.playable.playableItem.getProperty (property: property)
+            listPlayable.groupByPropertyValue = propertyValue
         }
     }
 
