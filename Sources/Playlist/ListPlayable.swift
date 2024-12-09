@@ -9,13 +9,14 @@ import Foundation
 // A ListPlayable is a playable that is displayed in a List view. It is a wrapper around Playable.
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
 public class ListPlayable: Identifiable, Hashable, Equatable {
+    public var id: Int
     public let playable: Playable
     public let groupByPropertyValue: String?
     public var listPlayableGroup: ListPlayableGroup?
-    public var selectionId: Int?
     public var isVisible: Bool = false
 
-    public init (playable: Playable, groupByPropertyValue: String?) {
+    public init (id: Int, playable: Playable, groupByPropertyValue: String?) {
+        self.id = id
         self.playable = playable
         self.groupByPropertyValue = groupByPropertyValue
         self.listPlayableGroup = nil

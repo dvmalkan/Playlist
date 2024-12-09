@@ -62,12 +62,8 @@ public class PlayablesManager: ObservableObject {
         self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
         
         if propagateChange {
-            objectWillChange.send ()
+            self.objectWillChange.send ()
         }
-    }
-    private func updateAll () {
-        self.updateListPlayables ()
-        self.updateListPlayableGroups ()
     }
 
     public func set (groupBy: GroupBy, propagateChange: Bool = false) {
@@ -76,10 +72,25 @@ public class PlayablesManager: ObservableObject {
         self.groupBy = groupBy
         self.listPlayables = nil
         self.listPlayableGroups = nil
-        self.updateAll ()
+        updateAll ()
         
         if propagateChange {
-            objectWillChange.send ()
+            self.objectWillChange.send ()
+        }
+    }
+    
+    public func set (sortOrder: PlayableSortOrder, propagateChange: Bool = false) {
+        if self.sortOrder == sortOrder { return }
+        
+        self.sortOrder = sortOrder
+        
+        // Do not reset self.listPlayables to nil. When changing sort order, this list does not change. Just need to resort.
+        // Reset listPlayableGroups to nil, since the from:to: of the each listPlayableGroup will change.
+        self.listPlayableGroups = nil
+        updateAll ()
+
+        if propagateChange {
+            self.objectWillChange.send ()
         }
     }
     
@@ -103,18 +114,25 @@ public class PlayablesManager: ObservableObject {
             let baseDynamicPlaylist = self.basePlaylist as? DynamicPlaylist
             self.currentPlaylist.setBasePlaylist (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
         }
-        objectWillChange.send ()
+        self.objectWillChange.send ()
     }
     
-    private func updateSelectionIds () {
+    private func updateIds () {
         guard let listPlayables = self.listPlayables else { return }
-        var selectionId = 0
+        var id = 0
         for listPlayable in listPlayables {
-            listPlayable.selectionId = selectionId
-            selectionId += 1
+            listPlayable.id = id
+            id += 1
         }
     }
     
+    private func updateAll () {
+        self.updateListPlayables ()
+        self.sortListPlayables ()
+
+        self.updateListPlayableGroups ()
+    }
+
     private func updateListPlayables () {
         if nil != self.listPlayables { return }
         
@@ -123,16 +141,26 @@ public class PlayablesManager: ObservableObject {
         guard let playables = self.currentPlaylist.getPlayables () else { return }
         let groupBy = self.groupBy
         let property = groupBy.getPlayableProperty ()
+        var id = 0
         for playable in playables {
             let propertyValue = playable.playableItem.getProperty (property: property)
             if propertyValue != nil && propertyValue != "" {
-                let listPlayable = ListPlayable (playable: playable, groupByPropertyValue: propertyValue)
+                let listPlayable = ListPlayable (id: id, playable: playable, groupByPropertyValue: propertyValue)
+                id += 1
                 
                 self.listPlayables!.append (listPlayable)
             }
         }
-        self.sortListPlayables ()
-        self.updateSelectionIds ()
+    }
+
+    private func updateGroupOfListPlayables () {
+        for listPlayableGroup in self.listPlayableGroups! {
+            let from = listPlayableGroup.from
+            let to = listPlayableGroup.to
+            for listPlayable in getListPlayables (from: from, to: to) {
+                listPlayable.listPlayableGroup = listPlayableGroup
+            }
+        }
     }
     
     // This function assumes that self.listPlayables is sorted by its groupByPropertyValue
@@ -154,7 +182,6 @@ public class PlayablesManager: ObservableObject {
                         (prevPropertyValue != nil && listPlayable.groupByPropertyValue != prevPropertyValue) {
                 let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
                 self.listPlayableGroups?.append (listPlayableGroup)
-                listPlayables[startId!].listPlayableGroup = listPlayableGroup
                 startId = currentId
             }
             prevPropertyValue = listPlayable.groupByPropertyValue
@@ -164,13 +191,14 @@ public class PlayablesManager: ObservableObject {
         if startId != nil && startId! < currentId {
             let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
             self.listPlayableGroups?.append (listPlayableGroup)
-            listPlayables[startId!].listPlayableGroup = listPlayableGroup
         }
+        
+        updateGroupOfListPlayables ()
     }
     
     public func getListPlayables () -> [ListPlayable] {
         if nil == listPlayables {
-            self.updateListPlayables ()
+            self.updateAll ()
         }
 
         return listPlayables!
@@ -214,16 +242,10 @@ public class PlayablesManager: ObservableObject {
         return getListPlayableGroups ()
     }
 
-    public func sortListPlayables (sortOrder: PlayableSortOrder? = nil, propagateChange: Bool = false) {
-        if sortOrder != nil {
-            self.sortOrder = sortOrder!
-        }
-        
+    private func sortListPlayables () {
+        if self.listPlayables  == nil { return }
         self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder)
-        
-        if propagateChange {
-            objectWillChange.send ()
-        }
+        self.updateIds ()
     }
     
     private func updateIsPlaying () {
@@ -308,7 +330,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousId (currentId: currentListPlayable.selectionId!, count: count, playNext: playNext)
+        let (newId, _) = getNextOrPreviousId (currentId: currentListPlayable.id, count: count, playNext: playNext)
         setAndPlay (newListPlayable: listPlayables[newId])
     }
     
@@ -387,7 +409,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousGroupId (currentId: currentListPlayable.selectionId!, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
+        let (newId, _) = getNextOrPreviousGroupId (currentId: currentListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return
