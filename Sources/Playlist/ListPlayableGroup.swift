@@ -11,13 +11,17 @@ public class ListPlayableGroup: Identifiable, Hashable, Equatable {
     public let from: Int
     public let to: Int
     public let groupByPropertyValue: String?
-    public var isExpanded: Bool = true
+    public private(set) var isExpanded: Bool = true
 
-    init(from: Int, to: Int, groupByPropertyValue: String?) {
+    init (from: Int, to: Int, groupByPropertyValue: String?) {
         self.from = from
         self.to = to
         self.groupByPropertyValue = groupByPropertyValue
         
+    }
+    
+    func toggleExpansion () {
+        self.isExpanded.toggle ()
     }
     
     // To conform with Equatable protocol

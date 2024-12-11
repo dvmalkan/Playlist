@@ -56,6 +56,13 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         playableViewObserver = PlayableViewObserver (playablesManager: self)
+        
+        /*
+        https://stackoverflow.com/questions/60932494/is-it-possible-to-get-didset-to-fire-when-changing-a-published-struct
+        $currentListPlayable.sink { newValue in
+            debugPrint ("Current List Playable will change to \(newValue)")
+        }
+         */
     }
     
     public func set (basePlaylist: Playlist, propagateChange: Bool = false) {
@@ -91,6 +98,16 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         updateAll ()
 
+        if propagateChange {
+            self.objectWillChange.send ()
+        }
+    }
+    
+    public func toggleExpansion (listPlayableGroup: ListPlayableGroup, propagateChange: Bool = false) {
+        listPlayableGroup.toggleExpansion ()
+        
+        self.updateIds ()
+        
         if propagateChange {
             self.objectWillChange.send ()
         }
@@ -136,12 +153,18 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    // updateAll is a multi-phase update.
+    // It initially creates listPlayable array that is derived from currentPlaylist
+    // Next the groupbypropertyvalue is updated, which provides the ability to sort based on the groupby value
+    // After this, the listplayablegroup array is setup & the listplayablegroup value of listplayable in listplayables is setup
+    // Finally the ids are updated for listplayable in listplayables
     private func updateAll () {
         self.updateListPlayables ()
         self.updateGroupByPropertyValues ()
         self.sortListPlayables ()
         
         self.updateListPlayableGroups ()
+        self.updateIds ()
     }
     
     private func getOrCreateListPlayable (id: Int, playable: Playable) -> ListPlayable {
@@ -156,21 +179,27 @@ public class PlayablesManager: ObservableObject {
         return listPlayable!
     }
 
+    // In this phase the listPlayables array is setup to from the playables of currentPlaylist
     private func updateListPlayables () {
         if nil != self.listPlayables { return }
         
-        self.listPlayables = [ListPlayable] ()
+        var listPlayables = [ListPlayable] ()
         
-        guard let playables = self.currentPlaylist.getPlayables () else { return }
-        let groupBy = self.groupBy
+        guard let playables = self.currentPlaylist.getPlayables () else {
+            self.listPlayables = listPlayables
+            return
+        }
         var id = 0
         for playable in playables {
             let listPlayable = getOrCreateListPlayable (id: id, playable: playable)
             id += 1
-            self.listPlayables!.append (listPlayable)
+            listPlayables.append (listPlayable)
         }
+        
+        self.listPlayables = listPlayables
     }
     
+    // Update GroupByPropertyValues for listPlayable in listPlaybles1
     private func updateGroupByPropertyValues () {
         guard let listPlayables = self.listPlayables else { return }
         
@@ -279,9 +308,8 @@ public class PlayablesManager: ObservableObject {
     }
 
     private func sortListPlayables () {
-        if self.listPlayables  == nil { return }
+        if self.listPlayables == nil { return }
         self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder)
-        self.updateIds ()
     }
     
     private func updateIsPlaying () {
@@ -313,6 +341,12 @@ public class PlayablesManager: ObservableObject {
             currentListPlayable!.playable.pause ()
             updateIsPlaying ()
         }
+    }
+    
+    private func isExpanded (id: Int) -> Bool {
+        guard let listPlayables = self.listPlayables else { return false }
+        guard let listPlayableGroup = listPlayables[id].listPlayableGroup else { return false }
+        return listPlayableGroup.isExpanded
     }
     
     private func setAndPlay (newListPlayable: ListPlayable) {
@@ -366,8 +400,15 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousId (currentId: currentListPlayable.id, count: count, playNext: playNext)
-        setAndPlay (newListPlayable: listPlayables[newId])
+        var playId = currentListPlayable.id
+        repeat {
+            let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
+            if newId == currentListPlayable.id { break }
+            
+            playId = newId
+        } while !isExpanded (id: playId)
+                 
+        setAndPlay (newListPlayable: listPlayables[playId])
     }
     
     public func playNext () {
@@ -380,59 +421,35 @@ public class PlayablesManager: ObservableObject {
     
     // Returns the next (or previous) Group Id in 'Int'. The 'Bool' value represents if
     // recircling back to the top (or bottom).
-    private func getNextOrPreviousGroupId (currentId: Int, listPlayables: [ListPlayable], groupBy: GroupBy, playNext: Bool) -> (Int, Bool) {
+    private func getNextOrPreviousGroupId (currentId: Int, listPlayables: [ListPlayable], groupBy: GroupBy, playNext: Bool) -> Int {
         
-        let property = groupBy.getPlayableProperty ()
-        let currentPropValue = listPlayables[currentId].playable.playableItem.getProperty (property: property)
+        let currentGroup = listPlayables[currentId].listPlayableGroup
 
         var newId = currentId
-        var recircle = false
+        var groupRecircle = false
         while true {
-            (newId, recircle) = getNextOrPreviousId (currentId: newId, count: listPlayables.count, playNext: playNext)
-            if recircle { return (newId, recircle) }
+            var idRecircle = false
+            (newId, idRecircle) = getNextOrPreviousId (currentId: newId, count: listPlayables.count, playNext: playNext)
+            if idRecircle { groupRecircle = true }
             
-            let newPropValue = listPlayables[newId].playable.playableItem.getProperty (property: property)
-            
-            if currentPropValue == nil && newPropValue == nil { continue }
-            if currentPropValue == nil || newPropValue == nil { break }
-            
-            let compare = currentPropValue!.localizedCaseInsensitiveCompare (newPropValue!)
-            if compare == ComparisonResult.orderedSame { continue }
-            
-            break
+            let newGroup = listPlayables[newId].listPlayableGroup
+            if newGroup != currentGroup {
+                if isExpanded (id: newId) { break }
+            } else if groupRecircle {
+                break       // Avoid infinite loop
+            }
         }
-        return (newId, false)
+        return newId
     }
     
-    private func getTopGroupId (currentId: Int, listPlayables: [ListPlayable], groupBy: GroupBy) -> Int {
+    private func getTopGroupId (currentId: Int, listPlayables: [ListPlayable]) -> Int {
         
-        let property = groupBy.getPlayableProperty ()
-        let currentPropValue = listPlayables[currentId].playable.playableItem.getProperty (property: property)
-
-        var prevId = currentId
-        var newId = currentId
-        var recircle = false
-        while true {
-            (newId, recircle) = getNextOrPreviousId (currentId: prevId, count: listPlayables.count, playNext: false)
-            if recircle { return prevId }
-            
-            let newPropValue = listPlayables[newId].playable.playableItem.getProperty (property: property)
-            
-            if currentPropValue == nil && newPropValue == nil {
-                prevId = newId
-                continue
-            }
-            if currentPropValue == nil || newPropValue == nil { break }
-            
-            let compare = currentPropValue!.localizedCaseInsensitiveCompare (newPropValue!)
-            if compare == ComparisonResult.orderedSame {
-                prevId = newId
-                continue
-            }
-            
-            break
+        guard let currentGroup = listPlayables[currentId].listPlayableGroup else {
+            debugPrint("Unexpected currentGroup nil")
+            return currentId    // Not sure what to do if currentGroup is nil. Unexpected condition
         }
-        return prevId
+        
+        return currentGroup.from
     }
 
     private func playNextOrPreviousGroup (playNext: Bool, groupByModel: GroupByModel) {
@@ -445,14 +462,14 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let (newId, _) = getNextOrPreviousGroupId (currentId: currentListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
+        let newId = getNextOrPreviousGroupId (currentId: currentListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return
         }
         
-        // If !playNext, we need to traverse to the top of the group
-        let topId = getTopGroupId (currentId: newId, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy)
+        // If !playNext (i.e. playPrevious), we need to traverse to the top of the group
+        let topId = getTopGroupId (currentId: newId, listPlayables: listPlayables)
         setAndPlay (newListPlayable: listPlayables[topId])
     }
     
