@@ -31,6 +31,7 @@ public class PlayablesManager: ObservableObject {
     
     @Published public var currentListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
+    public private(set) var repeatCurrent: Bool
     public private(set) var previousListPlayable: ListPlayable?
 
     private var playableViewObserver: PlayableViewObserver?
@@ -55,6 +56,7 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = nil
         self.listPlayableGroups = nil
         self.isPlaying = false
+        self.repeatCurrent = false
         playableViewObserver = PlayableViewObserver (playablesManager: self)
         
         /*
@@ -103,6 +105,14 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    public func toggleRepeat (propagateChange: Bool = false) {
+        self.repeatCurrent.toggle ()
+
+        if propagateChange {
+            self.objectWillChange.send ()
+        }
+    }
+    
     public func toggleExpansion (listPlayableGroup: ListPlayableGroup, propagateChange: Bool = false) {
         listPlayableGroup.toggleExpansion ()
         
@@ -129,9 +139,13 @@ public class PlayablesManager: ObservableObject {
         self.inEditMode = inEditMode
         if basePlaylistIsStatic () {
             self.currentPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
+            self.listPlayables = nil
+            self.listPlayableGroups = nil
         } else if self.basePlaylistIsDynamic () {
             let baseDynamicPlaylist = self.basePlaylist as? DynamicPlaylist
             self.currentPlaylist.setBasePlaylist (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
+            self.listPlayables = nil
+            self.listPlayableGroups = nil
         }
         self.objectWillChange.send ()
     }
@@ -528,6 +542,10 @@ private class PlayableViewObserver: PlayableObserver {
     }
     
     func playableFinishedPlaying () {
-        playablesManager.playNext ()
+        if playablesManager.repeatCurrent {
+            playablesManager.play (fromStart: true)
+        } else {
+            playablesManager.playNext ()
+        }
     }
 }
