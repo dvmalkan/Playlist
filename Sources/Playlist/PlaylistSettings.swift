@@ -12,16 +12,23 @@ public class LastPlayed {
     public fileprivate(set) var playable: Playable?
 }
 
+// Singleton class to manage Application Settings
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class PlaylistSettings {
+    // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
+    // It works since we restrict "set" access to a single R/W SettingsView, with rest of the views having only R/O access.
+    // As a result, concurrent R/O access should be safe. The concurrency is not necessarily through different threads, but through
+    // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
+    nonisolated(unsafe) private static var sharedInstance: PlaylistSettings?
+    
     private var playlistDb: PlaylistDb?
     
     public private(set) var groupByModel: GroupByModel
     public private(set) var autoStart: Bool
     public private(set) var lastPlayed: LastPlayed
     
-    public init (playlistDb: PlaylistDb? = nil) {
+    private init (playlistDb: PlaylistDb? = nil) {
         self.playlistDb = playlistDb
         
         self.groupByModel = GroupByModel.load ()
@@ -30,6 +37,18 @@ public class PlaylistSettings {
         self.lastPlayed = LastPlayed ()
     }
     
+    public static func sharedInit () -> PlaylistSettings {
+        if sharedInstance == nil {
+            sharedInstance = PlaylistSettings ()
+        }
+        
+        return sharedInstance!
+    }
+    
+    public static func shared () -> PlaylistSettings {
+        return sharedInstance!
+    }
+
     public func set (autoStart: Bool) {
         self.autoStart = autoStart
     }

@@ -13,13 +13,22 @@ import MediaPlayer
 fileprivate let CURRENT_PLAYLIST_NAME = "current"
 
 // A PlayablesManager manages & provides the list of playables that a PlayableView lists.
-// The PlayablesManager is kept separate from PlaylistManager, since different panels listen to their respective changes.
 // Note:
-// We try hard to build listPlayables only once. We reuse the same list on resorting or regrouping. The PlayableView is rather
-// sensitive to change in listPlayable objects. Cannot figure out yet, since we explicitly propagate changes.
+// We create listPlayable only once. Once created, it is cached in listPlayableDict.
+// We reuse the same listPlayable on resorting or regrouping. The PlayableView is rather
+// sensitive to change in listPlayable objects.
+// Cannot figure out yet as to the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
+// listPlayable instances were re-used.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
+    // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
+    // It works since we restrict "set" access to a single R/W PlayablesView, with rest of the views having only R/O access.
+    // As a result, concurrent R/O access should be safe. The concurrent access is through
+    // multiple GUI scenes - one from the primary device (such as a phone), and the others from the Car (CarPlay) and the Notification Center.
+    // The last two uniformly operate through NowPlayableCommandHandler
+    nonisolated(unsafe) private static var sharedInstance: PlayablesManager?
+    
     public let allPlaylist: StaticPlaylist
     public private(set) var basePlaylist: Playlist
     private let settings: PlaylistSettings
@@ -42,7 +51,7 @@ public class PlayablesManager: ObservableObject {
     public private(set) var groupBy: GroupBy
 
     @available(iOS 17.0, *)
-    public init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) {
+    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) {
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist
         self.settings = settings
@@ -67,6 +76,18 @@ public class PlayablesManager: ObservableObject {
          */
     }
     
+    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) -> PlayablesManager {
+        if sharedInstance == nil {
+            sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, settings: settings)
+        }
+        
+        return sharedInstance!
+    }
+    
+    public static func shared () -> PlayablesManager {
+        return sharedInstance!
+    }
+
     public func set (basePlaylist: Playlist, propagateChange: Bool = false) {
         if self.basePlaylist == basePlaylist {
             return

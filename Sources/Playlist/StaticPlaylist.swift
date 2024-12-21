@@ -71,8 +71,20 @@ public class StaticPlaylist: Playlist {
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
+    public static func getUIImage () -> UIImage? {
+        return UIImage (systemName: "music.note.list")
+    }
+    
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
     public override func getImage () -> Image? {
         return StaticPlaylist.getImage ()
+    }
+
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public override func getUIImage () -> UIImage? {
+        return StaticPlaylist.getUIImage ()
     }
 }
 

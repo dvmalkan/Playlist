@@ -40,6 +40,12 @@ public class Playlist: SetElement, Hashable, Identifiable {
         return nil
     }
     
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public func getUIImage () -> UIImage? {
+        return nil
+    }
+    
     public func getPlayables () -> [Playable]? {
         return self.playables
     }

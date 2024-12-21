@@ -12,15 +12,22 @@ import MyUtilLib
 
 let ALL_PLAYLIST_NAME = "All"
 
+// A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
 @available(iOS 13.0, *)
 @available(macOS 10.15, *)
 public class PlaylistManager: ObservableObject, PlayableProvider {
+    // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
+    // It works since we restrict "set" access to a single R/W PlaylistView, with rest of the views having only R/O access.
+    // As a result, concurrent R/O access should be safe. The concurrent access is through
+    // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
+    nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
+    
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
     
     private var playlistDb: PlaylistDb?
     
-    public init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
+    private init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
         self.allPlaylist = allPlaylist
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
@@ -34,6 +41,18 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         // the 'loadMetadataEnd ()' callback allows the PlaylistManager to send a change event that in turn allows the GUI to reload
         // itself to fix the displayed property values of the Playables.
         loadMetadataTask (allPlaylist, loadMetadataEnd)
+    }
+    
+    public static func sharedInit (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) -> PlaylistManager {
+        if nil == sharedInstance {
+            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, playlistDb: playlistDb, loadMetadataTask: loadMetadataTask)
+        }
+        
+        return sharedInstance!
+    }
+    
+    public static func shared () -> PlaylistManager {
+        return sharedInstance!
     }
     
     private func loadMetadataEnd () {

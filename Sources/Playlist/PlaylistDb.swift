@@ -13,7 +13,18 @@ import SQLite3
 fileprivate let ALL_PLAYLIST_ID = Int32(-2)
 fileprivate let NIL_PLAYLIST_ID = Int32(-1)
 
+// Singleton Wrapper class to managing a sqlite db.
 public class PlaylistDb {
+    // Mark it as an unsafe shared instance, to avoid compilation error.
+    // We need to determine if this is safe, or we need to make all "write" calls thread-safe.
+    // We expect two types of write calls:
+    // (1) Calls which store playlists. This is what we have currently.
+    // (2) Calls which profiles user behavior. Such as Playable count. This is not yet implemented.
+    // The first is largely safe, since all edits to Playlist is expected to be done through the primary user-interface, i.e. the
+    // primary device (such as an iPhone). No edits will be supported from the secondary device (CarPlay).
+    // The second will need to be designed more carefully, prior to its implementation.
+    nonisolated(unsafe) private static var sharedInstance: PlaylistDb?
+    
     var dbURL: URL
     var db: OpaquePointer?
     
@@ -29,8 +40,20 @@ public class PlaylistDb {
     private let PLAYABLE_NAME = "playable_name"
     private let FILTER_EXPRESSION = "filter_expression"
     
-    public init (dbURL: URL) {
+    private init (dbURL: URL) {
         self.dbURL = dbURL
+    }
+    
+    public static func initShared (dbURL: URL) -> PlaylistDb {
+        if nil == sharedInstance {
+            sharedInstance = PlaylistDb (dbURL: dbURL)
+        }
+        
+        return sharedInstance!
+    }
+    
+    public static func shared () -> PlaylistDb {
+        return sharedInstance!
     }
     
     public func openOrCreate () throws {
