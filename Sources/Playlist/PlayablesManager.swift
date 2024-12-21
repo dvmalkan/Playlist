@@ -43,8 +43,6 @@ public class PlayablesManager: ObservableObject {
     public private(set) var repeatCurrent: Bool
     public private(set) var previousListPlayable: ListPlayable?
 
-    private var playableViewObserver: PlayableViewObserver?
-    
     private var inEditMode: Bool?
     
     public var sortOrder: PlayableSortOrder
@@ -66,7 +64,6 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
-        playableViewObserver = PlayableViewObserver (playablesManager: self)
         
         /*
         https://stackoverflow.com/questions/60932494/is-it-possible-to-get-didset-to-fire-when-changing-a-published-struct
@@ -369,9 +366,18 @@ public class PlayablesManager: ObservableObject {
             updateNowPlayingInfo ()
             self.previousListPlayable = self.currentListPlayable
         }
-        currentListPlayable.playable.addObserver (observer: playableViewObserver!)
+        
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
     }
     
+    @objc func handleFinishedPlaying (notification: NSNotification) {
+        if self.repeatCurrent {
+            self.play (fromStart: true)
+        } else {
+            self.playNext ()
+        }
+    }
+
     public func pause () {
         if currentListPlayable != nil {
             currentListPlayable!.playable.pause ()
@@ -392,8 +398,8 @@ public class PlayablesManager: ObservableObject {
         }
         
         if newListPlayable != currentListPlayable {
-            currentListPlayable.playable.removeObserver (observer: playableViewObserver!)
-            
+            NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
+
             self.currentListPlayable = newListPlayable
             play (fromStart: true)
 
@@ -553,21 +559,3 @@ extension UIImage {
     }
 }
 #endif
-
-@available(macOS 10.15, *)
-@available(iOS 17, *)
-private class PlayableViewObserver: PlayableObserver {
-    var playablesManager: PlayablesManager
-    
-    init (playablesManager: PlayablesManager) {
-        self.playablesManager = playablesManager
-    }
-    
-    func playableFinishedPlaying () {
-        if playablesManager.repeatCurrent {
-            playablesManager.play (fromStart: true)
-        } else {
-            playablesManager.playNext ()
-        }
-    }
-}

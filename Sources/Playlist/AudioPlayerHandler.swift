@@ -22,6 +22,10 @@ public class AudioPlayerHandler: NSObject, AVAudioPlayerDelegate {
 
     public func audioPlayerDidFinishPlaying (_ player: AVAudioPlayer, successfully flag: Bool) {
         print ("In audioPlayerDidFinishPlaying")
-        audioPlayable.finishedPlaying = true
+        NotificationCenter.default.post (name: .finishedPlaying, object: nil)
     }
+}
+
+extension Notification.Name {
+    static let finishedPlaying = Notification.Name ("finishedPlaying")
 }

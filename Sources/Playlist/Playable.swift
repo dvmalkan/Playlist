@@ -11,9 +11,6 @@ import MyUtilLib
 import SetExpression
 
 /// A Playable consists of a PlayableItem that can be played.
-/// The observations mechanism implementation is based on: https://www.swiftbysundell.com/articles/observers-in-swift-part-1/
-/// Essentially we have created our own observations (or state changed propagation) mechanism, since we want to call a specified function of the observer
-/// when the 'Playable" finishes playing (as represented by the var finishedPlaying) rather than just send a generic update to the observer's view.
 public class Playable: SetElement, Hashable, Identifiable {
     
     public let id = UUID ()
@@ -29,7 +26,6 @@ public class Playable: SetElement, Hashable, Identifiable {
     
     public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
-        self.observerList = [ObjectIdentifier: Observer] ()
     }
     
     // To conform with Equatable protocol
@@ -42,17 +38,6 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    var finishedPlaying: Bool = false {
-        didSet {
-            if finishedPlaying {
-                stateFinishedPlayingChanged ()
-            }
-        }
-    }
-    
-    // Part of the observations mechanism.
-    private var observerList = [ObjectIdentifier : Observer] ()
-
     private func getAudioPlayer () -> AVAudioPlayer? {
         guard let url = playableItem.url else {
             print ("URL not found")
@@ -80,7 +65,6 @@ public class Playable: SetElement, Hashable, Identifiable {
             audioPlayer.prepareToPlay ()
         }
         self.audioPlayer!.play ()
-        finishedPlaying = false
     }
     
     public func playAt (atTime: Double) {
@@ -192,47 +176,4 @@ public class Playable: SetElement, Hashable, Identifiable {
         }
         return EvalResult.False
     }
-}
-
-
-// Part of the Observations mechanism
-public extension Playable {
-    struct Observer {
-        weak var playableObserver: PlayableObserver?
-    }
-    
-    func stateFinishedPlayingChanged () {
-        for (id, observer) in observerList {
-            guard let observer = observer.playableObserver else {
-                observerList.removeValue (forKey: id)
-                continue
-            }
-            
-            observer.playableFinishedPlaying ()
-        }
-    }
-}
-    
-public extension Playable {
-    func addObserver (observer: PlayableObserver) {
-        let id = ObjectIdentifier (observer)
-        observerList[id] = Observer (playableObserver: observer)
-    }
-    
-    func removeObserver (observer: PlayableObserver) {
-        let id = ObjectIdentifier (observer)
-        observerList.removeValue (forKey: id)
-    }
-}
-
-// The protocol defines the set of state changed response methods that a PlayableObserver implements. For now we have only one.
-public protocol PlayableObserver: AnyObject {
-    func playableFinishedPlaying ()
-}
-
-public extension PlayableObserver {
-    // Have a default implementation. Currently, it is redundant. But when we have >1 methods in the PlayableObserver, then
-    // it is helpful to have default implementations. This allows the observer to respond to only a subset of the state changed response
-    // methods, not all.
-    func playableFinishedPlaying () { }
 }
