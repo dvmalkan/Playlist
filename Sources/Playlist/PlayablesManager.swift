@@ -76,6 +76,7 @@ public class PlayablesManager: ObservableObject {
          */
     }
     
+    @discardableResult
     public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) -> PlayablesManager {
         if sharedInstance == nil {
             sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, settings: settings)

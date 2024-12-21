@@ -24,6 +24,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
+    @Published public var selectedId: UUID?
     
     private var playlistDb: PlaylistDb?
     
@@ -43,6 +44,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         loadMetadataTask (allPlaylist, loadMetadataEnd)
     }
     
+    @discardableResult
     public static func sharedInit (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) -> PlaylistManager {
         if nil == sharedInstance {
             sharedInstance = PlaylistManager (allPlaylist: allPlaylist, playlistDb: playlistDb, loadMetadataTask: loadMetadataTask)

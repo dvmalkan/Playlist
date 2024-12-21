@@ -31,10 +31,17 @@ public class PlayableItem {
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public func getDefaultImage () -> Image {
+    public static func getDefaultImage () -> Image {
         return Image (systemName: "waveform")
     }
     
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public static func getDefaultUIImage () -> UIImage? {
+        return UIImage (systemName: "waveform")
+    }
+    
+
 #if os(iOS)
     public func getUIImage () -> UIImage? {
         guard let metadata = metadata else { return nil }
@@ -46,11 +53,11 @@ public class PlayableItem {
     @available(macOS 11.0, *)
     public func getImage () -> Image {
 #if os(iOS)
-        guard let uiImage = self.getUIImage () else { return getDefaultImage () }
+        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage () }
         return Image (uiImage: uiImage)
 #elseif os(macOS)
-        guard let metadata = metadata else { return getDefaultImage () }
-        guard let image = metadata.image else { return getDefaultImage () }
+        guard let metadata = metadata else { return PlayableItem.getDefaultImage () }
+        guard let image = metadata.image else { return PlayableItem.getDefaultImage () }
         return Image (nsImage: image)
 #endif
     }

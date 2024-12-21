@@ -32,7 +32,7 @@ public class UserLibraryPlayableItem: PlayableItem {
     }
     
     public override func getImage () -> Image {
-        guard let uiImage = self.getUIImage () else { return getDefaultImage ()}
+        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage ()}
         return Image (uiImage: uiImage)
     }
     
