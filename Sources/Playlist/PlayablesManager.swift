@@ -40,6 +40,7 @@ public class PlayablesManager: ObservableObject {
     
     @Published public var currentListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
+    @Published public var filterText: String = ""
     public private(set) var repeatCurrent: Bool
     public private(set) var previousListPlayable: ListPlayable?
 
@@ -110,6 +111,7 @@ public class PlayablesManager: ObservableObject {
         
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesGroupByChange, object: groupBy)
         }
     }
     
@@ -122,6 +124,7 @@ public class PlayablesManager: ObservableObject {
 
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesSortOrderChange, object: sortOrder)
         }
     }
     
@@ -140,6 +143,7 @@ public class PlayablesManager: ObservableObject {
         
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesGroupExpansionChange, object: listPlayableGroup)
         }
     }
     
@@ -550,6 +554,9 @@ public class PlayablesManager: ObservableObject {
 
 public extension Notification.Name {
     static let basePlaylistChange = Notification.Name ("basePlaylistChange")
+    static let playablesGroupByChange = Notification.Name ("playablesGroupByChange")
+    static let playablesSortOrderChange = Notification.Name ("playablesSortOrderChange")
+    static let playablesGroupExpansionChange = Notification.Name ("playablesGroupExpansionChange")
 }
 
 #if os(iOS)

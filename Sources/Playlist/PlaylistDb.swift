@@ -185,7 +185,7 @@ public class PlaylistDb {
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
-    // Save an empty playlist, without any playables (for Static Playlist), or Filter Explression (for Dynamic Playlist)
+    // Save an empty playlist, without any playables (for Static Playlist), or Filter Expression (for Dynamic Playlist)
     // Inserts a Playlist row in MAIN_PLAYLIST_TABLE.
     private func savePlaylist (playlistName: String, playlistType: PlaylistPersistentType) throws {
         let insertSQL = "INSERT INTO \(MAIN_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYLIST_TYPE)) VALUES (?, ?);"

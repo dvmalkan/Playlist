@@ -25,7 +25,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public var allPlaylist: StaticPlaylist
     public var playlistDict: [String: Playlist]?
     @Published public var selectedId: UUID?
-    
+    @Published public var filterText: String = ""
+
     private var playlistDb: PlaylistDb?
     
     private init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
