@@ -38,7 +38,7 @@ public class PlayablesManager: ObservableObject {
     private var listPlayables: [ListPlayable]?
     private var listPlayableGroups: [ListPlayableGroup]?
     
-    @Published public var currentListPlayable: ListPlayable?
+    @Published public var selectedListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
     @Published public var filterText: String = ""
     public private(set) var repeatCurrent: Bool
@@ -65,13 +65,6 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
-        
-        /*
-        https://stackoverflow.com/questions/60932494/is-it-possible-to-get-didset-to-fire-when-changing-a-published-struct
-        $currentListPlayable.sink { newValue in
-            debugPrint ("Current List Playable will change to \(newValue)")
-        }
-         */
     }
     
     @discardableResult
@@ -351,25 +344,25 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        self.isPlaying = self.currentListPlayable != nil && self.currentListPlayable!.playable.isPlaying ()
+        self.isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying ()
     }
     
     public func play (fromStart: Bool) {
-        guard let currentListPlayable = self.currentListPlayable else { return }
+        guard let selectedListPlayable = self.selectedListPlayable else { return }
         
-        if self.isPlaying && currentListPlayable != previousListPlayable {
+        if self.isPlaying && selectedListPlayable != previousListPlayable {
             previousListPlayable!.playable.stop ()
         }
         if fromStart {
-            currentListPlayable.playable.playAt (atTime: 0.0)
+            selectedListPlayable.playable.playAt (atTime: 0.0)
         }
             
-        currentListPlayable.playable.play ()
+        selectedListPlayable.playable.play ()
         
         updateIsPlaying ()
-        if self.previousListPlayable != self.currentListPlayable {
+        if self.previousListPlayable != self.selectedListPlayable {
             updateNowPlayingInfo ()
-            self.previousListPlayable = self.currentListPlayable
+            self.previousListPlayable = self.selectedListPlayable
         }
         
         NotificationCenter.default.addObserver (self, selector: #selector (self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
@@ -384,8 +377,8 @@ public class PlayablesManager: ObservableObject {
     }
 
     public func pause () {
-        if currentListPlayable != nil {
-            currentListPlayable!.playable.pause ()
+        if selectedListPlayable != nil {
+            selectedListPlayable!.playable.pause ()
             updateIsPlaying ()
         }
     }
@@ -397,18 +390,18 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func setAndPlay (newListPlayable: ListPlayable) {
-        guard let currentListPlayable = self.currentListPlayable else {
-            debugPrint("currentListPlayable is nil")
+        guard let selectedListPlayable = self.selectedListPlayable else {
+            debugPrint("selectedListPlayable is nil")
             return
         }
         
-        if newListPlayable != currentListPlayable {
+        if newListPlayable != selectedListPlayable {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
 
-            self.currentListPlayable = newListPlayable
+            self.selectedListPlayable = newListPlayable
             play (fromStart: true)
 
-            self.settings.set (lastPlayable: currentListPlayable.playable)
+            self.settings.set (lastPlayable: selectedListPlayable.playable)
         } else {    // Else condition is true when a Playlist has only one Playable
             // In this case, we directly re-play the selection, since the List's
             // OnChange(selection) condition will not be triggered.
@@ -438,8 +431,8 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func playNextOrPrevious (playNext: Bool) {
-        guard let currentListPlayable = self.currentListPlayable else {
-            debugPrint ("Current ListPlayable is nil")
+        guard let selectedListPlayable = self.selectedListPlayable else {
+            debugPrint ("selectedListPlayable is nil")
             return
         }
         
@@ -447,10 +440,10 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        var playId = currentListPlayable.id
+        var playId = selectedListPlayable.id
         repeat {
             let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
-            if newId == currentListPlayable.id { break }
+            if newId == selectedListPlayable.id { break }
             
             playId = newId
         } while !isExpanded (id: playId)
@@ -500,8 +493,8 @@ public class PlayablesManager: ObservableObject {
     }
 
     private func playNextOrPreviousGroup (playNext: Bool, groupByModel: GroupByModel) {
-        guard let currentListPlayable = self.currentListPlayable else {
-            debugPrint ("Current Playable is nil")
+        guard let selectedListPlayable = self.selectedListPlayable else {
+            debugPrint ("selectedPlayable is nil")
             return
         }
         
@@ -509,7 +502,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let newId = getNextOrPreviousGroupId (currentId: currentListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
+        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return
@@ -529,7 +522,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateNowPlayingInfo () {
-        guard let listPlayable = self.currentListPlayable else { return }
+        guard let listPlayable = self.selectedListPlayable else { return }
         var nowPlayingInfo = [String : Any]()
         nowPlayingInfo[MPMediaItemPropertyTitle] = listPlayable.playable.name
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = listPlayable.playable.playableItem.getProperty (property: .Album)
