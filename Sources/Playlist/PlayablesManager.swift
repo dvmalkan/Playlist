@@ -96,6 +96,7 @@ public class PlayablesManager: ObservableObject {
         
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .basePlaylistChange, object: nil)
         }
     }
 
@@ -547,13 +548,17 @@ public class PlayablesManager: ObservableObject {
     }
 }
 
+public extension Notification.Name {
+    static let basePlaylistChange = Notification.Name ("basePlaylistChange")
+}
+
 #if os(iOS)
 // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
 extension UIImage {
     func imageWith (newSize: CGSize) -> UIImage {
         let renderer = UIGraphicsImageRenderer (size: newSize)
         let image = renderer.image { _ in
-            self.draw (in: CGRect.init(origin: CGPoint.zero, size: newSize))
+            self.draw (in: CGRect.init (origin: CGPoint.zero, size: newSize))
         }
         return image.withRenderingMode (self.renderingMode)
     }
