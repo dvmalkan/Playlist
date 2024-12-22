@@ -124,15 +124,15 @@ public class Playable: SetElement, Hashable, Identifiable {
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {
-        if name.localizedStandardContains (operand) {
+        if name.matchIgnoreSpace (matchString: operand) {
             return EvalResult.True("Matched \(name)")
         }
         let propertyNames = PlayableProperty.getAll ()
         for propertyName in propertyNames {
-            let propertyValue = self.playableItem.getProperty(property: propertyName)
+            let propertyValue = self.playableItem.getProperty (property: propertyName)
             if nil == propertyValue { continue }
             
-            if propertyValue!.localizedCaseInsensitiveContains(operand) {
+            if propertyValue!.matchIgnoreSpace (matchString: operand) {
                 return EvalResult.True ("Matched \(propertyName): \(propertyValue!)")
             }
         }

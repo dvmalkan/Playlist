@@ -43,9 +43,11 @@ public class PlayableItem {
     
 
 #if os(iOS)
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
     public func getUIImage () -> UIImage? {
-        guard let metadata = metadata else { return nil }
-        return metadata.image
+        guard let metadata = metadata else { return PlayableItem.getDefaultUIImage () }
+        return metadata.image ?? PlayableItem.getDefaultUIImage ()
     }
 #endif
     
