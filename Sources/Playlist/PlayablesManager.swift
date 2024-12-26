@@ -122,7 +122,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     public func setSelectedListPlayable (playable: Playable) {
-        var listPlayable = listPlayableDict[playable.id]
+        let listPlayable = listPlayableDict[playable.id]
         self.selectedListPlayable = listPlayable
     }
 
