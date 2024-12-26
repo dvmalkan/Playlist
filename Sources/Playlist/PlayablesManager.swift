@@ -417,6 +417,7 @@ public class PlayablesManager: ObservableObject {
     private func getNextOrPreviousId (currentId: Int, count: Int, playNext: Bool) -> (Int, Bool) {
         var newId = playNext ? currentId + 1 : currentId - 1
         
+        
         var recircle = false
         if playNext {
             if newId >= count {
@@ -427,6 +428,8 @@ public class PlayablesManager: ObservableObject {
             if newId < 0 {
                 newId = count - 1
                 recircle = true
+            } else if newId >= count {
+                newId = count - 1
             }
         }
         
