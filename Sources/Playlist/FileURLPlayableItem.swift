@@ -107,4 +107,51 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
 }
+
+@available(macOS 10.15, *)
+private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
+    var playableList = [Playable] ()
+    let suffixList = ["m4a", "mp3"]
+    
+    do {
+        let pathURL = URL (fileURLWithPath: path)
+        let fileManager = FileManager.default
+        if let enumerator = fileManager.enumerator (at: pathURL,
+            includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
+            for case let fileURL as URL in enumerator {
+                let fileString = fileURL.absoluteString
+                do {
+                    let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
+                    if fileAttributes.isRegularFile! {
+                        for suffix in suffixList {
+                            if (fileString.hasSuffix (suffix)) {
+                                let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
+                                let name = rawName.replacingOccurrences (of: "%20", with: " ")
+                                                                           
+                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL)
+                                let playable = Playable (playableItem: playableItem)
+                                playableList.append (playable)
+                                break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item
+                            }
+                        }
+                    }
+                } catch {
+                    print (error, fileURL)
+                }
+            }
+        }
+    }
+    
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+}
+
+@available(iOS 15, *)
+public func loadAllFileURLPlaylistFromPath (path: String) -> StaticPlaylist {
+    let allPlaylist = extractMusicItemsFromPath (path: path)
+    allPlaylist.loadMetadata ()
+    
+    return allPlaylist
+}
+
+
  

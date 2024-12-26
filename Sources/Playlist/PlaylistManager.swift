@@ -29,26 +29,19 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     private var playlistDb: PlaylistDb?
     
-    private init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) {
+    private init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
         try! playlistDict = self.playlistDb?.load (allPlaylist: allPlaylist)
         
         try! addPlaylist (playlist: allPlaylist)
-        
-        // The metadata of allPlaylist's Playables is loaded from here in a separate Task. This allows the UI to be responsive &
-        // not waiting while the metadata is being loaded.
-        // While the metadata is being loaded, the property values of certain Playables will be missing.
-        // the 'loadMetadataEnd ()' callback allows the PlaylistManager to send a change event that in turn allows the GUI to reload
-        // itself to fix the displayed property values of the Playables.
-        loadMetadataTask (allPlaylist, loadMetadataEnd)
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil, loadMetadataTask: (_ playlist: StaticPlaylist, _ loadMetadataEnd: @escaping () -> Void) -> Void) -> PlaylistManager {
+    public static func sharedInit (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
         if nil == sharedInstance {
-            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, playlistDb: playlistDb, loadMetadataTask: loadMetadataTask)
+            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, playlistDb: playlistDb)
         }
         
         return sharedInstance!
@@ -181,72 +174,4 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 }
 
-@available(macOS 10.15, *)
-public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
-    var playableList = [Playable] ()
-    let suffixList = ["m4a", "mp3"]
-    
-    do {
-        let pathURL = URL (fileURLWithPath: path)
-        let fileManager = FileManager.default
-        if let enumerator = fileManager.enumerator (at: pathURL,
-            includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
-            for case let fileURL as URL in enumerator {
-                let fileString = fileURL.absoluteString
-                do {
-                    let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
-                    if fileAttributes.isRegularFile! {
-                        for suffix in suffixList {
-                            if (fileString.hasSuffix (suffix)) {
-                                let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
-                                let name = rawName.replacingOccurrences (of: "%20", with: " ")
-                                                                           
-                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL)
-                                let playable = Playable (playableItem: playableItem)
-                                playableList.append (playable)
-                                break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item
-                            }
-                        }
-                    }
-                } catch {
-                    print (error, fileURL)
-                }
-            }
-        }
-    }
-    
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
-}
 
-// Get all music items that are stored on the device's user library.
-#if os(iOS)
-@available(iOS 15, *)
-public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
-    var playableList = [Playable] ()
-    
-    // let songs = MPMediaQuery.songs ()
-    let songs = MPMediaQuery ()
-    // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
-    let items = songs.items
-    
-    if items == nil {
-        print ("No songs founds on device")
-        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
-        
-    }
-    
-    for item in items! {
-        let mediaType = item.mediaType
-        if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
-            continue
-        }
-        
-        let name = item.title
-        let playableItem = MediaPlayableItem (name:name!, mediaItem: item)
-        let playable = Playable (playableItem: playableItem)
-        playableList.append (playable)
-    }
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
-}
-
-#endif

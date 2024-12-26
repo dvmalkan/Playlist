@@ -16,8 +16,9 @@ struct PlaylistTests {
     
     static func getPlaylistManager () -> PlaylistManager {
         let allPlaylist = PlaylistTests.getAllPlaylist ()
+        let playlistManager = PlaylistManager.sharedInit(allPlaylist: allPlaylist, loadMetadataTask: nil)
         
-        return PlaylistManager (allPlaylist: allPlaylist)
+        return playlistManager
     }
     
     @Test func testAllPlaylist () async throws {

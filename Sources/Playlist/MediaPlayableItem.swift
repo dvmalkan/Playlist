@@ -183,3 +183,36 @@ public class MediaPlayableItem: PlayableItem {
     public override func loadMetadata () { }
 }
 #endif
+
+// Get all music items that are stored on the device's user library.
+#if os(iOS)
+@available(iOS 15, *)
+public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
+    var playableList = [Playable] ()
+    
+    // let songs = MPMediaQuery.songs ()
+    let songs = MPMediaQuery ()
+    // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
+    let items = songs.items
+    
+    if items == nil {
+        print ("No songs founds on device")
+        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+        
+    }
+    
+    for item in items! {
+        let mediaType = item.mediaType
+        if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
+            continue
+        }
+        
+        let name = item.title
+        let playableItem = MediaPlayableItem (name:name!, mediaItem: item)
+        let playable = Playable (playableItem: playableItem)
+        playableList.append (playable)
+    }
+    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+}
+
+#endif
