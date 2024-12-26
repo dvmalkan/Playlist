@@ -178,9 +178,6 @@ public class MediaPlayableItem: PlayableItem {
             return "\(itemYearNumber)"
         }
     }
-    
-    // Override to do nothing. All common properties are gotten out of MPMediaItem .. set method "getProperty"
-    public override func loadMetadata () { }
 }
 #endif
 

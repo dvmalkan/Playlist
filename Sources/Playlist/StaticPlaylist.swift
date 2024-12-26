@@ -54,15 +54,6 @@ public class StaticPlaylist: Playlist {
         }
     }
     
-    @available(iOS 15, *)
-    @available(macOS 12, *)
-    public func loadMetadata () {
-        guard let playables = self.getPlayables () else { return }
-        for playable in playables {
-            playable.playableItem.loadMetadata ()
-        }
-    }
-    
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getImage () -> Image {

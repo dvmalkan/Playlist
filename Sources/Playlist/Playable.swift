@@ -11,6 +11,7 @@ import MyUtilLib
 import SetExpression
 
 /// A Playable consists of a PlayableItem that can be played.
+///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 public class Playable: SetElement, Hashable, Identifiable {
     
     public let id = UUID ()
