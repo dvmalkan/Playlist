@@ -40,7 +40,7 @@ public class PlaylistDb {
     private let PLAYABLE_NAME = "playable_name"
     private let FILTER_EXPRESSION = "filter_expression"
     
-    private init (dbURL: URL) {
+    init (dbURL: URL) {
         self.dbURL = dbURL
     }
     

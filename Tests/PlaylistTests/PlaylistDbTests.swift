@@ -168,6 +168,7 @@ struct PlaylistDbTests {
         }
     }
     
+    @available(iOS 15, *)
     @Test func testStaticPlaylistLoad () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -175,8 +176,8 @@ struct PlaylistDbTests {
             try playlistDb.addStaticPlaylistPlayable (playlistName: "s1", playableName: "sample-1")
             try playlistDb.addStaticPlaylistPlayable (playlistName: "s1", playableName: "sample-3")
             
-            let playlistManager = PlaylistTests.getPlaylistManager ()
-            let playlistDict = try playlistDb.load (playableProvider: playlistManager)
+            let allPlaylist = PlaylistTests.getAllPlaylist()
+            let playlistDict = try playlistDb.load (allPlaylist: allPlaylist)
             #expect (playlistDict != nil)
             #expect (playlistDict.count == 1)
             
@@ -193,14 +194,15 @@ struct PlaylistDbTests {
         }
     }
     
+    @available(iOS 15, *)
     @Test func testDynamicPlaylistLoad () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
             try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_PLAYLIST_NAME)
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "d1", filterExpression: "dd1")
             
-            let playlistManager = PlaylistTests.getPlaylistManager ()
-            let playlistDict = try playlistDb.load (playableProvider: playlistManager)
+            let allPlaylist = PlaylistTests.getAllPlaylist()
+            let playlistDict = try playlistDb.load (allPlaylist: allPlaylist)
             #expect (playlistDict != nil)
             #expect (playlistDict.count == 1)
 

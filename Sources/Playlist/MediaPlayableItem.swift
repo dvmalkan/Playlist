@@ -33,7 +33,7 @@ public class MediaPlayableItem: PlayableItem {
             if isProtected! == 1 {
                 print ("url is nil & is Protected")
             } else {
-                print ("url is nil, is not protected: \(isProtected)")
+                print ("url is nil, is not protected")
             }
         }
         return url
@@ -97,7 +97,7 @@ public class MediaPlayableItem: PlayableItem {
     
     override public func getDuration () -> TimeInterval {
         guard let duration = mediaItem.value (forProperty: MPMediaItemPropertyPlaybackDuration) as? NSNumber else { return 0 }
-        return TimeInterval (duration)
+        return TimeInterval (truncating: duration)
     }
     
     override public func getCurrentTime () -> TimeInterval {

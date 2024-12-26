@@ -10,40 +10,38 @@ import Testing
 @Suite("Playlist")
 struct PlaylistTests {
     
-    private static func getAllPlaylist () -> StaticPlaylist {
-        return extractMusicItemsFromPath (path:"/Users/deepakmalkan/Music/Music/Media.localized")
+    @available(iOS 15, *)
+    static func getAllPlaylist () -> StaticPlaylist {
+        return loadAllFileURLPlaylistFromPath (path:"/Users/deepakmalkan/Music/Music/Media.localized")
     }
     
+    @available(iOS 15, *)
     static func getPlaylistManager () -> PlaylistManager {
         let allPlaylist = PlaylistTests.getAllPlaylist ()
-        let playlistManager = PlaylistManager.sharedInit(allPlaylist: allPlaylist, loadMetadataTask: nil)
+        let playlistManager = PlaylistManager.sharedInit(allPlaylist: allPlaylist)
         
         return playlistManager
     }
     
+    @available(iOS 15, *)
     @Test func testAllPlaylist () async throws {
         let allPlaylist = PlaylistTests.getAllPlaylist ()
         #expect (allPlaylist.getPlayables() != nil)
     }
     
+    @available(iOS 15, *)
     @Test func testPlaylistManager () async throws {
         let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
     }
     
+    @available(iOS 15, *)
     @Test func testDynamicPlaylist () async throws {
         let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
         
         let allPlaylist = playlistManager.allPlaylist
         #expect (allPlaylist != nil)
-        
-        if #available(iOS 15, *) {
-            await allPlaylist.loadMetadata ()
-        } else {
-            // No fallback on earlier versions
-            #expect (Bool(false))
-        }
         
         let dynamicPlaylist = DynamicPlaylist (name: "Lata", basePlaylist: allPlaylist, filterExpression: "Lata")
         let dynamicPlayables = dynamicPlaylist.getPlayables ()
