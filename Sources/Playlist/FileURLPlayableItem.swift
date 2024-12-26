@@ -255,7 +255,7 @@ public class FileURLPlayableItem: PlayableItem {
 }
 
 @available(iOS 15, *)
-@available(macOS 10.15, *)
+@available(macOS 12, *)
 private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
     var playableList = [Playable] ()
     let suffixList = ["m4a", "mp3"]
@@ -293,6 +293,7 @@ private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
 }
 
 @available(iOS 15, *)
+@available(macOS 12, *)
 public func loadAllFileURLPlaylistFromPath (path: String) -> StaticPlaylist {
     let allPlaylist = extractMusicItemsFromPath (path: path)
     return allPlaylist

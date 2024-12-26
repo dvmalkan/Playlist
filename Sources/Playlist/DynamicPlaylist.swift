@@ -70,12 +70,14 @@ public class DynamicPlaylist: Playlist {
         return Image (systemName: "camera.filters")
     }
     
+#if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getUIImage () -> UIImage? {
         let image = UIImage (systemName: "camera.filters")
         return image
     }
+#endif
 
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
@@ -83,11 +85,13 @@ public class DynamicPlaylist: Playlist {
         return DynamicPlaylist.getImage ()
     }
 
+#if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public override func getUIImage () -> UIImage? {
         return DynamicPlaylist.getUIImage ()
     }
+#endif
 }
 
 class PersistentDynamicPlaylist: DynamicPlaylist {

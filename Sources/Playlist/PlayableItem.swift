@@ -53,14 +53,13 @@ public class PlayableItem {
         return Image (systemName: "waveform")
     }
     
+#if (iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getDefaultUIImage () -> UIImage? {
         return UIImage (systemName: "waveform")
     }
     
-
-#if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public func getUIImage () -> UIImage? {
