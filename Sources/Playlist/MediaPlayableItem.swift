@@ -9,7 +9,6 @@
 import Foundation
 import MediaPlayer
 import SwiftUI
-import AVKit
 
 // A PlayableItem that represents an audio item in the user's media library.
 // The audio item may represent a manually uploaded audio data, or

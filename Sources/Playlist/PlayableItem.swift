@@ -5,9 +5,7 @@
 //  Created by Deepak Malkan on 9/16/24.
 //
 
-import Foundation
 import SwiftUI
-import AVKit
 
 /// A base class that represents a music/audio item
 public class PlayableItem {

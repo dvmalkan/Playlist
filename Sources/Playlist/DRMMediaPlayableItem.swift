@@ -6,10 +6,7 @@
 //
 
 #if os(iOS)
-import Foundation
 import MediaPlayer
-import SwiftUI
-import AVKit
 
 enum MediaItemState {
     case playing

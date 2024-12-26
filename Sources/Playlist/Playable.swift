@@ -6,23 +6,18 @@
 //
 
 import Foundation
-import AVKit
-import MyUtilLib
 import SetExpression
 
-/// A Playable consists of a PlayableItem that can be played.
+/// A Playable is essentially a wrapper around a PlayableItem that can be played.
 ///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 public class Playable: SetElement, Hashable, Identifiable {
-    
     public let id = UUID ()
     public var name: String { playableItem.name }
-    
     public var playableItem: PlayableItem
     
+    // Set when processing an expression filter. The string has a message that describes what caused the Playable to pass the filter.
     public var filterMessage: String?
 
-    private var duration: TimeInterval?
-    
     public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
     }
@@ -78,16 +73,6 @@ public class Playable: SetElement, Hashable, Identifiable {
                 return EvalResult.True ("Matched \(propertyName): \(propertyValue!)")
             }
         }
-        /*
-         guard let metadata = playableItem.metadata else {
-             return EvalResult.False
-         }
-        for (itemKey, itemValue) in metadata.metadataDict {
-            if itemValue.localizedCaseInsensitiveContains (operand) {
-                return EvalResult.True("Matched \(itemKey): \(itemValue)")
-            }
-        }
-        */
         return EvalResult.False
     }
 

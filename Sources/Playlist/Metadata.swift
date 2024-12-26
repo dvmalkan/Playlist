@@ -5,7 +5,6 @@
 //  Created by Deepak Malkan on 9/16/24.
 //
 
-import Foundation
 import AVKit
 
 /// Store of metadata extracted from the PlayableItem's url/file.
