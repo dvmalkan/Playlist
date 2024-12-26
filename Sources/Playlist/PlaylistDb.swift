@@ -10,7 +10,7 @@
 import Foundation
 import SQLite3
 
-fileprivate let ALL_PLAYLIST_ID = Int32(-2)
+fileprivate let ALL_USER_PLAYLIST_ID = Int32(-2)
 fileprivate let NIL_PLAYLIST_ID = Int32(-1)
 
 // Singleton Wrapper class to managing a sqlite db.
@@ -226,7 +226,7 @@ public class PlaylistDb {
     // PlaylistId is the rowid of MAIN_PLAYLIST_TABLE
     private func getPlaylistId (playlistName: String?) throws -> Int32 {
         guard let playlistName = playlistName else  { return NIL_PLAYLIST_ID }
-        if playlistName == ALL_PLAYLIST_NAME { return ALL_PLAYLIST_ID }
+        if playlistName == ALL_USER_PLAYLIST_NAME { return ALL_USER_PLAYLIST_ID }
         
         let querySQL = "SELECT rowid FROM \(MAIN_PLAYLIST_TABLE) WHERE \(PLAYLIST_NAME)='\(playlistName)';"
         let queryStatement = try prepareStatement(sqlString: querySQL)
@@ -239,7 +239,7 @@ public class PlaylistDb {
     }
     
     private func getPlaylistName (playlistId: Int32) throws -> String {
-        if playlistId == ALL_PLAYLIST_ID { return ALL_PLAYLIST_NAME }
+        if playlistId == ALL_USER_PLAYLIST_ID { return ALL_USER_PLAYLIST_NAME }
         
         let querySQL = "SELECT \(PLAYLIST_NAME) FROM \(MAIN_PLAYLIST_TABLE) WHERE rowid='\(playlistId)';"
         let queryStatement = try prepareStatement(sqlString: querySQL)
@@ -464,7 +464,7 @@ public class PlaylistDb {
         let playlistBaseId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
         let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
     
-        let basePlaylist = playlistBaseId == ALL_PLAYLIST_ID ? allPlaylist : playlistDict[playlistBaseId]
+        let basePlaylist = playlistBaseId == ALL_USER_PLAYLIST_ID ? allPlaylist : playlistDict[playlistBaseId]
         dynamicPlaylist.setBasePlaylistOnLoad (basePlaylist: basePlaylist)
         dynamicPlaylist.setFilterExpressionOnLoad (filterExpression: filterExpression)
     }
@@ -488,11 +488,11 @@ public class PlaylistDb {
             switch playlistType {
             case .Static:
                 // Create an empty Static Playlist
-                let staticPlaylist = PersistentStaticPlaylist (playlistDb: self, name: playlistName, loading: true)
+                let staticPlaylist = PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
                 playlistDict1[playlistId] = staticPlaylist
             case .Dynamic:
                 // Create an empty Dynamic Playlist
-                let dynamicPlaylist = PersistentDynamicPlaylist (playlistDb: self, name: playlistName, loading: true)
+                let dynamicPlaylist = PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
                 playlistDict1[playlistId] = dynamicPlaylist
             }
         }

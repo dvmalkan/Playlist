@@ -56,7 +56,7 @@ public class PlayablesManager: ObservableObject {
         self.sortOrder = .Ascending
         self.groupBy = .Name
         
-        self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
+        self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         self.listPlayableDict = [UUID: ListPlayable] ()
         self.listPlayables = nil
         self.listPlayableGroups = nil
@@ -83,7 +83,7 @@ public class PlayablesManager: ObservableObject {
         }
         
         self.basePlaylist = basePlaylist
-        self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, basePlaylist: basePlaylist)
+        self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         
         if propagateChange {
             self.objectWillChange.send ()

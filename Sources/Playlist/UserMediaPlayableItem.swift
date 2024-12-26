@@ -60,7 +60,7 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
     
     if items == nil {
         print ("No songs founds on device")
-        return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+        return StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
         
     }
     
@@ -78,7 +78,7 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
             playableList.append (playable)
         }
     }
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+    return StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
 
 #endif

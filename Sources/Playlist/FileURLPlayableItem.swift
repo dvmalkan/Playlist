@@ -248,7 +248,7 @@ private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
         }
     }
     
-    return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
+    return StaticPlaylist (name: ALL_EMBEDDED_PLAYLIST_NAME, description: ALL_EMBEDDED_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
 
 @available(iOS 15, *)

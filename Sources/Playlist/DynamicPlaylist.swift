@@ -12,11 +12,11 @@ public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
     
-    public init (name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) {
+    public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
         
-        super.init (name: name, isReadOnly: false)
+        super.init (name: name, description: description, isReadOnly: false)
     }
     
     // TBD: Check for circular dependency
@@ -96,10 +96,10 @@ public class DynamicPlaylist: Playlist {
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb
     
-    init (playlistDb: PlaylistDb, name: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, loading: Bool = false) {
+    init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, loading: Bool = false) {
         self.playlistDb = playlistDb
         
-        super.init (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        super.init (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         if !loading {
             let baseName = basePlaylist != nil ? basePlaylist!.name : nil

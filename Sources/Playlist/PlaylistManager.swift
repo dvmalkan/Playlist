@@ -8,7 +8,10 @@
 import Foundation
 import SetExpression
 
-let ALL_PLAYLIST_NAME = "All"
+let ALL_USER_PLAYLIST_NAME = "User Songs"
+let ALL_USER_PLAYLIST_DESCRIPTION = "Songs uploaded by User"
+let ALL_EMBEDDED_PLAYLIST_NAME = "Embedded Songs"
+let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "Songs Embedded in App"
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
 @available(iOS 13.0, *)
@@ -78,8 +81,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     @discardableResult
-    public func createStaticPlaylist (name: String) throws -> StaticPlaylist {
-        let playlist = playlistDb != nil ? PersistentStaticPlaylist (playlistDb: playlistDb!, name: name) : StaticPlaylist (name: name)
+    public func createStaticPlaylist (name: String, description: String) throws -> StaticPlaylist {
+        let playlist = playlistDb != nil ? PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) : StaticPlaylist (name: name, description: description)
         
         try addPlaylist (playlist: playlist)
         
@@ -87,8 +90,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 
     @discardableResult
-    public func createDynamicPlaylist (name: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
-        let playlist = playlistDb != nil ? PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, basePlaylist: basePlaylist, filterExpression: filterExpression) : DynamicPlaylist (name: name, basePlaylist: basePlaylist, filterExpression: filterExpression)
+    public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
+        let playlist = playlistDb != nil ? PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) : DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist)
         
