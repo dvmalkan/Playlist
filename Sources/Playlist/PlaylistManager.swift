@@ -218,6 +218,7 @@ public func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
     return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)
 }
 
+// Get all music items that are stored on the device's user library.
 #if os(iOS)
 @available(iOS 15, *)
 public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
@@ -241,8 +242,8 @@ public func extractMusicItemsFromUserLibrary () -> StaticPlaylist {
         }
         
         let name = item.title
-        let userLibraryPlayableItem = UserLibraryPlayableItem (name:name!, mediaItem: item)
-        let playable = Playable (playableItem: userLibraryPlayableItem)
+        let playableItem = MediaPlayableItem (name:name!, mediaItem: item)
+        let playable = Playable (playableItem: playableItem)
         playableList.append (playable)
     }
     return StaticPlaylist (name: ALL_PLAYLIST_NAME, isReadOnly: true, playables: playableList)

@@ -344,13 +344,14 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        self.isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying ()
+        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying ()
+        self.isPlaying = isPlaying
     }
     
     public func play (fromStart: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else { return }
         
-        if self.isPlaying && selectedListPlayable != previousListPlayable {
+        if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
             previousListPlayable!.playable.stop ()
         }
         if fromStart {
@@ -358,8 +359,8 @@ public class PlayablesManager: ObservableObject {
         }
             
         selectedListPlayable.playable.play ()
-        
         updateIsPlaying ()
+        
         if self.previousListPlayable != self.selectedListPlayable {
             updateNowPlayingInfo ()
             self.previousListPlayable = self.selectedListPlayable

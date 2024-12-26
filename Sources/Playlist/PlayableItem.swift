@@ -29,6 +29,27 @@ public class PlayableItem {
         return name.localizedCaseInsensitiveContains (searchText)
     }
     
+    // Depend on sub-type to overrride
+    public func play () { }
+    
+    // Depend on sub-type to overrride
+    public func playAt (atTime: Double) { }
+    
+    // Depend on sub-type to overrride
+    public func isPlaying() -> Bool { return false }
+    
+    // Depend on sub-type to overrride
+    public func pause () { }
+    
+    // Depend on sub-type to overrride
+    public func stop () { }
+    
+    // Depend on sub-type to overrride
+    public func getDuration () -> TimeInterval { return 0 }
+    
+    // Depend on sub-type to overrride
+    public func getCurrentTime () -> TimeInterval { return 0 }
+    
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getDefaultImage () -> Image {
