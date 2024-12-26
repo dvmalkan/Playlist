@@ -93,7 +93,7 @@ public class PlayablesManager: ObservableObject {
             NotificationCenter.default.post (name: .basePlaylistChange, object: nil)
         }
     }
-
+    
     public func set (groupBy: GroupBy, propagateChange: Bool = false) {
         if self.groupBy == groupBy { return }
         
@@ -121,6 +121,11 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    public func setSelectedListPlayable (playable: Playable) {
+        var listPlayable = listPlayableDict[playable.id]
+        self.selectedListPlayable = listPlayable
+    }
+
     public func toggleRepeat (propagateChange: Bool = false) {
         self.repeatCurrent.toggle ()
 
