@@ -9,8 +9,8 @@ import SwiftUI
 
 public class StaticPlaylist: Playlist {
     
-    public init (name: String, description: String, isReadOnly: Bool = false, playables: [Playable]? = nil) {
-        super.init (name: name, description: description, isReadOnly: isReadOnly)
+    public init (name: String, description: String, isReadOnly: Bool = false, playables: [Playable]? = nil) throws {
+        try super.init (name: name, description: description, isReadOnly: isReadOnly)
         
         self.playables = playables
     }
@@ -86,16 +86,16 @@ public class StaticPlaylist: Playlist {
 class PersistentStaticPlaylist: StaticPlaylist {
     private var playlistDb: PlaylistDb
     
-    init (playlistDb: PlaylistDb, name: String, description: String, playables: [Playable]? = nil, loading: Bool = false) {
+    init (playlistDb: PlaylistDb, name: String, description: String, playables: [Playable]? = nil, loading: Bool = false) throws {
         self.playlistDb = playlistDb
-        super.init (name: name, description: description, isReadOnly: false, playables: playables)
+        try super.init (name: name, description: description, isReadOnly: false, playables: playables)
         
         if !loading {
-            try! playlistDb.saveStaticPlaylist (playlistName: name)
+            try playlistDb.saveStaticPlaylist (playlistName: name)
             
             if playables != nil {
                 for playable in playables! {
-                    try! playlistDb.addStaticPlaylistPlayable (playlistName: name, playableName: playable.name)
+                    try playlistDb.addStaticPlaylistPlayable (playlistName: name, playableName: playable.name)
                 }
             }
         }

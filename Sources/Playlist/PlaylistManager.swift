@@ -8,9 +8,9 @@
 import Foundation
 import SetExpression
 
-let ALL_USER_PLAYLIST_NAME = "User Songs"
+let ALL_USER_PLAYLIST_NAME = "All"
 let ALL_USER_PLAYLIST_DESCRIPTION = "Songs uploaded by User"
-let ALL_EMBEDDED_PLAYLIST_NAME = "Embedded Songs"
+let ALL_EMBEDDED_PLAYLIST_NAME = "All"
 let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "Songs Embedded in App"
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
@@ -82,7 +82,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     @discardableResult
     public func createStaticPlaylist (name: String, description: String) throws -> StaticPlaylist {
-        let playlist = playlistDb != nil ? PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) : StaticPlaylist (name: name, description: description)
+        let playlist = playlistDb != nil ? try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) : try StaticPlaylist (name: name, description: description)
         
         try addPlaylist (playlist: playlist)
         
@@ -91,7 +91,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     @discardableResult
     public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
-        let playlist = playlistDb != nil ? PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) : DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        let playlist = playlistDb != nil ? try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) : try DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist)
         

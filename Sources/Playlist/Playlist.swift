@@ -23,7 +23,11 @@ public class Playlist: SetElement, Hashable, Identifiable {
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    public init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Ascending, groupBy: GroupBy = .Name, playables: [Playable]? = nil) {
+    public init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Ascending, groupBy: GroupBy = .Name, playables: [Playable]? = nil) throws {
+        if name == "" {
+            throw ErrorPlaylistCreate.NullName ("Playlist should have a name")
+        }
+        
         self.name = name
         self.description = description
         self.isReadOnly = isReadOnly

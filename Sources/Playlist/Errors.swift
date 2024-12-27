@@ -7,6 +7,7 @@
 
 public enum ErrorPlaylistCreate: Error {
     case AlreadyExists(String)
+    case NullName(String)
 }
 
 public enum ErrorPlaylistSQLite: Error {

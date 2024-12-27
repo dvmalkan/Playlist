@@ -488,11 +488,11 @@ public class PlaylistDb {
             switch playlistType {
             case .Static:
                 // Create an empty Static Playlist
-                let staticPlaylist = PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
+                let staticPlaylist = try PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
                 playlistDict1[playlistId] = staticPlaylist
             case .Dynamic:
                 // Create an empty Dynamic Playlist
-                let dynamicPlaylist = PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
+                let dynamicPlaylist = try PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
                 playlistDict1[playlistId] = dynamicPlaylist
             }
         }
