@@ -45,6 +45,10 @@ public class UserMediaPlayableItem: MediaPlayableItem {
     override public func stop () {
         self.audioPlayerManager.stop ()
     }
+    
+    override public func getCurrentTime () -> TimeInterval {
+        return self.audioPlayerManager.getCurrentTime ()
+    }
 }
 
 // Get all music items that are stored on the device's user library.
