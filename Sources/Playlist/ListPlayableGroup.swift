@@ -8,16 +8,15 @@
 // A ListPlayableGroup is a group of ListPlayables that are displayed in a List view. All ListPlayables share a common
 // property value - the property being the one that the List is groupedby.
 public class ListPlayableGroup: Identifiable, Hashable, Equatable {
-    public let from: Int
-    public let to: Int
     public let groupByPropertyValue: String?
+    public var from: Int
+    public var to: Int
     public private(set) var isExpanded: Bool = true
 
-    init (from: Int, to: Int, groupByPropertyValue: String?) {
+    init (groupByPropertyValue: String?, from: Int, to: Int) {
+        self.groupByPropertyValue = groupByPropertyValue
         self.from = from
         self.to = to
-        self.groupByPropertyValue = groupByPropertyValue
-        
     }
     
     func toggleExpansion () {

@@ -33,6 +33,7 @@ public class PlayablesManager: ObservableObject {
     private var currentPlaylist: DynamicPlaylist
     private var listPlayableDict: [UUID: ListPlayable]
     private var listPlayables: [ListPlayable]?
+    private var listPlayableGroupDict: [String: ListPlayableGroup]
     private var listPlayableGroups: [ListPlayableGroup]?
     
     @Published public var selectedListPlayable: ListPlayable?
@@ -59,6 +60,7 @@ public class PlayablesManager: ObservableObject {
         self.currentPlaylist = DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         self.listPlayableDict = [UUID: ListPlayable] ()
         self.listPlayables = nil
+        self.listPlayableGroupDict = [String: ListPlayableGroup] ()
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
@@ -211,6 +213,20 @@ public class PlayablesManager: ObservableObject {
         listPlayableDict[playable.id] = listPlayable
         return listPlayable!
     }
+    
+    private func getOrCreateListPlayableGroup (groupByPropertyValue: String?, from: Int, to: Int) -> ListPlayableGroup {
+        let groupByPropertyValue = groupByPropertyValue ?? "nil"
+        var listPlayableGroup = listPlayableGroupDict[groupByPropertyValue]
+        if listPlayableGroup != nil {
+            listPlayableGroup!.from = from
+            listPlayableGroup!.to = to
+            return listPlayableGroup!
+        }
+        
+        listPlayableGroup = ListPlayableGroup (groupByPropertyValue: groupByPropertyValue, from: from, to: to)
+        listPlayableGroupDict[groupByPropertyValue] = listPlayableGroup
+        return listPlayableGroup!
+    }
 
     // In this phase the listPlayables array is setup to from the playables of currentPlaylist
     private func updateListPlayables () {
@@ -270,7 +286,7 @@ public class PlayablesManager: ObservableObject {
                 startId = currentId
             } else if (prevPropertyValue == nil && listPlayable.groupByPropertyValue != nil) ||
                         (prevPropertyValue != nil && listPlayable.groupByPropertyValue != prevPropertyValue) {
-                let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
+                let listPlayableGroup = getOrCreateListPlayableGroup (groupByPropertyValue: prevPropertyValue, from: startId!, to: currentId - 1)
                 self.listPlayableGroups?.append (listPlayableGroup)
                 startId = currentId
             }
@@ -279,7 +295,7 @@ public class PlayablesManager: ObservableObject {
         }
         
         if startId != nil && startId! < currentId {
-            let listPlayableGroup = ListPlayableGroup (from: startId!, to: currentId - 1, groupByPropertyValue: prevPropertyValue)
+            let listPlayableGroup = getOrCreateListPlayableGroup (groupByPropertyValue: prevPropertyValue, from: startId!, to: currentId - 1)
             self.listPlayableGroups?.append (listPlayableGroup)
         }
         
