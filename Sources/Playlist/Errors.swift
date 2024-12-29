@@ -5,6 +5,10 @@
 //  Created by Deepak Malkan on 10/9/24.
 //
 
+public enum ErrorPlaylistRename: Error {
+    case AlreadyExists(String)
+}
+
 public enum ErrorPlaylistCreate: Error {
     case AlreadyExists(String)
     case NullName(String)

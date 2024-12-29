@@ -56,44 +56,66 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         objectWillChange.send ()
     }
     
-    public func addPlaylist (playlist: Playlist) throws {
-        if playlistDict != nil && playlistDict![caseInsensitive: playlist.name] != nil {
-            throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(playlist.name) already exists")
-        }
-        
+    private func addPlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil {
             playlistDict = [String: Playlist] ()
         }
         
         playlistDict![playlist.name] = playlist
         
-        objectWillChange.send ()
+        if propagateChange {
+            objectWillChange.send ()
+        }
     }
     
-    public func removePlaylist (playlist: Playlist) {
+    public func removePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }
         
         playlistDict!.removeValue (forKey: playlist.name)
         
         if playlistDb != nil {
-            try! playlistDb?.deletePlaylist (playlistName: playlist.name)
+            try playlistDb?.deletePlaylist (playlistName: playlist.name)
+        }
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+        }
+    }
+    
+    public func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
+        if playlistDict != nil && playlistDict![caseInsensitive: newName] != nil {
+            throw ErrorPlaylistRename.AlreadyExists ("Playlist \(newName) already exists")
+        }
+
+        try playlist.setName (newName: newName, propagateChange: propagateChange)
+
+        if propagateChange {
+            self.objectWillChange.send ()
         }
     }
     
     @discardableResult
-    public func createStaticPlaylist (name: String, description: String) throws -> StaticPlaylist {
+    public func createStaticPlaylist (name: String, description: String, propagateChange: Bool) throws -> StaticPlaylist {
+        if playlistDict != nil && playlistDict![caseInsensitive: name] != nil {
+            throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
+        }
+
         let playlist = playlistDb != nil ? try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) : try StaticPlaylist (name: name, description: description)
         
-        try addPlaylist (playlist: playlist)
+        try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
         return playlist
     }
 
     @discardableResult
-    public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws -> DynamicPlaylist {
+    public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
+        if playlistDict != nil && playlistDict![caseInsensitive: name] != nil {
+            throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
+        }
+
         let playlist = playlistDb != nil ? try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) : try DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
-        try addPlaylist (playlist: playlist)
+        try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
         return playlist
     }

@@ -543,13 +543,14 @@ public class PlayablesManager: ObservableObject {
         playNextOrPreviousGroup (playNext: false, groupByModel: groupByModel)
     }
     
-    private func updateNowPlayingInfo () {
+    public func updateNowPlayingInfo () {
         guard let listPlayable = self.selectedListPlayable else { return }
         var nowPlayingInfo = [String : Any]()
         nowPlayingInfo[MPMediaItemPropertyTitle] = listPlayable.playable.name
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = listPlayable.playable.playableItem.getProperty (property: .Album)
         nowPlayingInfo[MPMediaItemPropertyArtist] = listPlayable.playable.playableItem.getProperty (property: .Artist)
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = listPlayable.playable.getDuration ()
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = listPlayable.playable.getCurrentTime ()
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter

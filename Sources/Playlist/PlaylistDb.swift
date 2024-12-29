@@ -14,6 +14,7 @@ fileprivate let ALL_USER_PLAYLIST_ID = Int32(-2)
 fileprivate let NIL_PLAYLIST_ID = Int32(-1)
 
 // Singleton Wrapper class to managing a sqlite db.
+@available(iOS 13.0, *)
 public class PlaylistDb {
     // Mark it as an unsafe shared instance, to avoid compilation error.
     // We need to determine if this is safe, or we need to make all "write" calls thread-safe.

@@ -7,6 +7,7 @@
 import Foundation
 import SwiftUI
 
+@available(iOS 13.0, *)
 public class StaticPlaylist: Playlist {
     
     public init (name: String, description: String, isReadOnly: Bool = false, playables: [Playable]? = nil) throws {
@@ -83,6 +84,7 @@ public class StaticPlaylist: Playlist {
 #endif
 }
 
+@available(iOS 13.0, *)
 class PersistentStaticPlaylist: StaticPlaylist {
     private var playlistDb: PlaylistDb
     
@@ -101,11 +103,11 @@ class PersistentStaticPlaylist: StaticPlaylist {
         }
     }
     
-    override public func setName (newName: String) {
+    override public func setName (newName: String, propagateChange: Bool = false) throws {
         let oldName = self.name
-        super.setName (newName: newName)
+        try super.setName (newName: newName, propagateChange: propagateChange)
         
-        try! playlistDb.renamePlaylist (playlistName: oldName, newName: newName)
+        try playlistDb.renamePlaylist (playlistName: oldName, newName: newName)
     }
     
     override public func addPlayable (playable: Playable) {

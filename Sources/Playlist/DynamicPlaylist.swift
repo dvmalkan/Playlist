@@ -8,6 +8,7 @@
 import SwiftUI
 import SetExpression
 
+@available(iOS 13.0, *)
 public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
@@ -93,6 +94,7 @@ public class DynamicPlaylist: Playlist {
 #endif
 }
 
+@available(iOS 13.0, *)
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb
     
@@ -107,11 +109,11 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         }
     }
     
-    override public func setName (newName: String) {
+    override public func setName (newName: String, propagateChange: Bool = false) throws {
         let oldName = self.name
-        super.setName(newName: newName)
+        try super.setName (newName: newName, propagateChange: propagateChange)
         
-        try! playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
+        try playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
     }
     
     override public func setFilterExpression (filterExpression: String?) {

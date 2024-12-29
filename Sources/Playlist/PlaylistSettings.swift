@@ -7,6 +7,7 @@
 
 import Foundation
 
+@available(iOS 13.0, *)
 public class LastPlayed {
     public fileprivate(set) var playlist: Playlist?
     public fileprivate(set) var playable: Playable?
