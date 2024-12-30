@@ -120,11 +120,6 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    public func setSelectedListPlayable (playable: Playable) {
-        let listPlayable = listPlayableDict[playable.id]
-        self.selectedListPlayable = listPlayable
-    }
-
     public func toggleRepeat (propagateChange: Bool = false) {
         self.repeatCurrent.toggle ()
 
