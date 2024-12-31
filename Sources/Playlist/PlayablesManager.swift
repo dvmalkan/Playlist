@@ -389,6 +389,12 @@ public class PlayablesManager: ObservableObject {
             self.playNext ()
         }
     }
+    
+    public func playAt (atTime: Double) {
+        guard let selectedListPlayable = self.selectedListPlayable else { return }
+        
+        selectedListPlayable.playable.playAt(atTime: atTime)
+    }
 
     public func pause () {
         if selectedListPlayable != nil {
