@@ -120,6 +120,11 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    public func setSelectedListPlayable (playable: Playable) {
+        let listPlayable = listPlayableDict[playable.id]
+        self.selectedListPlayable = listPlayable
+    }
+    
     public func toggleRepeat (propagateChange: Bool = false) {
         self.repeatCurrent.toggle ()
 
@@ -336,6 +341,7 @@ public class PlayablesManager: ObservableObject {
     }
 
     // This function is the public version of getListPlayables
+    @discardableResult
     public func getListPlayables (filterText: String) -> [ListPlayable] {
         self.setfilterExpression (filterText: filterText)
         return getListPlayables ()
