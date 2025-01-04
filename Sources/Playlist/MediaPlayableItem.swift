@@ -38,7 +38,7 @@ public class MediaPlayableItem: PlayableItem {
     
     public override func getUIImage () -> UIImage? {
         guard let artwork = mediaItem.artwork else { return nil }
-        return artwork.image (at: CGSize (width: 40, height: 40))
+        return artwork.image (at: artwork.bounds.size)
     }
     
     public override func getImage () -> Image {
@@ -46,9 +46,7 @@ public class MediaPlayableItem: PlayableItem {
         return Image (uiImage: uiImage)
     }
     
-    public override func getProperty (property: PlayableProperty?) -> String? {
-        guard let property = property else { return nil }
-        
+    public override func getProperty (property: PlayableProperty) -> String? {
         switch property {
         case .Album:
             return mediaItem.albumTitle

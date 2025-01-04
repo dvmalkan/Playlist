@@ -72,5 +72,5 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to override
-    public func getProperty (property: PlayableProperty?) -> String? { return nil }
+    public func getProperty (property: PlayableProperty) -> String? { return nil }
 }

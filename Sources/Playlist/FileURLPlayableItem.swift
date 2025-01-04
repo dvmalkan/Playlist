@@ -67,9 +67,7 @@ public class FileURLPlayableItem: PlayableItem {
         return data
     }
 
-    override public func getProperty (property: PlayableProperty?) -> String? {
-        guard let property = property else { return nil }
-        
+    override public func getProperty (property: PlayableProperty) -> String? {
         if property == .Name {
             return self.name
         } else {

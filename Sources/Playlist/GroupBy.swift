@@ -10,6 +10,7 @@ import Foundation
 public enum GroupBy: String {
     case Name = "Name"
     case Album = "Album"
+    case Artist = "Artist"
     case Genre = "Genre"
     case Year = "Year"
     
@@ -19,6 +20,8 @@ public enum GroupBy: String {
             return PlayableProperty.Name
         case .Album:
             return PlayableProperty.Album
+        case .Artist:
+            return PlayableProperty.Artist
         case .Genre:
             return PlayableProperty.Genre
         case .Year:
@@ -27,7 +30,7 @@ public enum GroupBy: String {
     }
     
     static func getAll () -> [GroupBy] {
-        return [.Name, .Album, .Genre, .Year]
+        return [.Name, .Album, .Artist, .Genre, .Year]
     }
 }
 
