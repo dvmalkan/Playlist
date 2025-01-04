@@ -32,32 +32,32 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func play () {
-        self.playableItem.play ()
+    public func play (playerContext: PlayerContext) {
+        self.playableItem.play (playerContext: playerContext)
     }
     
-    public func playAt (atTime: Double) {
-        self.playableItem.playAt (atTime: atTime)
+    public func playAt (atTime: Double, playerContext: PlayerContext) {
+        self.playableItem.playAt (atTime: atTime, playerContext: playerContext)
     }
     
-    public func isPlaying () -> Bool {
-        return self.playableItem.isPlaying ()
+    public func isPlaying (playerContext: PlayerContext) -> Bool {
+        return self.playableItem.isPlaying (playerContext: playerContext)
     }
     
-    public func pause () {
-        self.playableItem.pause ()
+    public func pause (playerContext: PlayerContext) {
+        self.playableItem.pause (playerContext: playerContext)
     }
     
-    public func stop () {
-        self.playableItem.stop ()
+    public func stop (playerContext: PlayerContext) {
+        self.playableItem.stop (playerContext: playerContext)
     }
     
-    public func getDuration () -> TimeInterval {
+    public func getDuration (playerContext: PlayerContext) -> TimeInterval {
         return self.playableItem.getDuration ()
     }
     
-    public func getCurrentTime () -> TimeInterval {
-        return self.playableItem.getCurrentTime ()
+    public func getCurrentTime (playerContext: PlayerContext) -> TimeInterval {
+        return self.playableItem.getCurrentTime (playerContext: playerContext)
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {
@@ -87,18 +87,26 @@ public class Playable: SetElement, Hashable, Identifiable {
         return year >= from && year <= to ? EvalResult.True("Matched Range for year \(year)") : EvalResult.False
     }
     
-    public func evaluatePropertyAtomicOperand (property: String, value: String) -> EvalResult {
+    public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> EvalResult {
         let allPlayableProperties = PlayableProperty.getAll ()
         for playableProperty in allPlayableProperties {
-            if !playableProperty.rawValue.localizedCaseInsensitiveContains (property) {
-                continue
-            }
+            let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
+            if comparisonResult != ComparisonResult.orderedSame { continue }
+            
             guard let itemValue = self.playableItem.getProperty (property: playableProperty) else {
                 return EvalResult.False
             }
             
-            if itemValue.localizedCaseInsensitiveContains (value) {
-                return EvalResult.True("Matched \(itemValue)")
+            if compareExact {
+                let comparisonResult = itemValue.localizedCaseInsensitiveCompare(value)
+                if comparisonResult == ComparisonResult.orderedSame {
+                    return EvalResult.True("Matched \(itemValue)")
+                }
+                
+            } else {
+                if itemValue.localizedCaseInsensitiveContains (value) {
+                    return EvalResult.True("Matched \(itemValue)")
+                }
             }
         }
         return EvalResult.False

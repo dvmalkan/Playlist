@@ -37,49 +37,50 @@ public class AudioPlayerManager {
         }
     }
     
-    public func play () {
+    public func play (playerContext: PlayerContext? = nil) {
         if self.audioPlayer == nil {
             guard let audioPlayer = AudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {
                 debugPrint("Cannot get Audio Player")
                 return
             }
+            playerContext?.set (playerType: .AudioPlayer)
             
             self.audioPlayer = audioPlayer
             registerHandler ()
             
             audioPlayer.prepareToPlay ()
         }
-        self.audioPlayer!.play ()
+        self.audioPlayer?.play ()
     }
     
-    public func playAt (atTime: Double) {
-        if self.audioPlayer != nil {
-            self.audioPlayer!.currentTime = atTime
-        }
+    public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
+        playerContext?.set (playerType: .AudioPlayer)
+        
+        self.audioPlayer?.currentTime = atTime
     }
     
-    public func isPlaying () -> Bool {
+    public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
+        playerContext?.set (playerType: .AudioPlayer)
         return self.audioPlayer != nil && self.audioPlayer!.isPlaying
     }
     
-    public func pause () {
-        if self.audioPlayer != nil {
-            self.audioPlayer!.pause ()
-        }
+    public func pause (playerContext: PlayerContext? = nil) {
+        playerContext?.set (playerType: .AudioPlayer)
+        self.audioPlayer?.pause ()
     }
     
-    public func stop () {
-        if self.audioPlayer != nil {
-            self.audioPlayer!.stop ()
+    public func stop (playerContext: PlayerContext? = nil) {
+        playerContext?.set (playerType: .AudioPlayer)
+        self.audioPlayer?.stop ()
             
-            // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
-            // If the Playable is played again, then a new audioplayer object is created.
-            self.audioPlayer!.delegate = nil
-            self.audioPlayer = nil
-        }
+        // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
+        // If the Playable is played again, then a new audioplayer object is created.
+        self.audioPlayer?.delegate = nil
+        self.audioPlayer = nil
     }
     
-    public func getCurrentTime () -> TimeInterval {
+    public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
+        playerContext?.set (playerType: .AudioPlayer)
         if self.audioPlayer != nil {
             return self.audioPlayer!.currentTime
         }

@@ -451,10 +451,13 @@ public class PlaylistDb {
         while sqlite3_step (queryStatement) == SQLITE_ROW {
             let playableId = getPlayableIdAt (statement: queryStatement, atIndex: 0)
             let playableName = try getPlayableName (playableId: playableId)
-            guard let playable = allPlaylist.getPlayableFor (playableName: playableName) else {
-                throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
+            let playable = allPlaylist.getPlayableFor (playableName: playableName)
+            // guard let playable = allPlaylist.getPlayableFor (playableName: playableName) else {
+                // throw ErrorPlaylistSQLite.InvalidPlayableName ("Playable Name is missing or invalid")
+            // }
+            if playable != nil {
+                staticPlaylist.addPlayableOnLoad (playable: playable!)
             }
-            staticPlaylist.addPlayableOnLoad (playable: playable)
         }
     }
     

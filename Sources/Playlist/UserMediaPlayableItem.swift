@@ -26,39 +26,39 @@ public class UserMediaPlayableItem: MediaPlayableItem {
         return url
     }
 
-    override public func play () {
-        self.audioPlayerManager.play ()
+    override public func play (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.play (playerContext: playerContext)
     }
     
-    override public func playAt (atTime: Double) {
-        self.audioPlayerManager.playAt (atTime: atTime)
+    override public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.playAt (atTime: atTime, playerContext: playerContext)
     }
     
-    override public func isPlaying() -> Bool {
-        return self.audioPlayerManager.isPlaying ()
+    override public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
+        return self.audioPlayerManager.isPlaying (playerContext: playerContext)
     }
     
-    override public func pause () {
-        self.audioPlayerManager.pause ()
+    override public func pause (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.pause (playerContext: playerContext)
     }
     
-    override public func stop () {
-        self.audioPlayerManager.stop ()
+    override public func stop (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.stop (playerContext: playerContext)
     }
     
-    override public func getCurrentTime () -> TimeInterval {
-        return self.audioPlayerManager.getCurrentTime ()
+    override public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
+        return self.audioPlayerManager.getCurrentTime (playerContext: playerContext)
     }
 }
 
 // Get all music items that are stored on the device's user library.
-#if os(iOS)
 @available(iOS 15, *)
 public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
     var playableList = [Playable] ()
     
-    // let songs = MPMediaQuery.songs ()
-    let songs = MPMediaQuery ()
+    MPMediaLibrary.requestAuthorization (authorizationHandler)
+
+    let songs = MPMediaQuery.songs ()
     // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
     let items = songs.items
     
@@ -74,10 +74,15 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
             continue
         }
         
-        let isProtected = item.value (forKey: MPMediaItemPropertyHasProtectedAsset) as! NSNumber? ?? 0
-        if isProtected == 0 {
-            let name = item.title
+        let url = item.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
+        let name = item.title
+        if url != nil {
             let playableItem = UserMediaPlayableItem (name:name!, mediaItem: item)
+            let playable = Playable (playableItem: playableItem)
+            playableList.append (playable)
+        } else {
+            print ("item is protected \(item.title!)")
+            let playableItem = DRMMediaPlayableItem (name:name!, mediaItem: item)
             let playable = Playable (playableItem: playableItem)
             playableList.append (playable)
         }
@@ -85,7 +90,10 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
 
-#endif
-
+private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {
+    if status != .authorized {
+        print ("Media library authorization failed")
+    }
+}
 
 #endif

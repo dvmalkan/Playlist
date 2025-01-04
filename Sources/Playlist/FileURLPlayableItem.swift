@@ -173,27 +173,28 @@ public class FileURLPlayableItem: PlayableItem {
         metadata.printData ()
     }
     
-    override public func play () {
-        self.audioPlayerManager.play ()
+    override public func play (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.play (playerContext: playerContext)
     }
     
-    override public func playAt (atTime: Double) {
-        self.audioPlayerManager.playAt (atTime: atTime)
+    override public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.playAt (atTime: atTime, playerContext: playerContext)
     }
     
-    override public func isPlaying() -> Bool {
-        return self.audioPlayerManager.isPlaying ()
+    override public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
+        return self.audioPlayerManager.isPlaying (playerContext: playerContext)
     }
     
-    override public func pause () {
-        self.audioPlayerManager.pause ()
+    override public func pause (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.pause (playerContext: playerContext)
     }
     
-    override public func stop () {
-        self.audioPlayerManager.stop ()
+    override public func stop (playerContext: PlayerContext? = nil) {
+        self.audioPlayerManager.stop (playerContext: playerContext)
     }
     
-    override public func getDuration () -> TimeInterval {
+    override public func getDuration (playerContext: PlayerContext? = nil) -> TimeInterval {
+        playerContext?.set (playerType: .AudioPlayer)
         if self.duration == nil {
             // For duration, we do not use self.audioPlayerManager. Instead we create a temp audio player, get & cache the duration.
             // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
@@ -207,8 +208,8 @@ public class FileURLPlayableItem: PlayableItem {
         return self.duration!
     }
     
-    override public func getCurrentTime () -> TimeInterval {
-        return self.audioPlayerManager.getCurrentTime ()
+    override public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
+        return self.audioPlayerManager.getCurrentTime (playerContext: playerContext)
     }
     
 }

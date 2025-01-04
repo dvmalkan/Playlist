@@ -43,7 +43,7 @@ struct PlaylistTests {
         let allPlaylist = playlistManager.allPlaylist
         #expect (allPlaylist != nil)
         
-        let dynamicPlaylist = DynamicPlaylist (name: "Lata", basePlaylist: allPlaylist, filterExpression: "Lata")
+        let dynamicPlaylist = try! DynamicPlaylist (name: "Lata", description: "", basePlaylist: allPlaylist, filterExpression: "Lata")
         let dynamicPlayables = dynamicPlaylist.getPlayables ()
         #expect(dynamicPlayables != nil)
         #expect(dynamicPlayables!.count > 0)

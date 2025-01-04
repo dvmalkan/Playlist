@@ -77,7 +77,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return EvalResult.False
     }
     
-    public func evaluatePropertyAtomicOperand (property: String, value: String) -> EvalResult {
+    public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> EvalResult {
         return EvalResult.False
     }
     
@@ -87,9 +87,11 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
             return 0
         }
         
+        let playerContext = PlayerContext ()
+        
         var duration: TimeInterval = 0
         for playable in playables {
-            duration = duration + playable.getDuration ()
+            duration = duration + playable.getDuration (playerContext: playerContext)
         }
         
         return duration

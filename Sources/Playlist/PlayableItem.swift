@@ -25,25 +25,25 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to overrride
-    public func play () { }
+    public func play (playerContext: PlayerContext? = nil) { }
     
     // Depend on sub-type to overrride
-    public func playAt (atTime: Double) { }
+    public func playAt (atTime: Double, playerContext: PlayerContext? = nil) { }
     
     // Depend on sub-type to overrride
-    public func isPlaying() -> Bool { return false }
+    public func isPlaying (playerContext: PlayerContext? = nil) -> Bool { return false }
     
     // Depend on sub-type to overrride
-    public func pause () { }
+    public func pause (playerContext: PlayerContext? = nil) { }
     
     // Depend on sub-type to overrride
-    public func stop () { }
+    public func stop (playerContext: PlayerContext? = nil) { }
     
     // Depend on sub-type to overrride
-    public func getDuration () -> TimeInterval { return 0 }
+    public func getDuration (playerContext: PlayerContext? = nil) -> TimeInterval { return 0 }
     
     // Depend on sub-type to overrride
-    public func getCurrentTime () -> TimeInterval { return 0 }
+    public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval { return 0 }
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
