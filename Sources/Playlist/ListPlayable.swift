@@ -18,7 +18,8 @@ import Foundation
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public var id: Int
     public let playable: Playable
-    public var groupByPropertyValue: String?
+    public private(set) var groupByPropertyValue: String?
+    public private(set) var groupByPropertySecondaryValue: String?
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
 
@@ -28,21 +29,46 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         self.groupByPropertyValue = nil
         self.listPlayableGroup = nil
     }
+    
+    public func setGroupByPropertyValue (value: String?, secondaryValue: String? = nil) {
+        self.groupByPropertyValue = value
+        self.groupByPropertySecondaryValue = secondaryValue
+    }
         
     static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
-        let propValue0 = listPlayable0.groupByPropertyValue
-        let propValue1 = listPlayable1.groupByPropertyValue
+        let value0 = listPlayable0.groupByPropertyValue
+        let value1 = listPlayable1.groupByPropertyValue
         
         var compare = ComparisonResult.orderedSame
-        if propValue0 == nil {
-            if propValue1 == nil {
+        if value0 == nil {
+            if value1 == nil { // both values are nil
                 compare = ComparisonResult.orderedSame
-            } else {
+            } else { // value1 is not nil, value0 is nil
                 compare = ComparisonResult.orderedAscending
             }
+        } else if value1 == nil { // value1 is nil, value0 is not nil
+            compare = ComparisonResult.orderedDescending
+        } else { // both values are not nil
+            compare = value0!.localizedCaseInsensitiveCompare (value1!)
+            
+            if compare == ComparisonResult.orderedSame {
+                // if secondary value is set, in which case compare with the secondary value
+                // Assume that the secondary value is numeric. Current use case is that of Track number
+                let secondaryValue0 = listPlayable0.groupByPropertySecondaryValue
+                let secondaryValue1 = listPlayable1.groupByPropertySecondaryValue
+            
+                if secondaryValue0 == nil {
+                    if secondaryValue1 == nil { } // both secondaryValues are nil, fall through
+                else { // secondaryValue1 is not nil, secondaryValue0 is nil
+                    compare = ComparisonResult.orderedAscending
+                }
+            } else if secondaryValue1 == nil { // secondaryValue1 is nil, secondaryValue0 is not nil
+                compare = ComparisonResult.orderedDescending
+            } else {
+                compare = secondaryValue0!.compare (secondaryValue1!, options: .numeric)
+                }
+            }
         }
-        else if propValue1 == nil { compare = ComparisonResult.orderedDescending }
-        else { compare = propValue0!.localizedCaseInsensitiveCompare (propValue1!) }
         
         if compare == ComparisonResult.orderedSame {
             compare = listPlayable0.playable.name.localizedCaseInsensitiveCompare (listPlayable1.playable.name)

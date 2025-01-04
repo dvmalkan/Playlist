@@ -177,7 +177,7 @@ public class PlayablesManager: ObservableObject {
     private func clearGroupByData () {
         guard let listPlayables = self.listPlayables else { return }
         for listPlayable in listPlayables {
-            listPlayable.groupByPropertyValue = nil
+            listPlayable.setGroupByPropertyValue (value: nil)
             listPlayable.listPlayableGroup = nil
         }
     }
@@ -257,8 +257,15 @@ public class PlayablesManager: ObservableObject {
         
         let property = groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
-            let propertyValue = listPlayable.playable.playableItem.getProperty (property: property)
-            listPlayable.groupByPropertyValue = propertyValue
+            let value = listPlayable.playable.playableItem.getProperty (property: property)
+            var secondaryValue: String? = nil
+            if property == .Album {
+                secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
+                if nil != secondaryValue && secondaryValue! == "0" {
+                    secondaryValue = nil
+                }
+            }
+            listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
         }
     }
 
