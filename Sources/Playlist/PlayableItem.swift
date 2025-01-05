@@ -10,14 +10,16 @@ import SwiftUI
 /// A base class that represents a music/audio item
 public class PlayableItem {
     let name: String
+    let itemType: String
 
     // URL is a readonly computed property, that sub-types are expected to implement
     var url: URL? {
        return nil
     }
 
-    public init (name: String) {
+    public init (name: String, itemType: String) {
         self.name = name
+        self.itemType = itemType
     }
     
     public func filter (searchText: String) -> Bool {
@@ -31,10 +33,10 @@ public class PlayableItem {
     public func playAt (atTime: Double, playerContext: PlayerContext? = nil) { }
     
     // Depend on sub-type to overrride
-    public func isPlaying (playerContext: PlayerContext? = nil) -> Bool { return false }
+    public func isPlaying () -> Bool { return false }
     
     // Depend on sub-type to overrride
-    public func pause (playerContext: PlayerContext? = nil) { }
+    public func pause () { }
     
     // Depend on sub-type to overrride
     public func stop (playerContext: PlayerContext? = nil) { }

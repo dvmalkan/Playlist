@@ -13,6 +13,7 @@ import SetExpression
 public class Playable: SetElement, Hashable, Identifiable {
     public let id = UUID ()
     public var name: String { playableItem.name }
+    public var itemType: String { playableItem.itemType }
     public var playableItem: PlayableItem
     
     // Set when processing an expression filter. The string has a message that describes what caused the Playable to pass the filter.
@@ -40,12 +41,12 @@ public class Playable: SetElement, Hashable, Identifiable {
         self.playableItem.playAt (atTime: atTime, playerContext: playerContext)
     }
     
-    public func isPlaying (playerContext: PlayerContext) -> Bool {
-        return self.playableItem.isPlaying (playerContext: playerContext)
+    public func isPlaying () -> Bool {
+        return self.playableItem.isPlaying ()
     }
     
-    public func pause (playerContext: PlayerContext) {
-        self.playableItem.pause (playerContext: playerContext)
+    public func pause () {
+        self.playableItem.pause ()
     }
     
     public func stop (playerContext: PlayerContext) {

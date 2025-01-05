@@ -59,13 +59,12 @@ public class AudioPlayerManager {
         self.audioPlayer?.currentTime = atTime
     }
     
-    public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
-        playerContext?.set (playerType: .AudioPlayer)
-        return self.audioPlayer != nil && self.audioPlayer!.isPlaying
+    public func isPlaying () -> Bool {
+        guard let audioPlayer = self.audioPlayer else { return false }
+        return audioPlayer.isPlaying
     }
     
-    public func pause (playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .AudioPlayer)
+    public func pause () {
         self.audioPlayer?.pause ()
     }
     

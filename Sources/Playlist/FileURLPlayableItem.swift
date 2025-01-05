@@ -25,7 +25,7 @@ public class FileURLPlayableItem: PlayableItem {
     public init (name: String, fileURL: URL) {
         self.fileURL = fileURL
         self.audioPlayerManager = AudioPlayerManager (fileURL: fileURL)
-        super.init (name: name)
+        super.init (name: name, itemType: "file")
         
         loadMetadata ()
     }
@@ -179,12 +179,12 @@ public class FileURLPlayableItem: PlayableItem {
         self.audioPlayerManager.playAt (atTime: atTime, playerContext: playerContext)
     }
     
-    override public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
-        return self.audioPlayerManager.isPlaying (playerContext: playerContext)
+    override public func isPlaying () -> Bool {
+        return self.audioPlayerManager.isPlaying ()
     }
     
-    override public func pause (playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.pause (playerContext: playerContext)
+    override public func pause () {
+        self.audioPlayerManager.pause ()
     }
     
     override public func stop (playerContext: PlayerContext? = nil) {

@@ -373,7 +373,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying (playerContext: playerContext)
+        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying ()
         self.isPlaying = isPlaying
     }
     
@@ -436,7 +436,7 @@ public class PlayablesManager: ObservableObject {
 
     public func pause () {
         if selectedListPlayable != nil {
-            selectedListPlayable!.playable.pause (playerContext: playerContext)
+            selectedListPlayable!.playable.pause ()
             updateIsPlaying ()
         }
     }

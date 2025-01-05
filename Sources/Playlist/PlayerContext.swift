@@ -24,7 +24,7 @@ public class PlayerContext {
     
     private func stopMPMusicPlayerController () {
         // Make sure that the music player stopped is the same as that used by DRMMdediaPlayerItem.
-        MPMusicPlayerController.applicationMusicPlayer.stop ()
+        MPMusicPlayerController.applicationQueuePlayer.stop ()
     }
 
     private func activateAVAudioPlayer() {
@@ -46,11 +46,11 @@ public class PlayerContext {
         
         if playerType == .AudioPlayer {
             stopMPMusicPlayerController ()
-            activateAVAudioPlayer ()
+            // activateAVAudioPlayer ()
         
         } else if self.playerType == .AudioPlayer {
-            let audioSession = AVAudioSession.sharedInstance ()
-            try? audioSession.setActive (false)
+            // let audioSession = AVAudioSession.sharedInstance ()
+            // try? audioSession.setActive (false)
         }
         self.playerType = playerType
     }

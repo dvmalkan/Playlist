@@ -31,9 +31,9 @@ public class MediaPlayableItem: PlayableItem {
         return url
     }
     
-    public init (name: String, mediaItem: MPMediaItem) {
+    public init (name: String, itemType: String, mediaItem: MPMediaItem) {
         self.mediaItem = mediaItem
-        super.init (name: name)
+        super.init (name: name, itemType: itemType)
     }
     
     public override func getUIImage () -> UIImage? {
@@ -58,6 +58,8 @@ public class MediaPlayableItem: PlayableItem {
             return mediaItem.composer
         case .Genre:
             return mediaItem.genre
+        case .ItemType:
+            return self.itemType
         case .Language:
             return nil // not supported by MPMediaItem
         case .Name:

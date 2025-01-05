@@ -26,6 +26,10 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
     var playbackTimer: Timer?
     let middleTrack = 1
     
+    public init (name: String, mediaItem: MPMediaItem) {
+        super.init (name: name, itemType: "DRM", mediaItem: mediaItem)
+    }
+    
     // The URL of a DRMMediaPlayableItem is always nil
     override var url: URL? {
         return nil
@@ -33,7 +37,7 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
     
     private func getMusicPlayer () -> MPMusicPlayerController {
         // If changing from applicationMusicPlayer, make sure to make the same change in PlayerContext.
-        let musicPlayer = MPMusicPlayerController.applicationMusicPlayer
+        let musicPlayer = MPMusicPlayerController.applicationQueuePlayer
         return musicPlayer
     }
     
@@ -91,15 +95,11 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
         musicPlayer.currentPlaybackTime = atTime
     }
     
-    override public func isPlaying (playerContext: PlayerContext? = nil) -> Bool {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func isPlaying () -> Bool {
         return itemState == .playing
     }
     
-    override public func pause (playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func pause () {
         if !isNowPlayingItem () { return }
         let musicPlayer = getMusicPlayer ()
         musicPlayer.pause ()
