@@ -36,8 +36,7 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
     }
     
     private func getMusicPlayer () -> MPMusicPlayerController {
-        // If changing from applicationMusicPlayer, make sure to make the same change in PlayerContext.
-        let musicPlayer = MPMusicPlayerController.applicationQueuePlayer
+        let musicPlayer = MPMusicPlayerController.applicationMusicPlayer
         return musicPlayer
     }
     
@@ -67,11 +66,10 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
         inQueue = false
     }
     
-    override public func play (playerContext: PlayerContext?) {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func play () {
         let musicPlayer = getMusicPlayer ()
         
+        NotificationCenter.default.post (name: .MediaPlayer, object: nil)   // notification name defined in PlayerType
         if !inQueue {
             setQueue ()
             musicPlayer.play ()
@@ -87,9 +85,7 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
         startPlaybackTimer ()
     }
     
-    override public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func playAt (atTime: Double) {
         let musicPlayer = getMusicPlayer ()
         
         musicPlayer.currentPlaybackTime = atTime
@@ -106,23 +102,19 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
         itemState = .paused
     }
     
-    private func stop () {
-        stopPlaybackTimer ()
+    private func clearStopVariables () {
         clearQueue ()
+        stopPlaybackTimer ()
         itemState = .stopped
     }
     
-    override public func stop (playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func stop () {
         if !isNowPlayingItem () { return }
         
-        self.stop ()
+        self.clearStopVariables ()
     }
     
-    override public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func getCurrentTime () -> TimeInterval {
         if !isNowPlayingItem () {
             print ("Current Time, returning 0")
             return 0
@@ -152,18 +144,18 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
         let duration = self.getDuration ()
         let playbackState = musicPlayer.playbackState
         
-        // The 1.5 is a heuristic to catch the finishing of the item. Its .5 + the timerInterval of 1.0
-        if currentTime + 1.5 >= duration {
+        // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
+        if currentTime + 1.1 >= duration {
             print ("Track finished or finishing.")
-            self.stop ()
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         } else if index < self.middleTrack { // Previous Track
             // print ("Previous Track")
-            self.stop ()
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .playPrevious, object: nil)
         } else if index > self.middleTrack { // Next Track
             // print ("Next Track")
-            self.stop ()
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .playNext, object: nil)
         } else if playbackState == .paused && self.itemState == .playing {
             print ("Pausing")

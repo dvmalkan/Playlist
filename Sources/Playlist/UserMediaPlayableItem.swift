@@ -13,11 +13,11 @@ import MediaPlayer
 // The Item is based on MPMediaItem which is available only on iOS, and is played using an AVAudioPlayer (of AudioPlayerManager).
 @available(iOS 15, *)
 public class UserMediaPlayableItem: MediaPlayableItem {
-    private var audioPlayerManager: AudioPlayerManager
+    private var audioPlayerManager: AVPlayerManager
 
     public init (name: String, mediaItem: MPMediaItem) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        self.audioPlayerManager = AudioPlayerManager (fileURL: url!)
+        self.audioPlayerManager = AVPlayerManager (fileURL: url!)
         super.init (name: name, itemType: "User", mediaItem: mediaItem)
     }
     
@@ -26,12 +26,12 @@ public class UserMediaPlayableItem: MediaPlayableItem {
         return url
     }
 
-    override public func play (playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.play (playerContext: playerContext)
+    override public func play () {
+        self.audioPlayerManager.play ()
     }
     
-    override public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.playAt (atTime: atTime, playerContext: playerContext)
+    override public func playAt (atTime: Double) {
+        self.audioPlayerManager.playAt (atTime: atTime)
     }
     
     override public func isPlaying () -> Bool {
@@ -42,12 +42,12 @@ public class UserMediaPlayableItem: MediaPlayableItem {
         self.audioPlayerManager.pause ()
     }
     
-    override public func stop (playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.stop (playerContext: playerContext)
+    override public func stop () {
+        self.audioPlayerManager.stop ()
     }
     
-    override public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
-        return self.audioPlayerManager.getCurrentTime (playerContext: playerContext)
+    override public func getCurrentTime () -> TimeInterval {
+        return self.audioPlayerManager.getCurrentTime ()
     }
 }
 
@@ -97,7 +97,7 @@ private func setupAsDRM (mediaItem: MPMediaItem) -> Bool {
     if isProtected { return true }
     let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     if url == nil { return true }
-    if AudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
+    if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
     
     return false
 }

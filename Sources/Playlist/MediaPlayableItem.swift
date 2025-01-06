@@ -74,9 +74,7 @@ public class MediaPlayableItem: PlayableItem {
         }
     }
     
-    override public func getDuration (playerContext: PlayerContext? = nil) -> TimeInterval {
-        playerContext?.set (playerType: .MediaPlayer)
-        
+    override public func getDuration () -> TimeInterval {
         guard let duration = mediaItem.value (forProperty: MPMediaItemPropertyPlaybackDuration) as? NSNumber else { return 0 }
         return TimeInterval (truncating: duration)
     }

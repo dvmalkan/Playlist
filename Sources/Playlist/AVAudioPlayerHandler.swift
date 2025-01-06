@@ -8,10 +8,9 @@
 import AVFoundation
 
 /// The AudioPlayerHandler's only job is to detect when an AVAudioPlayer finishes playing. We need to know this, to start playing the next music item.
-public class AudioPlayerHandler: NSObject, AVAudioPlayerDelegate {
+public class AVAudioPlayerHandler: NSObject, AVAudioPlayerDelegate {
 
     public func audioPlayerDidFinishPlaying (_ player: AVAudioPlayer, successfully flag: Bool) {
-        print ("In audioPlayerDidFinishPlaying")
         NotificationCenter.default.post (name: .finishedPlaying, object: nil)
     }
 }

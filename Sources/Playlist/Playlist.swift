@@ -87,11 +87,9 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
             return 0
         }
         
-        let playerContext = PlayerContext ()
-        
         var duration: TimeInterval = 0
         for playable in playables {
-            duration = duration + playable.getDuration (playerContext: playerContext)
+            duration = duration + playable.getDuration ()
         }
         
         return duration

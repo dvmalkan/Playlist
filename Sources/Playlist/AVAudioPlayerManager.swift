@@ -1,5 +1,5 @@
 //
-//  AudioPlayer.swift
+//  AVAudioPlayerManager.swift
 //  Playlist
 //
 //  Created by Deepak Malkan on 12/26/24.
@@ -7,10 +7,10 @@
 
 import AVKit
 
-public class AudioPlayerManager {
+public class AVAudioPlayerManager {
     private let fileURL: URL
     private var audioPlayer: AVAudioPlayer?
-    private var audioPlayerHandler: AudioPlayerHandler?
+    private var audioPlayerHandler: AVAudioPlayerHandler?
     
     init (fileURL: URL) {
         self.fileURL = fileURL
@@ -23,7 +23,7 @@ public class AudioPlayerManager {
             return
         }
         
-        self.audioPlayerHandler = AudioPlayerHandler ()
+        self.audioPlayerHandler = AVAudioPlayerHandler ()
         self.audioPlayer!.delegate = self.audioPlayerHandler
     }
     
@@ -37,25 +37,23 @@ public class AudioPlayerManager {
         }
     }
     
-    public func play (playerContext: PlayerContext? = nil) {
+    public func play () {
         if self.audioPlayer == nil {
-            guard let audioPlayer = AudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {
+            guard let audioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {
                 debugPrint("Cannot get Audio Player")
                 return
             }
-            playerContext?.set (playerType: .AudioPlayer)
-            
             self.audioPlayer = audioPlayer
             registerHandler ()
             
             audioPlayer.prepareToPlay ()
         }
+        
+        NotificationCenter.default.post (name: .AVAudioPlayer, object: nil)   // notification name defined in PlayerType
         self.audioPlayer?.play ()
     }
     
-    public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .AudioPlayer)
-        
+    public func playAt (atTime: Double) {
         self.audioPlayer?.currentTime = atTime
     }
     
@@ -68,8 +66,7 @@ public class AudioPlayerManager {
         self.audioPlayer?.pause ()
     }
     
-    public func stop (playerContext: PlayerContext? = nil) {
-        playerContext?.set (playerType: .AudioPlayer)
+    public func stop () {
         self.audioPlayer?.stop ()
             
         // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
@@ -78,8 +75,7 @@ public class AudioPlayerManager {
         self.audioPlayer = nil
     }
     
-    public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
-        playerContext?.set (playerType: .AudioPlayer)
+    public func getCurrentTime () -> TimeInterval {
         if self.audioPlayer != nil {
             return self.audioPlayer!.currentTime
         }

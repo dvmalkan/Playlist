@@ -18,13 +18,13 @@ public class FileURLPlayableItem: PlayableItem {
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
     
-    private var audioPlayerManager: AudioPlayerManager
+    private var playerManager: AVPlayerManager
     
     @available(iOS 15, *)
     @available(macOS 12, *)
     public init (name: String, fileURL: URL) {
         self.fileURL = fileURL
-        self.audioPlayerManager = AudioPlayerManager (fileURL: fileURL)
+        self.playerManager = AVPlayerManager (fileURL: fileURL)
         super.init (name: name, itemType: "file")
         
         loadMetadata ()
@@ -171,43 +171,45 @@ public class FileURLPlayableItem: PlayableItem {
         metadata.printData ()
     }
     
-    override public func play (playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.play (playerContext: playerContext)
+    override public func play () {
+        self.playerManager.play ()
     }
     
-    override public func playAt (atTime: Double, playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.playAt (atTime: atTime, playerContext: playerContext)
+    override public func playAt (atTime: Double) {
+        self.playerManager.playAt (atTime: atTime)
     }
     
     override public func isPlaying () -> Bool {
-        return self.audioPlayerManager.isPlaying ()
+        return self.playerManager.isPlaying ()
     }
     
     override public func pause () {
-        self.audioPlayerManager.pause ()
+        self.playerManager.pause ()
     }
     
-    override public func stop (playerContext: PlayerContext? = nil) {
-        self.audioPlayerManager.stop (playerContext: playerContext)
+    override public func stop () {
+        self.playerManager.stop ()
     }
     
-    override public func getDuration (playerContext: PlayerContext? = nil) -> TimeInterval {
-        playerContext?.set (playerType: .AudioPlayer)
+    override public func getDuration () -> TimeInterval {
         if self.duration == nil {
             // For duration, we do not use self.audioPlayerManager. Instead we create a temp audio player, get & cache the duration.
             // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
             // number of audioPlayer objects may be simultaneously in existence.
-            guard let tmpAudioPlayer = AudioPlayerManager.createAVAudioPlayer (fileURL: self.url!) else {
+            guard let tmpAudioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: self.url!) else {
                 return 0
             }
             self.duration = tmpAudioPlayer.duration
+            //let cmTime = tmpAudioPlayer.currentItem?.duration ?? CMTime.zero
+            //let seconds = CMTimeGetSeconds (cmTime)  // Convert CMTime to second
+            // self.duration = seconds
         }
         
         return self.duration!
     }
     
-    override public func getCurrentTime (playerContext: PlayerContext? = nil) -> TimeInterval {
-        return self.audioPlayerManager.getCurrentTime (playerContext: playerContext)
+    override public func getCurrentTime () -> TimeInterval {
+        return self.playerManager.getCurrentTime ()
     }
     
 }

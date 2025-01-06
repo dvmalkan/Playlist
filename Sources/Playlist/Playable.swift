@@ -33,32 +33,32 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func play (playerContext: PlayerContext) {
-        self.playableItem.play (playerContext: playerContext)
+    @MainActor public func play () {
+        self.playableItem.play ()
     }
     
-    public func playAt (atTime: Double, playerContext: PlayerContext) {
-        self.playableItem.playAt (atTime: atTime, playerContext: playerContext)
+    public func playAt (atTime: Double) {
+        self.playableItem.playAt (atTime: atTime)
     }
     
     public func isPlaying () -> Bool {
         return self.playableItem.isPlaying ()
     }
     
-    public func pause () {
+    @MainActor public func pause () {
         self.playableItem.pause ()
     }
     
-    public func stop (playerContext: PlayerContext) {
-        self.playableItem.stop (playerContext: playerContext)
+    @MainActor public func stop () {
+        self.playableItem.stop ()
     }
     
-    public func getDuration (playerContext: PlayerContext) -> TimeInterval {
+    public func getDuration () -> TimeInterval {
         return self.playableItem.getDuration ()
     }
     
-    public func getCurrentTime (playerContext: PlayerContext) -> TimeInterval {
-        return self.playableItem.getCurrentTime (playerContext: playerContext)
+    public func getCurrentTime () -> TimeInterval {
+        return self.playableItem.getCurrentTime ()
     }
     
     public func evaluateAtomicOperand (operand: String) -> EvalResult {

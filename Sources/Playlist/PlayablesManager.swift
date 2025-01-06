@@ -43,7 +43,7 @@ public class PlayablesManager: ObservableObject {
     public private(set) var previousListPlayable: ListPlayable?
 
     private var inEditMode: Bool?
-    public let playerContext: PlayerContext
+    public var playerType: PlayerType = .Unknown
     
     public var sortOrder: PlayableSortOrder
     public private(set) var groupBy: GroupBy
@@ -55,7 +55,6 @@ public class PlayablesManager: ObservableObject {
         self.settings = settings
         
         self.inEditMode = false
-        self.playerContext = PlayerContext ()
         
         self.sortOrder = .Ascending
         self.groupBy = .Name
@@ -377,17 +376,17 @@ public class PlayablesManager: ObservableObject {
         self.isPlaying = isPlaying
     }
     
-    public func play (fromStart: Bool) {
+    @MainActor public func play (fromStart: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else { return }
         
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
-            previousListPlayable!.playable.stop (playerContext: playerContext)
+            previousListPlayable!.playable.stop ()
         }
         if fromStart {
-            selectedListPlayable.playable.playAt (atTime: 0.0, playerContext: playerContext)
+            selectedListPlayable.playable.playAt (atTime: 0.0)
         }
             
-        selectedListPlayable.playable.play (playerContext: playerContext)
+        selectedListPlayable.playable.play ()
         updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable {
@@ -399,9 +398,10 @@ public class PlayablesManager: ObservableObject {
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayNext), name: .playNext, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayPrevious), name: .playPrevious, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePause), name: .pause, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVAudioPlayer), name: .AVAudioPlayer, object: nil)
     }
     
-    @objc func handleFinishedPlaying (notification: NSNotification) {
+    @MainActor @objc private func handleFinishedPlaying (notification: NSNotification) {
         if self.repeatCurrent {
             self.play (fromStart: true)
         } else {
@@ -409,32 +409,44 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    @objc func handlePlayNext (notification: NSNotification) {
+    @MainActor @objc private func handlePlayNext (notification: NSNotification) {
         self.playNext ()
     }
     
-    @objc func handlePlayPrevious (notification: NSNotification) {
+    @MainActor @objc private func handlePlayPrevious (notification: NSNotification) {
         self.playPrevious ()
     }
     
-    @objc func handlePlay (notification: NSNotification) {
+    @MainActor @objc private func handlePlay (notification: NSNotification) {
         self.play (fromStart: false)
         NotificationCenter.default.removeObserver (self, name: .play, object: nil)
     }
     
-    @objc func handlePause (notification: NSNotification) {
+    @MainActor @objc private func handlePause (notification: NSNotification) {
         self.pause ()
         NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlay), name: .play, object: nil)
     }
 
+    @objc private func handleAVAudioPlayer (notification: NSNotification) {
+        self.playerType = .AVAudioPlayer
+    }
+
+    @objc private func handleAVPlayer (notification: NSNotification) {
+        self.playerType = .AVPlayer
+    }
+
+    @objc private func handleMediaPlayer (notification: NSNotification) {
+        self.playerType = .MediaPlayer
+    }
+
     public func playAt (atTime: Double) {
         guard let selectedListPlayable = self.selectedListPlayable else { return }
         
-        selectedListPlayable.playable.playAt (atTime: atTime, playerContext: playerContext)
+        selectedListPlayable.playable.playAt (atTime: atTime)
     }
 
-    public func pause () {
+    @MainActor public func pause () {
         if selectedListPlayable != nil {
             selectedListPlayable!.playable.pause ()
             updateIsPlaying ()
@@ -447,7 +459,7 @@ public class PlayablesManager: ObservableObject {
         return listPlayableGroup.isExpanded
     }
     
-    private func setAndPlay (newListPlayable: ListPlayable) {
+    @MainActor private func setAndPlay (newListPlayable: ListPlayable) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint("selectedListPlayable is nil")
             return
@@ -493,7 +505,7 @@ public class PlayablesManager: ObservableObject {
         return (newId, recircle)
     }
     
-    private func playNextOrPrevious (playNext: Bool) {
+    @MainActor private func playNextOrPrevious (playNext: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint ("selectedListPlayable is nil")
             return
@@ -514,11 +526,11 @@ public class PlayablesManager: ObservableObject {
         setAndPlay (newListPlayable: listPlayables[playId])
     }
     
-    public func playNext () {
+    @MainActor public func playNext () {
         playNextOrPrevious (playNext: true)
     }
 
-    public func playPrevious () {
+    @MainActor public func playPrevious () {
         playNextOrPrevious (playNext: false)
     }
     
@@ -555,7 +567,7 @@ public class PlayablesManager: ObservableObject {
         return currentGroup.from
     }
 
-    private func playNextOrPreviousGroup (playNext: Bool, groupByModel: GroupByModel) {
+    @MainActor private func playNextOrPreviousGroup (playNext: Bool, groupByModel: GroupByModel) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint ("selectedPlayable is nil")
             return
@@ -576,11 +588,11 @@ public class PlayablesManager: ObservableObject {
         setAndPlay (newListPlayable: listPlayables[topId])
     }
     
-    public func playNextGroup (groupByModel: GroupByModel) {
+    @MainActor public func playNextGroup (groupByModel: GroupByModel) {
         playNextOrPreviousGroup (playNext: true, groupByModel: groupByModel)
     }
     
-    public func playPreviousGroup (groupByModel: GroupByModel) {
+    @MainActor public func playPreviousGroup (groupByModel: GroupByModel) {
         playNextOrPreviousGroup (playNext: false, groupByModel: groupByModel)
     }
     
@@ -590,8 +602,8 @@ public class PlayablesManager: ObservableObject {
         nowPlayingInfo[MPMediaItemPropertyTitle] = listPlayable.playable.name
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = listPlayable.playable.playableItem.getProperty (property: .Album)
         nowPlayingInfo[MPMediaItemPropertyArtist] = listPlayable.playable.playableItem.getProperty (property: .Artist)
-        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = listPlayable.playable.getDuration (playerContext: playerContext)
-        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = listPlayable.playable.getCurrentTime (playerContext: playerContext)
+        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = listPlayable.playable.getDuration ()
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = listPlayable.playable.getCurrentTime ()
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
