@@ -69,7 +69,7 @@ public class DRMMediaPlayableItem: MediaPlayableItem {
     override public func play () {
         let musicPlayer = getMusicPlayer ()
         
-        NotificationCenter.default.post (name: .MediaPlayer, object: nil)   // notification name defined in PlayerType
+        NotificationCenter.default.post (name: .mediaPlayer, object: nil)   // notification name defined in PlayerType
         if !inQueue {
             setQueue ()
             musicPlayer.play ()

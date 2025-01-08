@@ -398,7 +398,9 @@ public class PlayablesManager: ObservableObject {
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayNext), name: .playNext, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayPrevious), name: .playPrevious, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePause), name: .pause, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVAudioPlayer), name: .AVAudioPlayer, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVAudioPlayer), name: .avAudioPlayer, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVPlayer), name: .avPlayer, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleMediaPlayer), name: .mediaPlayer, object: nil)
     }
     
     @MainActor @objc private func handleFinishedPlaying (notification: NSNotification) {
@@ -469,6 +471,9 @@ public class PlayablesManager: ObservableObject {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .avAudioPlayer, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .avPlayer, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .mediaPlayer, object: nil)
 
             self.selectedListPlayable = newListPlayable
             play (fromStart: true)

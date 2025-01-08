@@ -49,7 +49,7 @@ public class AVAudioPlayerManager {
             audioPlayer.prepareToPlay ()
         }
         
-        NotificationCenter.default.post (name: .AVAudioPlayer, object: nil)   // notification name defined in PlayerType
+        NotificationCenter.default.post (name: .avAudioPlayer, object: nil)   // notification name defined in PlayerType
         self.audioPlayer?.play ()
     }
     

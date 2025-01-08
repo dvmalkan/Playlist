@@ -16,7 +16,7 @@ public enum PlayerType {
 }
 
 extension Notification.Name {
-    static let AVAudioPlayer = Notification.Name ("AVAudioPlayer")
-    static let AVPlayer = Notification.Name ("AVPlayer")
-    static let MediaPlayer = Notification.Name ("MediaPlayer")
+    static let avAudioPlayer = Notification.Name ("avAudioPlayer")
+    static let avPlayer = Notification.Name ("avPlayer")
+    static let mediaPlayer = Notification.Name ("mediaPlayer")
 }

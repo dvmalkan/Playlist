@@ -9,9 +9,9 @@ import Foundation
 import SetExpression
 
 let ALL_USER_PLAYLIST_NAME = "All"
-let ALL_USER_PLAYLIST_DESCRIPTION = "Songs uploaded by User"
+let ALL_USER_PLAYLIST_DESCRIPTION = "All Songs in User Library"
 let ALL_EMBEDDED_PLAYLIST_NAME = "All"
-let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "Songs Embedded in App"
+let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "All Songs Embedded in App"
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
 @available(iOS 13.0, *)
@@ -52,6 +52,16 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return sharedInstance!
     }
     
+    public func set (selectedId: UUID, propagateChange: Bool = false) {
+        if self.selectedId == selectedId { return }
+        
+        self.selectedId = selectedId
+        
+        if propagateChange {
+            NotificationCenter.default.post (name: .playlistSelectedChange, object: self)
+        }
+    }
+    
     private func loadMetadataEnd () {
         objectWillChange.send ()
     }
@@ -65,38 +75,40 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         
         if propagateChange {
             objectWillChange.send ()
+            NotificationCenter.default.post (name: .playlistAdd, object: nil)
         }
     }
     
-    public func removePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
+    public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }
         
-        playlistDict!.removeValue (forKey: playlist.name)
-        
-        if playlistDb != nil {
-            try playlistDb?.deletePlaylist (playlistName: playlist.name)
-        }
+        playlistDict?.removeValue (forKey: playlist.name)
+        try playlistDb?.deletePlaylist (playlistName: playlist.name)
         
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playlistDelete, object: nil)
         }
     }
     
     public func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
-        if playlistDict != nil && playlistDict![caseInsensitive: newName] != nil {
+        if playlistDict?[caseInsensitive: newName] != nil {
             throw ErrorPlaylistRename.AlreadyExists ("Playlist \(newName) already exists")
         }
 
+        playlistDict?.removeValue(forKey: playlist.name)
         try playlist.setName (newName: newName, propagateChange: propagateChange)
+        playlistDict?[playlist.name] = playlist
 
         if propagateChange {
             self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playlistRename, object: nil)
         }
     }
     
     @discardableResult
     public func createStaticPlaylist (name: String, description: String, propagateChange: Bool) throws -> StaticPlaylist {
-        if playlistDict != nil && playlistDict![caseInsensitive: name] != nil {
+        if playlistDict?[caseInsensitive: name] != nil {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
@@ -109,7 +121,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     @discardableResult
     public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
-        if playlistDict != nil && playlistDict![caseInsensitive: name] != nil {
+        if playlistDict?[caseInsensitive: name] != nil {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
@@ -121,7 +133,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 
     public func playlistCount () -> Int {
-        return playlistDict != nil ? playlistDict!.count : 0
+        return playlistDict?.count ?? 0
     }
     
     private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
@@ -195,6 +207,14 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     func getPlayableFor (playableName: String) -> Playable? {
         return self.allPlaylist.getPlayableFor (playableName: playableName)
     }
+}
+
+
+public extension Notification.Name {
+    static let playlistAdd = Notification.Name ("playlistAdd")
+    static let playlistDelete = Notification.Name ("playlistDelete")
+    static let playlistRename = Notification.Name ("playlistRename")
+    static let playlistSelectedChange = Notification.Name ("playlistSelectedChange")
 }
 
 

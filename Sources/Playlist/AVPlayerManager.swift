@@ -36,7 +36,7 @@ public class AVPlayerManager {
             NotificationCenter.default.addObserver (self, selector: #selector (handleFinishedPlaying), name: .AVPlayerItemDidPlayToEndTime, object: nil)
         }
         
-        NotificationCenter.default.post (name: .AVPlayer, object: nil)   // notification name defined in PlayerType
+        NotificationCenter.default.post (name: .avPlayer, object: nil)   // notification name defined in PlayerType
         self.audioPlayer?.automaticallyWaitsToMinimizeStalling = false
         self.audioPlayer?.playImmediately(atRate: 1.0)
     }
