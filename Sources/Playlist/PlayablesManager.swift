@@ -43,7 +43,6 @@ public class PlayablesManager: ObservableObject {
     public private(set) var previousListPlayable: ListPlayable?
 
     private var inEditMode: Bool?
-    public var playerType: PlayerType = .Unknown
     
     public var sortOrder: PlayableSortOrder
     public private(set) var groupBy: GroupBy
@@ -398,9 +397,6 @@ public class PlayablesManager: ObservableObject {
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayNext), name: .playNext, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayPrevious), name: .playPrevious, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePause), name: .pause, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVAudioPlayer), name: .avAudioPlayer, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleAVPlayer), name: .avPlayer, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleMediaPlayer), name: .mediaPlayer, object: nil)
     }
     
     @MainActor @objc private func handleFinishedPlaying (notification: NSNotification) {
@@ -428,18 +424,6 @@ public class PlayablesManager: ObservableObject {
         self.pause ()
         NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlay), name: .play, object: nil)
-    }
-
-    @objc private func handleAVAudioPlayer (notification: NSNotification) {
-        self.playerType = .AVAudioPlayer
-    }
-
-    @objc private func handleAVPlayer (notification: NSNotification) {
-        self.playerType = .AVPlayer
-    }
-
-    @objc private func handleMediaPlayer (notification: NSNotification) {
-        self.playerType = .MediaPlayer
     }
 
     public func playAt (atTime: Double) {
@@ -471,9 +455,6 @@ public class PlayablesManager: ObservableObject {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .avAudioPlayer, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .avPlayer, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .mediaPlayer, object: nil)
 
             self.selectedListPlayable = newListPlayable
             play (fromStart: true)
