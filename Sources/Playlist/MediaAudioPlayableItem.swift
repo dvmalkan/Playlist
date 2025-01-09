@@ -9,10 +9,9 @@ import MediaPlayer
 #if os(iOS)
 
 // A UserPlayableItem that represents an audio item in the user's media library.
-// The audio item may represent a manually uploaded audio data that does not have any protection
-// The Item is based on MPMediaItem which is available only on iOS, and is played using an AVAudioPlayer (of AudioPlayerManager).
+// The Item is played using an AVAudioPlayer (of AudioPlayerManager), and thus needs to have an URL.
 @available(iOS 15, *)
-public class UserMediaPlayableItem: MediaPlayableItem {
+public class MediaAudioPlayableItem: MediaPlayableItem {
     private var audioPlayerManager: AVPlayerManager
 
     public init (name: String, mediaItem: MPMediaItem) {
@@ -21,11 +20,6 @@ public class UserMediaPlayableItem: MediaPlayableItem {
         super.init (name: name, itemType: "User", mediaItem: mediaItem)
     }
     
-    override var url: URL? {
-        let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        return url
-    }
-
     override public func play () {
         self.audioPlayerManager.play ()
     }
@@ -75,32 +69,14 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
         }
         
         let name = item.title
-        if setupAsDRM (mediaItem: item) {
-            print ("item setup as DRM \(name!)")
-            let playableItem = DRMMediaPlayableItem (name:name!, mediaItem: item)
-            let playable = Playable (playableItem: playableItem)
+        let playableItem = MediaControllerPlayableItem (name:name!, mediaItem: item)
+        let playable = Playable (playableItem: playableItem)
             
-            playableList.append (playable)
-        } else {
-            let playableItem = UserMediaPlayableItem (name:name!, mediaItem: item)
-            let playable = Playable (playableItem: playableItem)
-            
-            playableList.append (playable)
-        }
+        playableList.append (playable)
     }
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
-private func setupAsDRM (mediaItem: MPMediaItem) -> Bool {
-    let isCloudItem = mediaItem.isCloudItem
-    if isCloudItem { return true }
-    let isProtected = mediaItem.hasProtectedAsset
-    if isProtected { return true }
-    let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-    if url == nil { return true }
-    if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
-    
-    return false
-}
+
 
 private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {
     if status != .authorized {

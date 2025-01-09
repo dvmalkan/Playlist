@@ -19,16 +19,7 @@ public class MediaPlayableItem: PlayableItem {
     var mediaItem: MPMediaItem
 
     override var url: URL? {
-        let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        let isProtected = mediaItem.value (forKey: MPMediaItemPropertyHasProtectedAsset) as! NSNumber?
-        if url == nil {
-            if isProtected! == 1 {
-                print ("url is nil & is Protected")
-            } else {
-                print ("url is nil, is not protected")
-            }
-        }
-        return url
+        return mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
     public init (name: String, itemType: String, mediaItem: MPMediaItem) {

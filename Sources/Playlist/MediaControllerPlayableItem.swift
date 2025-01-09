@@ -1,5 +1,5 @@
 //
-//  DRMMediaPlayableItem.swift
+//  MediaControllerPlayableItem.swift
 //  Playlist
 //
 //  Created by Deepak Malkan on 12/26/24.
@@ -16,23 +16,31 @@ enum MediaItemState {
 
 // A PlayableItem that represents an audio item in the user's media library.
 // The audio item represents an audio data item may have be in Apple Music's library (possibly downloaded).
-// Such an audio item is expected to be digitally protected. The key test for such an item, is that it does
-// not have a URL.
+// Such an audio item can be digitally protected. Such an item may not have a URL.
+// The Item is played using an MPMusicPlayerController.
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 15, *)
-public class DRMMediaPlayableItem: MediaPlayableItem {
+public class MediaControllerPlayableItem: MediaPlayableItem {
     var inQueue = false
     var itemState: MediaItemState = .stopped
     var playbackTimer: Timer?
     let middleTrack = 1
     
     public init (name: String, mediaItem: MPMediaItem) {
-        super.init (name: name, itemType: "DRM", mediaItem: mediaItem)
+        var type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
+        super.init (name: name, itemType: type, mediaItem: mediaItem)
     }
     
-    // The URL of a DRMMediaPlayableItem is always nil
-    override var url: URL? {
-        return nil
+    private static func isDRM (mediaItem: MPMediaItem) -> Bool {
+        let isCloudItem = mediaItem.isCloudItem
+        if isCloudItem { return true }
+        let isProtected = mediaItem.hasProtectedAsset
+        if isProtected { return true }
+        let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
+        if url == nil { return true }
+        if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
+        
+        return false
     }
     
     private func getMusicPlayer () -> MPMusicPlayerController {
