@@ -69,7 +69,11 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
         }
         
         let name = item.title
+#if os(macOS)
+        let playableItem = MediaAudioPlayableItem (name:name!, mediaItem: item)
+#else
         let playableItem = MediaControllerPlayableItem (name:name!, mediaItem: item)
+#endif
         let playable = Playable (playableItem: playableItem)
             
         playableList.append (playable)

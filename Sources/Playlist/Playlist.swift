@@ -12,6 +12,7 @@ import SetExpression
 /// The first is a traditional Playlist which is a static array of 0 or more Playables.
 /// The second is a dynamic Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 ///  Each of these two types of Playlists can be saved on disk. The base class by itself cannot be saved on disk.
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public private(set) var name: String

@@ -8,6 +8,7 @@
 import SwiftUI
 import SetExpression
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
@@ -94,6 +95,7 @@ public class DynamicPlaylist: Playlist {
 #endif
 }
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb

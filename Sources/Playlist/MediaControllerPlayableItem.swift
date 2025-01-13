@@ -5,9 +5,9 @@
 //  Created by Deepak Malkan on 12/26/24.
 //
 
-#if os(iOS)
 import MediaPlayer
 
+#if os(iOS)
 enum MediaItemState {
     case playing
     case paused
@@ -27,7 +27,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     let middleTrack = 1
     
     public init (name: String, mediaItem: MPMediaItem) {
-        var type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
+        let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
         super.init (name: name, itemType: type, mediaItem: mediaItem)
     }
     
@@ -38,7 +38,8 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         if isProtected { return true }
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
         if url == nil { return true }
-        if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
+        // TBD: Comment out following line for now. It is an expensive test.
+        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
         
         return false
     }
@@ -174,11 +175,11 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         }
     }
 }
+#endif
 
-extension Notification.Name {
+public extension Notification.Name {
     static let play = Notification.Name ("play")
     static let pause = Notification.Name ("pause")
     static let playNext = Notification.Name ("playNext")
     static let playPrevious = Notification.Name ("playPrevious")
 }
-#endif

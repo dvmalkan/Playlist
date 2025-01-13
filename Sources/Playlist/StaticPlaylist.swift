@@ -7,6 +7,7 @@
 import Foundation
 import SwiftUI
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class StaticPlaylist: Playlist {
     
@@ -84,6 +85,7 @@ public class StaticPlaylist: Playlist {
 #endif
 }
 
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 class PersistentStaticPlaylist: StaticPlaylist {
     private var playlistDb: PlaylistDb
