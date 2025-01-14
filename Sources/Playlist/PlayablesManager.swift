@@ -375,7 +375,7 @@ public class PlayablesManager: ObservableObject {
         self.isPlaying = isPlaying
     }
     
-    @MainActor public func play (fromStart: Bool) {
+    public func play (fromStart: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else { return }
         
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
@@ -399,7 +399,7 @@ public class PlayablesManager: ObservableObject {
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePause), name: .pause, object: nil)
     }
     
-    @MainActor @objc private func handleFinishedPlaying (notification: NSNotification) {
+    @objc private func handleFinishedPlaying (notification: NSNotification) {
         if self.repeatCurrent {
             self.play (fromStart: true)
         } else {
@@ -407,20 +407,20 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    @MainActor @objc private func handlePlayNext (notification: NSNotification) {
+    @objc private func handlePlayNext (notification: NSNotification) {
         self.playNext ()
     }
     
-    @MainActor @objc private func handlePlayPrevious (notification: NSNotification) {
+    @objc private func handlePlayPrevious (notification: NSNotification) {
         self.playPrevious ()
     }
     
-    @MainActor @objc private func handlePlay (notification: NSNotification) {
+    @objc private func handlePlay (notification: NSNotification) {
         self.play (fromStart: false)
         NotificationCenter.default.removeObserver (self, name: .play, object: nil)
     }
     
-    @MainActor @objc private func handlePause (notification: NSNotification) {
+    @objc private func handlePause (notification: NSNotification) {
         self.pause ()
         NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlay), name: .play, object: nil)
@@ -432,7 +432,7 @@ public class PlayablesManager: ObservableObject {
         selectedListPlayable.playable.playAt (atTime: atTime)
     }
 
-    @MainActor public func pause () {
+    public func pause () {
         if selectedListPlayable != nil {
             selectedListPlayable!.playable.pause ()
             updateIsPlaying ()
@@ -445,7 +445,7 @@ public class PlayablesManager: ObservableObject {
         return listPlayableGroup.isExpanded
     }
     
-    @MainActor private func setAndPlay (newListPlayable: ListPlayable) {
+    private func setAndPlay (newListPlayable: ListPlayable) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint("selectedListPlayable is nil")
             return
@@ -491,7 +491,7 @@ public class PlayablesManager: ObservableObject {
         return (newId, recircle)
     }
     
-    @MainActor private func playNextOrPrevious (playNext: Bool) {
+    private func playNextOrPrevious (playNext: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint ("selectedListPlayable is nil")
             return
@@ -512,11 +512,11 @@ public class PlayablesManager: ObservableObject {
         setAndPlay (newListPlayable: listPlayables[playId])
     }
     
-    @MainActor public func playNext () {
+    public func playNext () {
         playNextOrPrevious (playNext: true)
     }
 
-    @MainActor public func playPrevious () {
+    public func playPrevious () {
         playNextOrPrevious (playNext: false)
     }
     
@@ -553,7 +553,7 @@ public class PlayablesManager: ObservableObject {
         return currentGroup.from
     }
 
-    @MainActor private func playNextOrPreviousGroup (playNext: Bool, groupByModel: GroupByModel) {
+    private func playNextOrPreviousGroup (playNext: Bool) {
         guard let selectedListPlayable = self.selectedListPlayable else {
             debugPrint ("selectedPlayable is nil")
             return
@@ -563,7 +563,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.id, listPlayables: listPlayables, groupBy: groupByModel.currentGroupBy, playNext: playNext)
+        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.id, listPlayables: listPlayables, groupBy: groupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return
@@ -574,12 +574,12 @@ public class PlayablesManager: ObservableObject {
         setAndPlay (newListPlayable: listPlayables[topId])
     }
     
-    @MainActor public func playNextGroup (groupByModel: GroupByModel) {
-        playNextOrPreviousGroup (playNext: true, groupByModel: groupByModel)
+    public func playNextGroup () {
+        playNextOrPreviousGroup (playNext: true)
     }
     
-    @MainActor public func playPreviousGroup (groupByModel: GroupByModel) {
-        playNextOrPreviousGroup (playNext: false, groupByModel: groupByModel)
+    public func playPreviousGroup () {
+        playNextOrPreviousGroup (playNext: false)
     }
     
     public func updateNowPlayingInfo () {

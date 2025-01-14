@@ -27,7 +27,7 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to overrride
-    @MainActor public func play () { }
+    public func play () { }
     
     // Depend on sub-type to overrride
     public func playAt (atTime: Double) { }
@@ -36,10 +36,10 @@ public class PlayableItem {
     public func isPlaying () -> Bool { return false }
     
     // Depend on sub-type to overrride
-    @MainActor public func pause () { }
+    public func pause () { }
     
     // Depend on sub-type to overrride
-    @MainActor public func stop () { }
+    public func stop () { }
     
     // Depend on sub-type to overrride
     public func getDuration () -> TimeInterval { return 0 }

@@ -5,6 +5,7 @@
 //  Created by Deepak Malkan on 1/6/25.
 //
 
+/*
 import AVKit
 
 public class AVPlayerManager {
@@ -25,7 +26,7 @@ public class AVPlayerManager {
         return player
     }
     
-    @MainActor public func play () {
+    public func play () {
         if self.audioPlayer == nil {
             guard let audioPlayer = AVPlayerManager.createAVPlayer (fileURL: fileURL) else {
                 debugPrint ("Cannot create AVAudio Player")
@@ -50,11 +51,11 @@ public class AVPlayerManager {
         return self.audioPlayer?.timeControlStatus == .playing
     }
     
-    @MainActor public func pause () {
+    public func pause () {
         self.audioPlayer?.pause ()
     }
     
-    @MainActor public func stop () {
+    public func stop () {
         self.audioPlayer?.pause ()
             
         // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
@@ -70,3 +71,5 @@ public class AVPlayerManager {
         return seconds
     }
 }
+
+*/

@@ -12,11 +12,11 @@ import MediaPlayer
 // The Item is played using an AVAudioPlayer (of AudioPlayerManager), and thus needs to have an URL.
 @available(iOS 15, *)
 public class MediaAudioPlayableItem: MediaPlayableItem {
-    private var audioPlayerManager: AVPlayerManager
+    private var audioPlayerManager: AVAudioPlayerManager
 
     public init (name: String, mediaItem: MPMediaItem) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        self.audioPlayerManager = AVPlayerManager (fileURL: url!)
+        self.audioPlayerManager = AVAudioPlayerManager (fileURL: url!)
         super.init (name: name, itemType: "User", mediaItem: mediaItem)
     }
     

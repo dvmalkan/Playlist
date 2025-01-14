@@ -33,7 +33,7 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    @MainActor public func play () {
+    public func play () {
         self.playableItem.play ()
     }
     
@@ -45,11 +45,11 @@ public class Playable: SetElement, Hashable, Identifiable {
         return self.playableItem.isPlaying ()
     }
     
-    @MainActor public func pause () {
+    public func pause () {
         self.playableItem.pause ()
     }
     
-    @MainActor public func stop () {
+    public func stop () {
         self.playableItem.stop ()
     }
     
