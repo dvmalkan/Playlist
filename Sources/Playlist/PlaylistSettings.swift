@@ -30,6 +30,10 @@ public class PlaylistSettings {
     public private(set) var autoStart: Bool
     public private(set) var lastPlayed: LastPlayed
     
+    // The following two variables control the songs & up-next list size in car play
+    public private(set) var maxCPSongsListSize = 100
+    public private(set) var maxCPUpNextListSize = 50
+
     private init (playlistDb: PlaylistDb? = nil) {
         self.playlistDb = playlistDb
         
