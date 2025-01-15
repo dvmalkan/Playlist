@@ -582,6 +582,8 @@ public class PlayablesManager: ObservableObject {
         playNextOrPreviousGroup (playNext: false)
     }
     
+    // This is not relevant for MPMusicPlayerController. It has its own mind.
+    // TBD: Move code into PlayableItem & then let each Item type decide to update accordingly.
     public func updateNowPlayingInfo () {
         guard let listPlayable = self.selectedListPlayable else { return }
         var nowPlayingInfo = [String : Any]()

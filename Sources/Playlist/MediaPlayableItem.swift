@@ -28,12 +28,12 @@ public class MediaPlayableItem: PlayableItem {
     }
     
     public override func getUIImage () -> UIImage? {
-        guard let artwork = mediaItem.artwork else { return nil }
+        guard let artwork = mediaItem.artwork else { return PlayableItem.getDefaultUIImage () }
         return artwork.image (at: artwork.bounds.size)
     }
     
     public override func getImage () -> Image {
-        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage ()}
+        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage () }
         return Image (uiImage: uiImage)
     }
     

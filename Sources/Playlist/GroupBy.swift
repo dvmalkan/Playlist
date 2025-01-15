@@ -71,14 +71,21 @@ public class GroupByModel : Equatable, ObservableObject {
         self.currentGroupBy = currentGroupBy
     }
     
-    public func setCurrentFrom (rawValue: String) {
-        for selectedGroupBy in self.selectedGroupByList {
-            if selectedGroupBy.item.rawValue == rawValue {
-                self.currentGroupBy = selectedGroupBy.item
-                return
-            }
+    public func setCurrentFrom (groupBy: GroupBy, propagateChange: Bool = false) {
+        if self.currentGroupBy == groupBy { return }
+        self.currentGroupBy = groupBy
+        if propagateChange {
+            self.broadcastChange ()
         }
-        
+    }
+    
+    public func setCurrentFrom (rawValue: String, propagateChange: Bool = false) {
+        for selectedGroupBy in self.selectedGroupByList {
+            if selectedGroupBy.item.rawValue != rawValue { continue }
+            
+            setCurrentFrom(groupBy: selectedGroupBy.item)
+            return
+        }
         debugPrint ("Could not set currentGroupBy from \(rawValue)")
     }
     
