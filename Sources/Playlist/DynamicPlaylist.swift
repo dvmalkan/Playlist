@@ -46,17 +46,17 @@ public class DynamicPlaylist: Playlist {
     private func updateCurrentPlayables () {
         guard let basePlaylist = self.basePlaylist else { return }
         guard let basePlayables = basePlaylist.getPlayables () else { return }
-        if filterExpression == nil {
-            self.playables = basePlayables
-            return
-        }
+        
+        // Shallow copy basePlayables into playables.
+        self.playables = basePlayables.map { return Playable (playable: $0) }
+        guard let playables = self.playables else { return }
         
         guard let filterExpression = filterExpression else { return }
         let processor = SetExpressionProcessor (inputExpression: filterExpression)
 
-        self.playables = basePlayables.filter {
-            let (result, message) = try! processor.evaluate (setElement: $0)
-            $0.filterMessage = message
+        self.playables = playables.filter {
+            let (result, matchDetails) = try! processor.evaluate (setElement: $0)
+            $0.matchDetails = MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true)
             return result
         }
     }

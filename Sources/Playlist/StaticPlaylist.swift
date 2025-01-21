@@ -18,9 +18,9 @@ public class StaticPlaylist: Playlist {
     }
     
     public func getPlayableFor (playableName: String) -> Playable? {
-        if self.playables == nil { return nil }
+        guard let playables else { return nil }
         
-        for playable in self.playables! {
+        for playable in playables {
             if playable.name == playableName {
                 return playable
             }

@@ -80,9 +80,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
-        if playlistDict == nil { return }
+        guard var playlistDict else { return }
         
-        playlistDict?.removeValue (forKey: playlist.name)
+        playlistDict.removeValue (forKey: playlist.name)
         try playlistDb?.deletePlaylist (playlistName: playlist.name)
         
         if propagateChange {
@@ -112,7 +112,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
-        let playlist = playlistDb != nil ? try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) : try StaticPlaylist (name: name, description: description)
+        let playlist = playlistDb != nil ?
+            try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) :
+            try StaticPlaylist (name: name, description: description)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
@@ -125,7 +127,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
-        let playlist = playlistDb != nil ? try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) : try DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
+        let playlist = playlistDb != nil ?
+            try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) :
+            try DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
@@ -144,11 +148,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public func getPlaylists (filterText: String) -> [Playlist] {
         var playlists = [Playlist] ()
         
-        if playlistDict == nil {
-            return playlists
-        }
-        
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return playlists }
+        for playlist in playlistDict.values {
             playlist.selectionId = nil
             playlists.append (playlist)
         }
@@ -176,11 +177,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (id: UUID) -> Playlist? {
-        if playlistDict == nil {
-            return nil
-        }
-        
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return nil }
+        for playlist in playlistDict.values {
             if playlist.id == id {
                 return playlist
             }
@@ -189,11 +187,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (selectionId: Int) -> Playlist? {
-        if playlistDict == nil {
-            return nil
-        }
-        
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return nil }
+        for playlist in playlistDict.values {
             if playlist.selectionId != nil {
                 if playlist.selectionId == selectionId {
                     return playlist

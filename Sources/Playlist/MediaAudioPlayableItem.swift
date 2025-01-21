@@ -56,13 +56,13 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
     // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
     let items = songs.items
     
-    if items == nil {
+    guard let items else {
         print ("No songs founds on device")
         return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
         
     }
     
-    for item in items! {
+    for item in items {
         let mediaType = item.mediaType
         if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
             continue

@@ -9,6 +9,7 @@ import Foundation
 import SetExpression
 
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
+/// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
 ///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 public class Playable: SetElement, Hashable, Identifiable {
     public let id = UUID ()
@@ -16,11 +17,18 @@ public class Playable: SetElement, Hashable, Identifiable {
     public var itemType: String { playableItem.itemType }
     public var playableItem: PlayableItem
     
-    // Set when processing an expression filter. The string has a message that describes what caused the Playable to pass the filter.
-    public var filterMessage: String?
+    // MatchDetails is set when processing an expression filter.
+    // It stores details on how the Playable may have matched the expression filter.
+    public var matchDetails: MatchDetails?
 
     public init (playableItem: PlayableItem) {
         self.playableItem = playableItem
+    }
+    
+    // Copy constructor. It is a shallow copy, does not copy PlayableItem
+    public init (playable: Playable) {
+        self.playableItem = playable.playableItem
+        self.matchDetails = playable.matchDetails
     }
     
     // To conform with Equatable protocol
@@ -61,55 +69,66 @@ public class Playable: SetElement, Hashable, Identifiable {
         return self.playableItem.getCurrentTime ()
     }
     
-    public func evaluateAtomicOperand (operand: String) -> EvalResult {
-        if name.matchIgnoreSpace (matchString: operand) {
-            return EvalResult.True("Matched \(name)")
-        }
-        let propertyNames = PlayableProperty.getAll ()
+    public func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
+        let propertyNames = PlayableProperty.getAllForSetExpression ()
         for propertyName in propertyNames {
             let propertyValue = self.playableItem.getProperty (property: propertyName)
             if nil == propertyValue { continue }
             
             if propertyValue!.matchIgnoreSpace (matchString: operand) {
-                return EvalResult.True ("Matched \(propertyName): \(propertyValue!)")
+                if propertyName == .Name {
+                    // For name match, do not include name of operand in MatchDetails
+                    // This allows all operands that match against "name" to be grouped together.
+                    return OperandEvalResult.True (MatchDetails (details: "Name"))
+                } else {
+                    return OperandEvalResult.True (MatchDetails (details: "\(propertyName): \(propertyValue!)"))
+                }
             }
         }
-        return EvalResult.False
+        
+        /* TBD: Need to check why this seemed to be required at some point
+        if name.matchIgnoreSpace (matchString: operand) {
+            // For name match, do not include name of operand in MatchDetails
+            // This allows all operands that match against "name" to be grouped together.
+            return OperandEvalResult.True (MatchDetails (details: "Name"))
+        }
+         */
+        
+        return OperandEvalResult.False
     }
 
-    public func evaluateRangeOperand (from: Int, to: Int) -> EvalResult {
+    public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         guard let yearString = playableItem.getProperty (property: PlayableProperty.Year) else {
-            return EvalResult.False
+            return OperandEvalResult.False
         }
         guard let year = Int (yearString) else {
-            return EvalResult.False
+            return OperandEvalResult.False
         }
         
-        return year >= from && year <= to ? EvalResult.True("Matched Range for year \(year)") : EvalResult.False
+        return year >= from && year <= to ? OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)")) : OperandEvalResult.False
     }
     
-    public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> EvalResult {
-        let allPlayableProperties = PlayableProperty.getAll ()
-        for playableProperty in allPlayableProperties {
-            let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
+    public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> OperandEvalResult {
+        let propertyNames = PlayableProperty.getAllForSetExpression ()
+        for propertyName in propertyNames {
+            let comparisonResult = propertyName.rawValue.localizedCaseInsensitiveCompare (property)
             if comparisonResult != ComparisonResult.orderedSame { continue }
             
-            guard let itemValue = self.playableItem.getProperty (property: playableProperty) else {
-                return EvalResult.False
+            guard let propertyValue = self.playableItem.getProperty (property: propertyName) else {
+                return OperandEvalResult.False
             }
             
             if compareExact {
-                let comparisonResult = itemValue.localizedCaseInsensitiveCompare(value)
+                let comparisonResult = propertyValue.localizedCaseInsensitiveCompare(value)
                 if comparisonResult == ComparisonResult.orderedSame {
-                    return EvalResult.True("Matched \(itemValue)")
+                    return OperandEvalResult.True (MatchDetails (details: "\(propertyName)= \(propertyValue)"))
                 }
-                
             } else {
-                if itemValue.localizedCaseInsensitiveContains (value) {
-                    return EvalResult.True("Matched \(itemValue)")
+                if propertyValue.localizedCaseInsensitiveContains (value) {
+                    return OperandEvalResult.True(MatchDetails (details: "\(propertyName): \(propertyValue)"))
                 }
             }
         }
-        return EvalResult.False
+        return OperandEvalResult.False
     }
 }

@@ -22,5 +22,9 @@ public enum PlayableProperty: String {
     static func getAll () -> [PlayableProperty] {
         return [.Album, .Artist, .AlbumArtist, .Composer, .Genre, .ItemType, .Language, .Name, .Title, .Track, .Year]
     }
+    
+    static func getAllForSetExpression () -> [PlayableProperty] {
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .ItemType, .Language, .Title, .Track]
+    }
 }
 

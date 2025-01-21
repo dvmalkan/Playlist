@@ -249,20 +249,38 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = listPlayables
     }
     
+    private func getGroupByPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
+        let playable = listPlayable.playable
+        let playableItem = playable.playableItem
+        var value: String? = nil
+        let matchDetails = playable.matchDetails
+        if groupByProperty == .Name {
+            if matchDetails != nil && matchDetails?.type != .Error {
+                value = playable.matchDetails?.details
+            }
+        } else {
+            value = playableItem.getProperty (property: groupByProperty)
+        }
+        return value
+    }
+    
+    private func getGroupBySecondaryPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
+        if groupByProperty != .Album { return nil }
+        var secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
+        if nil != secondaryValue && secondaryValue! == "0" {
+            secondaryValue = nil
+        }
+        return secondaryValue
+    }
+
     // Update GroupByPropertyValues for listPlayable in listPlaybles1
     private func updateGroupByPropertyValues () {
         guard let listPlayables = self.listPlayables else { return }
         
-        let property = groupBy.getPlayableProperty ()
+        let groupByProperty = groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
-            let value = listPlayable.playable.playableItem.getProperty (property: property)
-            var secondaryValue: String? = nil
-            if property == .Album {
-                secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
-                if nil != secondaryValue && secondaryValue! == "0" {
-                    secondaryValue = nil
-                }
-            }
+            let value = getGroupByPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
+            var secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
         }
     }

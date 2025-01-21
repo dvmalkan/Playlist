@@ -36,10 +36,9 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         if isCloudItem { return true }
         let isProtected = mediaItem.hasProtectedAsset
         if isProtected { return true }
-        let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        if url == nil { return true }
+        guard let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
         // TBD: Comment out following line for now. It is an expensive test.
-        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url!) == nil { return true }
+        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url) == nil { return true }
         
         return false
     }
