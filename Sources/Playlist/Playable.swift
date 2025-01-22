@@ -75,7 +75,8 @@ public class Playable: SetElement, Hashable, Identifiable {
             let propertyValue = self.playableItem.getProperty (property: propertyName)
             if nil == propertyValue { continue }
             
-            if propertyValue!.matchIgnoreSpace (matchString: operand) {
+            // if operand.matchIgnoreSpace (with: propertyValue!) {
+            if operand.match (with: propertyValue!) != .noMatch {
                 if propertyName == .Name {
                     // For name match, do not include name of operand in MatchDetails
                     // This allows all operands that match against "name" to be grouped together.
