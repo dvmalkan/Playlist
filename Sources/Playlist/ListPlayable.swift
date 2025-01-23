@@ -20,6 +20,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public let playable: Playable
     public private(set) var groupByPropertyValue: String?
     public private(set) var groupByPropertySecondaryValue: String?
+    public private(set) var sortPriority: Int?
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
 
@@ -34,39 +35,63 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         self.groupByPropertyValue = value
         self.groupByPropertySecondaryValue = secondaryValue
     }
+    
+    public func set (sortPriority: Int?) {
+        self.sortPriority = sortPriority
+    }
         
     static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
+        let sortPriority0 = listPlayable0.sortPriority
+        let sortPriority1 = listPlayable1.sortPriority
+        
+        if sortPriority0 == nil {
+            if sortPriority1 == nil { // both values are nil
+                // Nothing to do here.
+            } else { // sortPriority1 is not nil, sortPriority0 is nil
+                return ComparisonResult.orderedDescending
+            }
+        } else if sortPriority1 == nil { // sortPriority1 is nil, sortPriority0 is not nil
+            return ComparisonResult.orderedAscending
+        } else { // both sortPriorities are not nil
+            if sortPriority0! < sortPriority1! {
+                return ComparisonResult.orderedDescending
+            } else if sortPriority1! < sortPriority0! {
+                return ComparisonResult.orderedAscending
+            }
+        }
+        
         let value0 = listPlayable0.groupByPropertyValue
         let value1 = listPlayable1.groupByPropertyValue
         
         var compare = ComparisonResult.orderedSame
         if value0 == nil {
             if value1 == nil { // both values are nil
-                compare = ComparisonResult.orderedSame
+                // Nothing to do here.
             } else { // value1 is not nil, value0 is nil
-                compare = ComparisonResult.orderedAscending
+                return ComparisonResult.orderedAscending
             }
         } else if value1 == nil { // value1 is nil, value0 is not nil
-            compare = ComparisonResult.orderedDescending
+            return ComparisonResult.orderedDescending
         } else { // both values are not nil
             compare = value0!.localizedCaseInsensitiveCompare (value1!)
+            if compare != ComparisonResult.orderedSame { return compare }
             
-            if compare == ComparisonResult.orderedSame {
-                // if secondary value is set, in which case compare with the secondary value
-                // Assume that the secondary value is numeric. Current use case is that of Track number
-                let secondaryValue0 = listPlayable0.groupByPropertySecondaryValue
-                let secondaryValue1 = listPlayable1.groupByPropertySecondaryValue
-            
-                if secondaryValue0 == nil {
-                    if secondaryValue1 == nil { } // both secondaryValues are nil, fall through
-                else { // secondaryValue1 is not nil, secondaryValue0 is nil
-                    compare = ComparisonResult.orderedAscending
+            // if secondary value is set, in which case compare with the secondary value
+            // Assume that the secondary value is numeric. Current use case is that of Track number
+            let secondaryValue0 = listPlayable0.groupByPropertySecondaryValue
+            let secondaryValue1 = listPlayable1.groupByPropertySecondaryValue
+        
+            if secondaryValue0 == nil {
+                if secondaryValue1 == nil { // both secondaryValues are nil
+                    // Nothing to do here.
                 }
-            } else if secondaryValue1 == nil { // secondaryValue1 is nil, secondaryValue0 is not nil
-                compare = ComparisonResult.orderedDescending
-            } else {
-                compare = secondaryValue0!.compare (secondaryValue1!, options: .numeric)
-                }
+            else { // secondaryValue1 is not nil, secondaryValue0 is nil
+                return ComparisonResult.orderedAscending
+            }
+        } else if secondaryValue1 == nil { // secondaryValue1 is nil, secondaryValue0 is not nil
+            return ComparisonResult.orderedDescending
+        } else {
+            compare = secondaryValue0!.compare (secondaryValue1!, options: .numeric)
             }
         }
         

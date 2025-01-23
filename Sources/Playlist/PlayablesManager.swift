@@ -113,7 +113,7 @@ public class PlayablesManager: ObservableObject {
         
         self.sortOrder = sortOrder
         self.listPlayableGroups = nil
-        updateAll ()
+        self.updateAll ()
 
         if propagateChange {
             self.objectWillChange.send ()
@@ -196,7 +196,7 @@ public class PlayablesManager: ObservableObject {
     // Finally the ids are updated for listplayable in listplayables
     private func updateAll () {
         self.updateListPlayables ()
-        self.updateGroupByPropertyValues ()
+        self.updateGroupByPropertyValuesAndSortPriorities ()
         self.sortListPlayables ()
         
         self.updateListPlayableGroups ()
@@ -249,6 +249,20 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = listPlayables
     }
     
+    private func getSortPriority (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> Int? {
+        // Sort priority is calculated only if groupByProperty is .Name
+        if groupByProperty != .Name { return nil }
+        
+        let playable = listPlayable.playable
+        let playableItem = playable.playableItem
+        var value: Int? = nil
+        let matchDetails = playable.matchDetails
+        if matchDetails != nil && matchDetails?.type != .Error {
+            value = playable.matchDetails?.stringMatch.rawValue
+        }
+        return value
+    }
+    
     private func getGroupByPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
         let playable = listPlayable.playable
         let playableItem = playable.playableItem
@@ -273,15 +287,18 @@ public class PlayablesManager: ObservableObject {
         return secondaryValue
     }
 
-    // Update GroupByPropertyValues for listPlayable in listPlaybles1
-    private func updateGroupByPropertyValues () {
+    // Update GroupByPropertyValues and Sort Priorities for listPlayable in listPlaybles1
+    private func updateGroupByPropertyValuesAndSortPriorities () {
         guard let listPlayables = self.listPlayables else { return }
         
-        let groupByProperty = groupBy.getPlayableProperty ()
+        let groupByProperty = self.groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
             let value = getGroupByPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
             var secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
+            
+            let sortPriority = getSortPriority (listPlayable: listPlayable, groupByProperty: groupByProperty)
+            listPlayable.set (sortPriority: sortPriority)
         }
     }
 
