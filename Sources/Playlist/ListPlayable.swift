@@ -15,6 +15,7 @@ import Foundation
 // 2. The 'groupByPropertyValue' should not be required, since it is also stored by listPlayableGroup. But there is a
 //    sequencing issue here, since the 'groupByPropertyValue' is used to setup the listPlayableGroups. A better way to
 //    calculate the listPlayableGroups first & then setup the listPlayables from the groups. This will be done later.
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public var id: Int

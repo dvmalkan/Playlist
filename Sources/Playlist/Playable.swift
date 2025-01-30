@@ -11,6 +11,7 @@ import SetExpression
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
 ///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
+@available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class Playable: SetElement, Hashable, Identifiable {
     public let id = UUID ()

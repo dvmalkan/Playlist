@@ -254,7 +254,6 @@ public class PlayablesManager: ObservableObject {
         if groupByProperty != .Name { return nil }
         
         let playable = listPlayable.playable
-        let playableItem = playable.playableItem
         var value: Int? = nil
         let matchDetails = playable.matchDetails
         if matchDetails != nil && matchDetails?.type != .Error {
@@ -294,7 +293,7 @@ public class PlayablesManager: ObservableObject {
         let groupByProperty = self.groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
             let value = getGroupByPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
-            var secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
+            let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
             let sortPriority = getSortPriority (listPlayable: listPlayable, groupByProperty: groupByProperty)

@@ -21,10 +21,9 @@ public class PlaylistDb {
     // We need to determine if this is safe, or we need to make all "write" calls thread-safe.
     // We expect two types of write calls:
     // (1) Calls which store playlists. This is what we have currently.
-    // (2) Calls which profiles user behavior. Such as Playable count.
+    // (2) Calls which profile user behavior, essentially in the form of R/W properties. Such as Playable count.
     // The first is largely safe, since all edits to Playlist is expected to be done through the primary user-interface, i.e. the
     // primary device (such as an iPhone). No edits will be supported from the secondary device (CarPlay).
-    // The second will need to be designed more carefully, prior to its implementation.
     nonisolated(unsafe) private static var sharedInstance: PlaylistDb?
     
     var dbURL: URL
@@ -198,7 +197,7 @@ public class PlaylistDb {
             try createMainPlayableTableV2 ()
         }
         
-        /* OLD
+        /* OLD .. This table is not created anymore. Code is kept for documentation purposes.
         // The MAIN_PLAYABLE_TABLE has one column:
         //  1. The Playable Name,
         // The rowid of the table is implicitly the Playables's Persistent ID.
@@ -447,6 +446,31 @@ public class PlaylistDb {
     public func setPlayableCount (playableName: String, count: Int32) throws {
         let playableId = try getOrInsertPlayableId (playableName: playableName)
         let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_COUNT)='\(count)' WHERE rowid=\(playableId);"
+        let updateStatement = try prepareStatement (sqlString: updateSQL)
+        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+        
+        sqlite3_finalize (updateStatement)
+    }
+    
+    private func getPlayableLikeOrDislikeAt (statement: OpaquePointer?, atIndex: Int32) -> PlayableLikeOrDislike? {
+        return PlayableLikeOrDislike (rawValue: Int (sqlite3_column_int (statement, atIndex)))
+    }
+    
+    public func getPlayableLikeOrDislike (playableName: String) throws -> PlayableLikeOrDislike? {
+        let querySQL = "SELECT \(PLAYABLE_LIKE_DISLIKE) FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
+        if sqlite3_step (queryStatement) == SQLITE_ROW {
+            let likeOrDislike = getPlayableLikeOrDislikeAt (statement: queryStatement, atIndex: 0)
+            sqlite3_finalize (queryStatement)
+            return likeOrDislike
+        } else {
+            return nil
+        }
+    }
+    
+    public func setPlayableLikeOrDislike (playableName: String, likeOrDislike: PlayableLikeOrDislike) throws {
+        let playableId = try getOrInsertPlayableId (playableName: playableName)
+        let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_LIKE_DISLIKE)='\(likeOrDislike.rawValue)' WHERE rowid=\(playableId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
         try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
         

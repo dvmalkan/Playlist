@@ -67,15 +67,19 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb?) -> Sta
             continue
         }
         
-        let name = item.title
-#if os(macOS)
-        let playableItem = MediaAudioPlayableItem (name:name!, mediaItem: item, playlistDb: playlistDb)
-#else
-        let playableItem = MediaControllerPlayableItem (name:name!, playlistDb: playlistDb, mediaItem: item)
-#endif
-        let playable = Playable (playableItem: playableItem)
+        if var name = item.title {
             
-        playableList.append (playable)
+            // Remove single and double quotes from title. They can potentially create confusion when storing sqlite db
+            name = name.removeCharacters (from: "'\"")
+#if os(macOS)
+            let playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
+#else
+            let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
+#endif
+            let playable = Playable (playableItem: playableItem)
+            
+            playableList.append (playable)
+        }
     }
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
