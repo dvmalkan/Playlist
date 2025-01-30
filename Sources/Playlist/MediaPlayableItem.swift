@@ -10,10 +10,12 @@ import Foundation
 import MediaPlayer
 import SwiftUI
 
-// A PlayableItem that represents an audio item in the user's media library.
-// The audio item may represent a manually uploaded audio data, or
+// A PlayableItem that represents an music/audio item in the user's media library.
+// The item is based on MPMediaItem which is available only on iOS.
+// The item extracts its properties using the API supported  by MPMediaItem. It does not attempt to
+// look directly at the metadata that might be stored with the item.
+// The audio item may represent a user (manually - such as thru' iTunes) loaded audio data, or
 // a DRM Protected audio data that may have been downloaded by Apple Music.
-// The Item is based on MPMediaItem which is available only on iOS.
 @available(iOS 15, *)
 public class MediaPlayableItem: PlayableItem {
     var mediaItem: MPMediaItem
@@ -22,9 +24,9 @@ public class MediaPlayableItem: PlayableItem {
         return mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
-    public init (name: String, itemType: String, mediaItem: MPMediaItem) {
+    public init (name: String, itemType: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
         self.mediaItem = mediaItem
-        super.init (name: name, itemType: itemType)
+        super.init (name: name, itemType: itemType, playlistDb: playlistDb)
     }
     
     public override func getUIImage () -> UIImage? {
@@ -62,6 +64,8 @@ public class MediaPlayableItem: PlayableItem {
         case .Year:
             guard let itemYearNumber = mediaItem.value (forProperty: "year") as? NSNumber else { return nil }
             return "\(itemYearNumber)"
+        default:
+            return super.getProperty(property: property)
         }
     }
     

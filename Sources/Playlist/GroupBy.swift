@@ -12,6 +12,7 @@ public enum GroupBy: String {
     case Album = "Album"
     case Artist = "Artist"
     case Composer = "Composer"
+    case PlayCount = "PlayCount"
     case Genre = "Genre"
     case Year = "Year"
     case Source = "Source"
@@ -26,6 +27,8 @@ public enum GroupBy: String {
             return PlayableProperty.Artist
         case .Composer:
             return PlayableProperty.Composer
+        case .PlayCount:
+            return PlayableProperty.PlayCount
         case .Genre:
             return PlayableProperty.Genre
         case .Year:
@@ -36,7 +39,7 @@ public enum GroupBy: String {
     }
     
     static func getAll () -> [GroupBy] {
-        return [.Name, .Album, .Artist, .Composer, .Genre, .Year, .Source]
+        return [.Name, .Album, .Artist, .Composer, .PlayCount, .Genre, .Year, .Source]
     }
 }
 

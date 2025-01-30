@@ -435,6 +435,8 @@ public class PlayablesManager: ObservableObject {
     }
     
     @objc private func handleFinishedPlaying (notification: NSNotification) {
+        self.selectedListPlayable?.playable.playableItem.incrementPlayCount ()
+
         if self.repeatCurrent {
             self.play (fromStart: true)
         } else {

@@ -14,10 +14,10 @@ import MediaPlayer
 public class MediaAudioPlayableItem: MediaPlayableItem {
     private var audioPlayerManager: AVAudioPlayerManager
 
-    public init (name: String, mediaItem: MPMediaItem) {
+    public init (name: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
         self.audioPlayerManager = AVAudioPlayerManager (fileURL: url!)
-        super.init (name: name, itemType: "User", mediaItem: mediaItem)
+        super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
     }
     
     override public func play () {
@@ -47,7 +47,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
 
 // Get all music items that are stored on the device's user library.
 @available(iOS 15, *)
-public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
+public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb?) -> StaticPlaylist {
     var playableList = [Playable] ()
     
     MPMediaLibrary.requestAuthorization (authorizationHandler)
@@ -59,7 +59,6 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
     guard let items else {
         print ("No songs founds on device")
         return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
-        
     }
     
     for item in items {
@@ -70,9 +69,9 @@ public func loadAllMediaPlaylistFromUserLibrary () -> StaticPlaylist {
         
         let name = item.title
 #if os(macOS)
-        let playableItem = MediaAudioPlayableItem (name:name!, mediaItem: item)
+        let playableItem = MediaAudioPlayableItem (name:name!, mediaItem: item, playlistDb: playlistDb)
 #else
-        let playableItem = MediaControllerPlayableItem (name:name!, mediaItem: item)
+        let playableItem = MediaControllerPlayableItem (name:name!, playlistDb: playlistDb, mediaItem: item)
 #endif
         let playable = Playable (playableItem: playableItem)
             

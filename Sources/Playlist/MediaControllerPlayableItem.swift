@@ -14,9 +14,9 @@ enum MediaItemState {
     case stopped
 }
 
-// A PlayableItem that represents an audio item in the user's media library.
+// A PlayableItem that represents a audio item in the user's media library.
 // The audio item represents an audio data item may have be in Apple Music's library (possibly downloaded).
-// Such an audio item can be digitally protected. Such an item may not have a URL.
+// Such an audio item can be digitally protected, if so then it may not have a URL.
 // The Item is played using an MPMusicPlayerController.
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 15, *)
@@ -26,9 +26,9 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     var playbackTimer: Timer?
     let middleTrack = 1
     
-    public init (name: String, mediaItem: MPMediaItem) {
+    public init (name: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
         let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
-        super.init (name: name, itemType: type, mediaItem: mediaItem)
+        super.init (name: name, itemType: type, playlistDb: playlistDb, mediaItem: mediaItem)
     }
     
     private static func isDRM (mediaItem: MPMediaItem) -> Bool {

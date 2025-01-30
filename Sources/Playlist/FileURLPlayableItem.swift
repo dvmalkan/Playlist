@@ -8,8 +8,10 @@
 import SwiftUI
 import AVKit
 
-/// A PlayableItem that represents music files with a URL (such as a file embedded in the application target's resource bundle).
+/// A PlayableItem that represents music/audio file with a URL (such as a file embedded in the application target's resource bundle).
 /// It is currently used to test the Music Player in the simulator.
+/// It extracts its properties from the audio file's metadata.
+@available(iOS 15.0, *)
 public class FileURLPlayableItem: PlayableItem {
     var fileURL: URL
     var metadataFormat: MetadataFormat?
@@ -20,12 +22,11 @@ public class FileURLPlayableItem: PlayableItem {
     
     private var playerManager: AVAudioPlayerManager
     
-    @available(iOS 15, *)
     @available(macOS 12, *)
-    public init (name: String, fileURL: URL) {
+    public init (name: String, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
         self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
-        super.init (name: name, itemType: "file")
+        super.init (name: name, itemType: "file", playlistDb: playlistDb)
         
         loadMetadata ()
     }
@@ -35,7 +36,6 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
 #if os(iOS)
-    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     override public func getUIImage () -> UIImage? {
         guard let metadata = metadata else { return PlayableItem.getDefaultUIImage () }
@@ -43,7 +43,6 @@ public class FileURLPlayableItem: PlayableItem {
     }
 #endif
     
-    @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     override public func getImage () -> Image {
 #if os(iOS)
@@ -63,19 +62,22 @@ public class FileURLPlayableItem: PlayableItem {
         guard let propertyDataDict = MetadataFormat.getPlayablePropertyTagIdDict (format: metadataFormat) else { return nil }
         guard let tagIdData = propertyDataDict[property] else { return nil }
         
-        let data = metadata.getTag (tagId: tagIdData.tagId)
-        return data
+        let value = metadata.getTag (tagId: tagIdData.tagId)
+        return value
     }
 
     override public func getProperty (property: PlayableProperty) -> String? {
         if property == .Name {
             return self.name
         } else {
-            return getMetadataProperty (property: property)
+            if let value = getMetadataProperty (property: property) {
+                return value
+            } else {
+                return super.getProperty (property: property)
+            }
         }
     }
     
-    @available(iOS 15, *)
     @available(macOS 12, *)
     public func loadMetadata () {
         if self.metadata != nil {
@@ -214,9 +216,9 @@ public class FileURLPlayableItem: PlayableItem {
     
 }
 
-@available(iOS 15, *)
+@available(iOS 15.0, *)
 @available(macOS 12, *)
-private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
+private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -> StaticPlaylist {
     var playableList = [Playable] ()
     let suffixList = ["m4a", "mp3"]
     
@@ -235,7 +237,7 @@ private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
                                 let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
                                 let name = rawName.replacingOccurrences (of: "%20", with: " ")
                                                                            
-                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL)
+                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL, playlistDb: playlistDb)
                                 let playable = Playable (playableItem: playableItem)
                                 playableList.append (playable)
                                 break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item
@@ -252,10 +254,10 @@ private func extractMusicItemsFromPath (path: String) -> StaticPlaylist {
     return try! StaticPlaylist (name: ALL_EMBEDDED_PLAYLIST_NAME, description: ALL_EMBEDDED_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
 
-@available(iOS 15, *)
+@available(iOS 15.0, *)
 @available(macOS 12, *)
-public func loadAllFileURLPlaylistFromPath (path: String) -> StaticPlaylist {
-    let allPlaylist = extractMusicItemsFromPath (path: path)
+public func loadAllFileURLPlaylistFromPath (path: String, playlistDb: PlaylistDb?) -> StaticPlaylist {
+    let allPlaylist = extractMusicItemsFromPath (path: path, playlistDb: playlistDb)
     return allPlaylist
 }
 
