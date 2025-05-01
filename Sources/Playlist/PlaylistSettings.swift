@@ -29,6 +29,7 @@ public class PlaylistSettings {
     public private(set) var groupByModel: GroupByModel
     public private(set) var autoStart: Bool
     public private(set) var lastPlayed: LastPlayed
+    public private(set) var loadAppleMusic: Bool = false
     
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 100

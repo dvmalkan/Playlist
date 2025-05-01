@@ -108,9 +108,11 @@ public class PlayableItem {
         if self.playCount == nil {
             if let playlistDb {
                 self.playCount = try! playlistDb.getPlayableCount (playableName: self.name)
-            } else {
-                self.playCount = 0
             }
+        }
+        
+        if self.playCount == nil {
+            self.playCount = 0
         }
         
         self.playCount! += 1

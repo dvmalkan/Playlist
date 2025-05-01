@@ -14,7 +14,7 @@ import MediaPlayer
 public class MediaAudioPlayableItem: MediaPlayableItem {
     private var audioPlayerManager: AVAudioPlayerManager
 
-    public init (name: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
+    public init (name: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
         self.audioPlayerManager = AVAudioPlayerManager (fileURL: url!)
         super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
@@ -47,7 +47,9 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
 
 // Get all music items that are stored on the device's user library.
 @available(iOS 15, *)
-public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb?) -> StaticPlaylist {
+public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, settings: PlaylistSettings? = nil) -> StaticPlaylist {
+    let loadAppleMusic = settings?.loadAppleMusic ?? false
+    
     var playableList = [Playable] ()
     
     MPMediaLibrary.requestAuthorization (authorizationHandler)
@@ -68,22 +70,27 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb?) -> Sta
         }
         
         if var name = item.title {
+            var playableItem: PlayableItem?
             
             // Remove single and double quotes from title. They can potentially create confusion when storing sqlite db
             name = name.removeCharacters (from: "'\"")
 #if os(macOS)
-            let playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
+            playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
 #else
-            let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
+            if loadAppleMusic {
+                playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
+            } else if !MediaControllerPlayableItem.isDRM (mediaItem: item) {
+                playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
+            }
 #endif
-            let playable = Playable (playableItem: playableItem)
-            
-            playableList.append (playable)
+            if let playableItem {
+                let playable = Playable (playableItem: playableItem)
+                playableList.append (playable)
+            }
         }
     }
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
 }
-
 
 private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {
     if status != .authorized {

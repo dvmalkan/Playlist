@@ -423,7 +423,7 @@ public class PlayablesManager: ObservableObject {
         updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable {
-            updateNowPlayingInfo ()
+            self.updateNowPlayingInfo ()
             self.previousListPlayable = self.selectedListPlayable
         }
         
@@ -466,6 +466,10 @@ public class PlayablesManager: ObservableObject {
         guard let selectedListPlayable = self.selectedListPlayable else { return }
         
         selectedListPlayable.playable.playAt (atTime: atTime)
+        
+        // Update NowPlayingInfo, since atTime shown needs to be updated
+        self.updateNowPlayingInfo ()
+
     }
 
     public func pause () {
