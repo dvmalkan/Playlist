@@ -469,7 +469,6 @@ public class PlayablesManager: ObservableObject {
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
         self.updateNowPlayingInfo ()
-
     }
 
     public func pause () {
