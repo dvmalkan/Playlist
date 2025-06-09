@@ -5,7 +5,7 @@
 //  Created by Deepak Malkan on 11/28/24.
 //
 
-// A ListPlayableGroup is a group of ListPlayables that are displayed in a List view. All ListPlayables share a common
+// A ListPlayableGroup is a group of ListPlayables that are displayed in a List view. All such ListPlayables share a common
 // property value - the property being the one that the List is groupedby.
 public class ListPlayableGroup: Identifiable, Hashable, Equatable {
     public let groupByPropertyValue: String?

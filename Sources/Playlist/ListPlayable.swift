@@ -22,7 +22,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public let playable: Playable
     public private(set) var groupByPropertyValue: String?
     public private(set) var groupByPropertySecondaryValue: String?
-    public private(set) var sortPriority: Int?
+    public private(set) var sortPriority: Double?
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
 
@@ -38,30 +38,80 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         self.groupByPropertySecondaryValue = secondaryValue
     }
     
-    public func set (sortPriority: Int?) {
+    public func set (sortPriority: Double?) {
         self.sortPriority = sortPriority
     }
         
-    static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
-        let sortPriority0 = listPlayable0.sortPriority
-        let sortPriority1 = listPlayable1.sortPriority
-        
-        if sortPriority0 == nil {
-            if sortPriority1 == nil { // both values are nil
-                // Nothing to do here.
-            } else { // sortPriority1 is not nil, sortPriority0 is nil
-                return ComparisonResult.orderedDescending
-            }
-        } else if sortPriority1 == nil { // sortPriority1 is nil, sortPriority0 is not nil
-            return ComparisonResult.orderedAscending
-        } else { // both sortPriorities are not nil
-            if sortPriority0! < sortPriority1! {
-                return ComparisonResult.orderedDescending
-            } else if sortPriority1! < sortPriority0! {
-                return ComparisonResult.orderedAscending
+    // The string match value is the raw value of the stringMatch property of the Playable's matchDetails multiplied by 10.
+    private func getStringMatchValue (groupByProperty: PlayableProperty) -> Double? {
+    // String Match Value is calculated only if groupByProperty is .Name
+    if groupByProperty != .Name { return nil }
+    
+    var value: Double? = nil
+    let matchDetails = self.playable.matchDetails
+        if matchDetails != nil && matchDetails?.type != .Error {
+            let rawValue = self.playable.matchDetails?.stringMatch.rawValue
+            if let rawValue {
+                value = Double (rawValue) * 10.0
             }
         }
         
+        return value
+    }
+    
+    // Sort priority is based on:
+    // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority. Call this sm = string match.
+    // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it.
+    //      If Like is true, then sm value is raised by 50%.
+    //      If Dislike is true, then the result 100 is subtracted from the sort priority.
+    // (3) The Playable's playcount. The higher the count, the lower its sort priority. Call this pc = play count.
+    // The resulting sort priority = (10 / 10^pc) + sm
+    public func calculateSortPriority (groupByProperty: PlayableProperty) -> Double? {
+        let stringMatchValue = getStringMatchValue (groupByProperty: groupByProperty)       // "sm"
+        let playCountProperty = self.playable.playableItem.getProperty (property: .PlayCount)
+
+        var playCountSortValue: Double? = nil       // "pc"
+        if let playCountProperty {
+            let playCount = Double (playCountProperty)
+            if let playCount {
+                playCountSortValue = 10.0 / pow (10.0, playCount)
+            }
+        }
+        
+        var dislikeValue = 0.0
+        if let dislikeProperty = self.playable.playableItem.getProperty (property: .Dislike) {
+            if dislikeProperty == "true" {
+                dislikeValue = -100.0
+            }
+        }
+        
+        if var stringMatchValue {
+            if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
+                if likeProperty == "true" {
+                    stringMatchValue = stringMatchValue * 1.5
+                }
+            }
+            
+            if let playCountSortValue {
+                return stringMatchValue + playCountSortValue + dislikeValue
+            }
+            else {
+                return stringMatchValue + dislikeValue
+            }
+        } else if let playCountSortValue {
+            return playCountSortValue + dislikeValue
+        } else {
+            return dislikeValue
+        }
+    }
+    
+    // Compare two ListPlayables based by the following priority order:
+    // (1) groupByPropertyValue,
+    // (2) groupByPropertySecondaryValue
+    // (3) sort priority
+    // (4) playable name.
+    static func compare (listPlayable0: ListPlayable, listPlayable1: ListPlayable) -> ComparisonResult {
+        // Compare the groupByPropertyValue first.
         let value0 = listPlayable0.groupByPropertyValue
         let value1 = listPlayable1.groupByPropertyValue
         
@@ -98,6 +148,29 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         }
         
         if compare == ComparisonResult.orderedSame {
+            // Compare the sortPriority next.
+            let sortPriority0 = listPlayable0.sortPriority
+            let sortPriority1 = listPlayable1.sortPriority
+            
+            if sortPriority0 == nil {
+                if sortPriority1 == nil { // both values are nil
+                    // Nothing to do here.
+                } else { // sortPriority1 is not nil, sortPriority0 is nil
+                    return ComparisonResult.orderedDescending
+                }
+            } else if sortPriority1 == nil { // sortPriority1 is nil, sortPriority0 is not nil
+                return ComparisonResult.orderedAscending
+            } else { // both sortPriorities are not nil
+                if sortPriority0! < sortPriority1! {
+                    return ComparisonResult.orderedDescending
+                } else if sortPriority1! < sortPriority0! {
+                    return ComparisonResult.orderedAscending
+                }
+            }
+        }
+        
+        if compare == ComparisonResult.orderedSame {
+            // Finally compare the playable names.
             compare = listPlayable0.playable.name.localizedCaseInsensitiveCompare (listPlayable1.playable.name)
         }
         

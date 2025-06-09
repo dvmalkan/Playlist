@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// A base class that represents a music/audio item
-/// A PlayableItem (together with its sub-types) has property data that is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
+/// A base class that represents a music/audio item.
+/// A PlayableItem (together with its sub-types) has or provides the property data that in turn is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
 ///  The itemType is a convenience property that represents the PlayableItem's sub-type. There might be a better way to handle this, but for now it is adequate.
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)

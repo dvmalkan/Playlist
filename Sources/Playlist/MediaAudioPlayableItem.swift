@@ -9,7 +9,7 @@ import MediaPlayer
 #if os(iOS)
 
 // A UserPlayableItem that represents an audio item in the user's media library.
-// The Item is played using an AVAudioPlayer (of AudioPlayerManager), and thus needs to have an URL.
+// The Item is played using an AVAudioPlayer (of AVAudioPlayerManager), and thus needs to have an URL.
 @available(iOS 15, *)
 public class MediaAudioPlayableItem: MediaPlayableItem {
     private var audioPlayerManager: AVAudioPlayerManager

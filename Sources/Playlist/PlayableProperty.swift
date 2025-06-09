@@ -5,7 +5,7 @@
 //  Created by Deepak Malkan on 9/25/24.
 //
 
-/// List of commonly properties
+/// List of common properties
 public enum PlayableProperty: String {
     case Album = "album"
     case Artist = "artist"

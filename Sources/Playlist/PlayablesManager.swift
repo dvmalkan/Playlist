@@ -10,12 +10,12 @@ import MediaPlayer
 fileprivate let CURRENT_PLAYLIST_NAME = "current"
 
 // A PlayablesManager manages & provides the list of playables that a PlayableView lists.
-// Note:
-// We create listPlayable only once. Once created, it is cached in listPlayableDict.
-// We reuse the same listPlayable on resorting or regrouping. The PlayableView is rather
-// sensitive to change in listPlayable objects.
-// Cannot figure out yet as to the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
-// listPlayable instances were re-used.
+// Notes:
+// * We create listPlayables only once. Once created, it is cached in listPlayableDict.
+// * We reuse the same listPlayables on resorting or regrouping.
+// * The PlayableView is rather sensitive to change in listPlayable instances.
+//   I could figure out the cause of the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
+//   listPlayable instances were re-used.
 @available(macOS 10.15, *)
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
@@ -249,19 +249,6 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = listPlayables
     }
     
-    private func getSortPriority (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> Int? {
-        // Sort priority is calculated only if groupByProperty is .Name
-        if groupByProperty != .Name { return nil }
-        
-        let playable = listPlayable.playable
-        var value: Int? = nil
-        let matchDetails = playable.matchDetails
-        if matchDetails != nil && matchDetails?.type != .Error {
-            value = playable.matchDetails?.stringMatch.rawValue
-        }
-        return value
-    }
-    
     private func getGroupByPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
         let playable = listPlayable.playable
         let playableItem = playable.playableItem
@@ -296,7 +283,7 @@ public class PlayablesManager: ObservableObject {
             let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
-            let sortPriority = getSortPriority (listPlayable: listPlayable, groupByProperty: groupByProperty)
+            let sortPriority = listPlayable.calculateSortPriority (groupByProperty: groupByProperty)
             listPlayable.set (sortPriority: sortPriority)
         }
     }
