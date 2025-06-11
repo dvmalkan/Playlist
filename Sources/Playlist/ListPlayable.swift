@@ -245,10 +245,8 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         }
         
         switch sortOrder {
-        case .Ascending:
+        case .Recommended:
             return listPlayables.sorted { ListPlayable.compare (listPlayable0: $0, listPlayable1: $1) == ComparisonResult.orderedAscending }
-        case .Descending:
-            return listPlayables.sorted { ListPlayable.compare (listPlayable0: $0, listPlayable1: $1) == ComparisonResult.orderedDescending }
         case .Shuffle:
             // Note that groupByDict and uniqueGroupByValues are modified in place.
             return ListPlayable.shuffle (listPlayables: listPlayables, groupByDict: &groupByDict, uniqueGroupByValues: &uniqueGroupByValues)

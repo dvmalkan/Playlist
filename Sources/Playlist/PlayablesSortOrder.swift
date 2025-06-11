@@ -8,27 +8,22 @@
 import Foundation
 
 public enum PlayableSortOrder: Int {
-    case Ascending = 0
-    case Descending
+    case Recommended = 0
     case Shuffle
     
     public func getNext () -> PlayableSortOrder {
         switch self {
-        case PlayableSortOrder.Ascending:
-            return PlayableSortOrder.Descending
-        case PlayableSortOrder.Descending:
+        case PlayableSortOrder.Recommended:
             return PlayableSortOrder.Shuffle
         case PlayableSortOrder.Shuffle:
-            return PlayableSortOrder.Ascending
+            return PlayableSortOrder.Recommended
         }
     }
     
     public func getDisplayImageName () -> String {
         switch self {
-        case PlayableSortOrder.Ascending:
-            return "arrowshape.down.circle.fill"
-        case PlayableSortOrder.Descending:
-            return "arrowshape.up.circle.fill"
+        case PlayableSortOrder.Recommended:
+            return "arrow.up.arrow.down.circle.fill"
         case PlayableSortOrder.Shuffle:
             return "shuffle.circle.fill"
         }
