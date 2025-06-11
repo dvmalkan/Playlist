@@ -45,9 +45,6 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         
     // The string match value is the raw value of the stringMatch property of the Playable's matchDetails multiplied by 10.
     private func getStringMatchValue (groupByProperty: PlayableProperty) -> Double? {
-    // String Match Value is calculated only if groupByProperty is .Name
-    if groupByProperty != .Name { return nil }
-    
     var value: Double? = nil
     let matchDetails = self.playable.matchDetails
         if matchDetails != nil && matchDetails?.type != .Error {
