@@ -25,7 +25,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    public init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Recommended, groupBy: GroupBy = .Name, playables: [Playable]? = nil) throws {
+    public init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Recommended, groupBy: GroupBy = .Automatic, playables: [Playable]? = nil) throws {
         if name == "" {
             throw ErrorPlaylistCreate.NullName ("Playlist should have a name")
         }

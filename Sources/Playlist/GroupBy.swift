@@ -7,8 +7,11 @@
 
 import Foundation
 
-public enum GroupBy: String {
-    case Name = "Name"
+public enum GroupBy: String, Identifiable {
+    
+    public var id: String { self.rawValue }
+    
+    case Automatic = "Automatic"
     case Album = "Album"
     case Artist = "Artist"
     case Composer = "Composer"
@@ -19,7 +22,7 @@ public enum GroupBy: String {
 
     public func getPlayableProperty () -> PlayableProperty {
         switch self {
-        case .Name:
+        case .Automatic:
             return PlayableProperty.Name
         case .Album:
             return PlayableProperty.Album
@@ -39,41 +42,18 @@ public enum GroupBy: String {
     }
     
     static func getAll () -> [GroupBy] {
-        return [.Name, .Album, .Artist, .Composer, .PlayCount, .Genre, .Year, .Source]
+        return [.Automatic, .Album, .Artist, .Composer, .PlayCount, .Genre, .Year, .Source]
     }
-}
-
-public class SelectedGroupBy : Identifiable, Hashable {
-    public var id: String
-    public var item: GroupBy
-    public var isSelected: Bool
-    
-    init (item: GroupBy, isSelected: Bool = true) {
-        self.id = item.rawValue
-        self.item = item
-        self.isSelected = isSelected
-    }
-    
-    // To conform with Equatable protocol
-    public static func == (lhs: SelectedGroupBy, rhs: SelectedGroupBy) -> Bool {
-        return lhs.id == rhs.id
-    }
-
-    // To conform with Hashable protocol
-    public func hash (into hasher: inout Hasher) {
-        hasher.combine (id)
-    }
-    
 }
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class GroupByModel : Equatable, ObservableObject {
-    public private(set) var selectedGroupByList: [SelectedGroupBy]
+    public private(set) var groupByList: [GroupBy]
     public private(set) var currentGroupBy: GroupBy
     
-    init (selectedGroupByList: [SelectedGroupBy], currentGroupBy: GroupBy) {
-        self.selectedGroupByList = selectedGroupByList
+    init (groupByList: [GroupBy], currentGroupBy: GroupBy) {
+        self.groupByList = groupByList
         self.currentGroupBy = currentGroupBy
     }
     
@@ -86,10 +66,10 @@ public class GroupByModel : Equatable, ObservableObject {
     }
     
     public func setCurrentFrom (rawValue: String, propagateChange: Bool = false) {
-        for selectedGroupBy in self.selectedGroupByList {
-            if selectedGroupBy.item.rawValue != rawValue { continue }
+        for groupBy in self.groupByList {
+            if groupBy.rawValue != rawValue { continue }
             
-            setCurrentFrom(groupBy: selectedGroupBy.item)
+            setCurrentFrom (groupBy: groupBy)
             return
         }
         debugPrint ("Could not set currentGroupBy from \(rawValue)")
@@ -98,12 +78,9 @@ public class GroupByModel : Equatable, ObservableObject {
     // Return the list of stored GroupBy's and the current GroupBy
     public static func load () -> GroupByModel {
         let groupByList = GroupBy.getAll ()
-        var selectedGroupByList = [SelectedGroupBy] ()
-        for groupBy in groupByList {
-            selectedGroupByList.append (SelectedGroupBy (item: groupBy))
-        }
         let currentGroupBy = groupByList[0]
-        let groupByModel = GroupByModel (selectedGroupByList: selectedGroupByList, currentGroupBy: currentGroupBy)
+        
+        let groupByModel = GroupByModel (groupByList: groupByList, currentGroupBy: currentGroupBy)
         return groupByModel
     }
     

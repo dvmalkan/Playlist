@@ -56,7 +56,7 @@ public class PlayablesManager: ObservableObject {
         self.inEditMode = false
         
         self.sortOrder = .Recommended
-        self.groupBy = .Name
+        self.groupBy = .Automatic
         
         self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         self.listPlayableDict = [UUID: ListPlayable] ()
