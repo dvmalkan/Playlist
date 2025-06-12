@@ -22,7 +22,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public let playable: Playable
     public private(set) var groupByPropertyValue: String?
     public private(set) var groupByPropertySecondaryValue: String?
-    public private(set) var groupByPlayCount: Int = 0 // The total play count of the ListPlayables with same groupByPropertyValue.
+    public private(set) var groupByPlayCount: Int = 0 // The average play count of the ListPlayables with same groupByPropertyValue.
     public private(set) var sortPriority: Double?
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
@@ -60,7 +60,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     // Sort priority is based on:
     // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority. Call this sm = string match.
     // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it.
-    //      If Like is true, then sm value is raised by 50%.
+    //      If Like is true, then sm value is raised by 300%.
     //      If Dislike is true, then the result 100 is subtracted from the sort priority.
     // (3) The Playable's playcount. The higher the count, the lower its sort priority. Call this pc = play count.
     // The resulting sort priority = (10 / 10^pc) + sm
@@ -86,7 +86,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         if var stringMatchValue {
             if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
                 if likeProperty == "true" {
-                    stringMatchValue = stringMatchValue * 1.5
+                    stringMatchValue = stringMatchValue * 3.0 // Like raises the string-match value by 300%.
                 }
             }
             
