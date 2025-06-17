@@ -39,6 +39,7 @@ public class PlaylistDb {
     private let PLAYLIST_NAME = "playlist_name"
     private let PLAYLIST_BASE_ID = "playlist_base_id"
     private let PLAYLIST_TYPE = "playlist_type"
+    private let PLAYLIST_LAST_PLAY_TIME = "playlist_last_play_time"
     private let PLAYABLE_ID = "playable_id"
     private let PLAYABLE_COUNT = "playable_count"
     private let PLAYABLE_LIKE_DISLIKE = "playable_like_dislike"
@@ -72,10 +73,26 @@ public class PlaylistDb {
                 let errorMessage = String (cString: sqlite3_errmsg (db)!)
                 throw ErrorPlaylistSQLite.CannotOpenOrCreateDb(errorMessage)
             }
+            
+            // Create the necessary tables
+            try createTables ()
+            
+            // Set the user version to 1
+            setUserVersion (version: 1)
         }
-        
-        // Create tables, if necessary
-        try createTables ()
+        else {
+            // Database opened successfully, check the user version
+            let userVersion = try getUserVersion ()
+            print ("Opened existing database with user_version: \(userVersion)")
+            if userVersion < 1 {
+                // If the user version is less than 1, we need to update the database schema
+                print ("Updating database schema to version 1")
+                try alterMainPlaylistTableToDbVersion1 ()
+                
+                // Set the user version to 1
+                setUserVersion (version: 1)
+            }
+        }
     }
     
     public func close () {
@@ -83,6 +100,32 @@ public class PlaylistDb {
         self.db = nil
     }
     
+    private func getUserVersion () throws -> Int {
+        var version: Int = 0
+
+        let sqlString = "PRAGMA user_version;"
+        let statement = try prepareStatement (sqlString: sqlString)
+        try runStatement (statement: statement, normalReturn: SQLITE_ROW)
+        version = Int (sqlite3_column_int (statement, 0))
+
+        sqlite3_finalize (statement)
+        return version
+    }
+    
+    private func setUserVersion (version: Int) {
+        let sql = "PRAGMA user_version = \(version);"
+        if sqlite3_exec (self.db, sql, nil, nil, nil) == SQLITE_OK {
+            print ("Database version set to \(version)")
+        } else {
+            print ("Failed to set user_version")
+        }
+    }
+    
+    private func alterMainPlaylistTableToDbVersion1 () throws {
+        let alterTableAddPlaytimeSQL = "ALTER TABLE \(MAIN_PLAYLIST_TABLE) ADD COLUMN \(PLAYLIST_LAST_PLAY_TIME) TEXT;"
+        try prepareAndRunStatement (sqlString: alterTableAddPlaytimeSQL)
+    }
+
     private func createTables () throws {
         try createMainPlaylistTable ()
         try createMainPlayableTable ()
@@ -140,23 +183,24 @@ public class PlaylistDb {
     }
     
     private func beginTransaction () throws {
-        try prepareAndRunStatement(sqlString: "BEGIN")
+        try prepareAndRunStatement (sqlString: "BEGIN")
     }
     
     private func commitTransaction () throws {
-        try prepareAndRunStatement(sqlString: "COMMIT")
+        try prepareAndRunStatement (sqlString: "COMMIT")
     }
     
     private func rollbackTransaction () throws {
-        try prepareAndRunStatement(sqlString: "ROLLBACK")
+        try prepareAndRunStatement (sqlString: "ROLLBACK")
     }
     
     private func createMainPlaylistTable () throws {
         // The MAIN_PLAYLIST_TABLE has two columns:
         //  1. The Playlist Name,
         //  2. The Playlist Type - whether Static or Dynamic.
+        //  3. The Playlist Last Play Time - set using SQLITE's datetime function. (This field is added in version 1 of the db).
         // The rowid of the table is implicitly the Playlist's Persistent ID.
-        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT UNIQUE NOT NULL, \(PLAYLIST_TYPE) TEXT);"
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT UNIQUE NOT NULL, \(PLAYLIST_TYPE) TEXT, \(PLAYLIST_LAST_PLAY_TIME) TEXT);"
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
@@ -181,6 +225,7 @@ public class PlaylistDb {
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
+    // This function alters the MAIN_PLAYABLE_TABLE to MAIN_PLAYABLE_TABLE_V2. It was done before using versioning at the DB level.
     private func alterMainPlayableTableV1toV2 () throws {
         let alterTableRenameSQL = "ALTER TABLE \(MAIN_PLAYABLE_TABLE) RENAME to \(MAIN_PLAYABLE_TABLE_V2);"
         try prepareAndRunStatement (sqlString: alterTableRenameSQL)
@@ -296,6 +341,7 @@ public class PlaylistDb {
     
     public func renamePlaylist (playlistName: String, newName: String) throws {
         let playlistId = try getPlaylistId (playlistName: playlistName)
+
         let updateSQL = "UPDATE \(MAIN_PLAYLIST_TABLE) SET \(PLAYLIST_NAME)='\(newName)' WHERE rowid=\(playlistId);"
         try prepareAndRunStatement (sqlString: updateSQL)
     }
@@ -319,6 +365,22 @@ public class PlaylistDb {
         }
         let stringValue = String (cString: textValue)
         return PlaylistPersistentType (rawValue: stringValue)
+    }
+    
+    private func getPlaylistLastPlayTime (statement: OpaquePointer?, atIndex: Int32) -> String? {
+        guard let textValue = sqlite3_column_text (statement, atIndex) else {
+            return nil
+        }
+        return String (cString: textValue)
+    }
+    
+    // lastPlayTime is a string in ISO 8601 format, such as "2024-10-10T12:34:56Z"
+    public func updatePlaylistLastPlayTime (playlistName: String, lastPlayTime: String) throws {
+        let playlistId = try getPlaylistId (playlistName: playlistName)
+        if playlistId <= 0 { return }
+
+        let updateSQL = "UPDATE \(MAIN_PLAYLIST_TABLE) SET \(PLAYLIST_LAST_PLAY_TIME)='\(lastPlayTime)' WHERE rowid=\(playlistId);"
+        try prepareAndRunStatement (sqlString: updateSQL)
     }
     
     private func getFilterExpressionAt (statement: OpaquePointer?, atIndex: Int32) throws -> String {
@@ -573,7 +635,7 @@ public class PlaylistDb {
     public func load (allPlaylist: StaticPlaylist) throws -> [String: Playlist] {
         var playlistDict1 = [Int32: Playlist] ()
         
-        let querySQL = "SELECT rowid, \(PLAYLIST_NAME), \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE);"
+        let querySQL = "SELECT rowid, \(PLAYLIST_NAME), \(PLAYLIST_TYPE), \(PLAYLIST_LAST_PLAY_TIME) FROM \(MAIN_PLAYLIST_TABLE);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         
         // Round 1 - load all the playlists
@@ -584,17 +646,19 @@ public class PlaylistDb {
             guard let playlistType = try getPlaylistTypeAt (statement: queryStatement, atIndex: 2) else {
                 throw ErrorPlaylistSQLite.InvalidPlaylistType ("Playlist Type is missing or invalid")
             }
+            let lastPlayTime = getPlaylistLastPlayTime (statement: queryStatement, atIndex: 3)
             
+            var playlist: Playlist
             switch playlistType {
             case .Static:
-                // Create an empty Static Playlist
-                let staticPlaylist = try PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
-                playlistDict1[playlistId] = staticPlaylist
+                // Create an empty Static Playlist, with no Playables
+                playlist = try PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
             case .Dynamic:
-                // Create an empty Dynamic Playlist
-                let dynamicPlaylist = try PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
-                playlistDict1[playlistId] = dynamicPlaylist
+                // Create an empty Dynamic Playlist, with no Base Playlist or Filter Expression
+                playlist = try PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
             }
+            playlist.set (lastPlayTime: lastPlayTime)
+            playlistDict1[playlistId] = playlist
         }
         
         // Round 2 - load data for each playlist in playlistDict1

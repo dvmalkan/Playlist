@@ -29,7 +29,8 @@ public class PlayablesManager: ObservableObject {
     public let allPlaylist: StaticPlaylist
     public private(set) var basePlaylist: Playlist
     private let settings: PlaylistSettings
-    
+    private var playlistDb: PlaylistDb?
+
     private var currentPlaylist: DynamicPlaylist
     private var listPlayableDict: [UUID: ListPlayable]
     private var listPlayables: [ListPlayable]?
@@ -48,10 +49,11 @@ public class PlayablesManager: ObservableObject {
     public private(set) var groupBy: GroupBy
 
     @available(iOS 17.0, *)
-    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) {
+    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist
         self.settings = settings
+        self.playlistDb = playlistDb
         
         self.inEditMode = false
         
@@ -68,9 +70,9 @@ public class PlayablesManager: ObservableObject {
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings) -> PlayablesManager {
+    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb) -> PlayablesManager {
         if sharedInstance == nil {
-            sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, settings: settings)
+            sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, settings: settings, playlistDb: playlistDb)
         }
         
         return sharedInstance!
@@ -411,6 +413,7 @@ public class PlayablesManager: ObservableObject {
         
         if self.previousListPlayable != self.selectedListPlayable {
             self.updateNowPlayingInfo ()
+            self.updatePlaylistHistory ()
             self.previousListPlayable = self.selectedListPlayable
         }
         
@@ -632,6 +635,16 @@ public class PlayablesManager: ObservableObject {
 #endif
         
         MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
+    }
+    
+    private func updatePlaylistHistory () {
+        
+        let now = Date()
+        let formatter = ISO8601DateFormatter ()
+        let lastPlayTime = formatter.string (from: now)
+
+        basePlaylist.set (lastPlayTime: lastPlayTime)
+        try! playlistDb?.updatePlaylistLastPlayTime (playlistName: basePlaylist.name, lastPlayTime: lastPlayTime)
     }
 }
 

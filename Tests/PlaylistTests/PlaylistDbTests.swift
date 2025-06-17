@@ -69,7 +69,7 @@ struct PlaylistDbTests {
     @Test func testCreateEmptyDynamicPlaylistDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "ddd", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "ddd", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             playlistDb.close ()
         } catch {
             #expect (Bool(false))
@@ -110,7 +110,7 @@ struct PlaylistDbTests {
     @Test func testCreateDynamicPlaylistDb1 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "d1", filterExpression: "dd1")
             
             try playlistDb.saveStaticPlaylist (playlistName: "d2")
@@ -124,9 +124,9 @@ struct PlaylistDbTests {
     @Test func testCreateDynamicPlaylistDb2 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_PLAYLIST_NAME, filterExpression: "dd1")
+            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_USER_PLAYLIST_NAME, filterExpression: "dd1")
             
-            try playlistDb.saveDynamicPlaylist (playlistName: "d2", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "d2", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "d2", filterExpression: "dd2")
             playlistDb.close ()
         } catch {
@@ -137,7 +137,7 @@ struct PlaylistDbTests {
     @Test func testRenamePlaylistDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "r1", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "r1", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             try playlistDb.renamePlaylist(playlistName: "r1", newName: "new_r1")
             playlistDb.close ()
         } catch {
@@ -148,7 +148,7 @@ struct PlaylistDbTests {
     @Test func testUpdateFilterExpression () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "f1", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "f1", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "f1", filterExpression: "fff")
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "f1", filterExpression: "u_fff")
         } catch {
@@ -159,8 +159,8 @@ struct PlaylistDbTests {
     @Test func testDeleteDynamicPlaylist () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "f1", basePlaylistName: ALL_PLAYLIST_NAME, filterExpression: "ff1")
-            try playlistDb.saveDynamicPlaylist (playlistName: "f2", basePlaylistName: ALL_PLAYLIST_NAME, filterExpression: "ff2")
+            try playlistDb.saveDynamicPlaylist (playlistName: "f1", basePlaylistName: ALL_USER_PLAYLIST_NAME, filterExpression: "ff1")
+            try playlistDb.saveDynamicPlaylist (playlistName: "f2", basePlaylistName: ALL_USER_PLAYLIST_NAME, filterExpression: "ff2")
             
             try playlistDb.deletePlaylist(playlistName: "f1")
         } catch {
@@ -176,7 +176,7 @@ struct PlaylistDbTests {
             try playlistDb.addStaticPlaylistPlayable (playlistName: "s1", playableName: "sample-1")
             try playlistDb.addStaticPlaylistPlayable (playlistName: "s1", playableName: "sample-3")
             
-            let allPlaylist = PlaylistTests.getAllPlaylist()
+            let allPlaylist = PlaylistTests.getAllPlaylist ()
             let playlistDict = try playlistDb.load (allPlaylist: allPlaylist)
             #expect (playlistDict != nil)
             #expect (playlistDict.count == 1)
@@ -198,7 +198,7 @@ struct PlaylistDbTests {
     @Test func testDynamicPlaylistLoad () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
-            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_PLAYLIST_NAME)
+            try playlistDb.saveDynamicPlaylist (playlistName: "d1", basePlaylistName: ALL_USER_PLAYLIST_NAME)
             try playlistDb.updateDynamicPlaylistFilterExpression (playlistName: "d1", filterExpression: "dd1")
             
             let allPlaylist = PlaylistTests.getAllPlaylist()
@@ -212,6 +212,33 @@ struct PlaylistDbTests {
             playlistDb.close ()
         } catch {
         #expect (Bool(false))
+        }
+    }
+    
+    @Test func testPlaylistLastPlayDb () async throws {
+        do {
+            let playlistDb = try createDb (baseName: "\(#function)")
+            try playlistDb.saveDynamicPlaylist (playlistName: "r1", basePlaylistName: ALL_USER_PLAYLIST_NAME, filterExpression: "rr1")
+
+            let now = Date()
+            let formatter = ISO8601DateFormatter ()
+            let lastPlayTime = formatter.string (from: now)
+            try playlistDb.updatePlaylistLastPlayTime (playlistName: "r1", lastPlayTime: lastPlayTime)
+            
+            let allPlaylist = PlaylistTests.getAllPlaylist ()
+            let playlistDict = try playlistDb.load (allPlaylist: allPlaylist)
+            #expect (playlistDict != nil)
+            #expect (playlistDict.count == 1)
+            
+            let playlist = playlistDict["r1"]
+            #expect (playlist !== nil)
+            
+            let loadedLastPlayTime = playlist!.lastPlayTime
+            #expect (loadedLastPlayTime == lastPlayTime)
+            
+            playlistDb.close ()
+        } catch {
+            #expect (Bool(false))
         }
     }
 }

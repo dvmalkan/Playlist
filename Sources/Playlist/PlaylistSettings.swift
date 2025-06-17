@@ -32,7 +32,7 @@ public class PlaylistSettings {
     public private(set) var loadAppleMusic: Bool = false
     
     // The following two variables control the songs & up-next list size in car play
-    public private(set) var maxCPSongsListSize = 5000
+    public private(set) var maxCPSongsListSize = 500
     public private(set) var maxCPUpNextListSize = 50
 
     private init (playlistDb: PlaylistDb? = nil) {

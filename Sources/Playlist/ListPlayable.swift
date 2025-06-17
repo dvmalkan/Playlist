@@ -187,7 +187,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     }
     
     private static func shuffle (listPlayables: [ListPlayable]?, groupByDict: inout [String: [ListPlayable]], uniqueGroupByValues: inout [String]) -> [ListPlayable]? {
-        guard let listPlayables = listPlayables else { return nil }
+        if listPlayables == nil { return nil }
         
         for (property, _) in groupByDict {
             groupByDict[property]!.shuffle ()

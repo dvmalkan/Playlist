@@ -17,6 +17,7 @@ import SetExpression
 public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public private(set) var name: String
     public private(set) var description: String
+    public private(set) var lastPlayTime: String? = nil // The last time a playable from this playlist was played. Stored as a ISO 8601 string.
 
     public let id = UUID ()
     public let isReadOnly: Bool
@@ -25,7 +26,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    public init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, sortOrder: PlayableSortOrder = .Recommended, groupBy: GroupBy = .Automatic, playables: [Playable]? = nil) throws {
+    init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, playables: [Playable]? = nil) throws {
         if name == "" {
             throw ErrorPlaylistCreate.NullName ("Playlist should have a name")
         }
@@ -43,6 +44,11 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         if propagateChange {
             self.objectWillChange.send ()
         }
+    }
+    
+    // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
+    public func set (lastPlayTime: String?) {
+        self.lastPlayTime = lastPlayTime
     }
     
     @available(iOS 13.0, *)

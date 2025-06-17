@@ -257,7 +257,7 @@ private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -
 
 @available(iOS 15.0, *)
 @available(macOS 12, *)
-public func loadAllFileURLPlaylistFromPath (path: String, playlistDb: PlaylistDb?) -> StaticPlaylist {
+public func loadAllFileURLPlaylistFromPath (path: String, playlistDb: PlaylistDb? = nil) -> StaticPlaylist {
     let allPlaylist = extractMusicItemsFromPath (path: path, playlistDb: playlistDb)
     return allPlaylist
 }

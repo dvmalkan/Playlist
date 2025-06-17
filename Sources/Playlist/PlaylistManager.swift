@@ -140,7 +140,33 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlistDict?.count ?? 0
     }
     
+    private func compareLastPlayTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
+        if let lastPlayTime0 = playlist0.lastPlayTime, let lastPlayTime1 = playlist1.lastPlayTime {
+            return lastPlayTime1.compare (lastPlayTime0)
+        } else if playlist0.lastPlayTime != nil {
+            return .orderedAscending
+        } else if playlist1.lastPlayTime != nil {
+            return .orderedDescending
+        } else {
+            return .orderedSame
+        }
+    }
+        
     private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
+        // Check if playlist0 or palylist1 is the allPlaylist. This is always the first playlist in the list.
+        if playlist0.name == ALL_USER_PLAYLIST_NAME {
+            return .orderedAscending
+        } else if playlist1.name == ALL_USER_PLAYLIST_NAME {
+            return .orderedDescending
+        }
+        
+        // First compare by lastplaytime, if available
+        let lastPlayTimeCompare = compareLastPlayTime (playlist0: playlist0, playlist1: playlist1)
+        if lastPlayTimeCompare != .orderedSame {
+            return lastPlayTimeCompare
+        }
+        
+        // Compare by name, case insensitive
         return playlist0.name.localizedCaseInsensitiveCompare (playlist1.name)
     }
 
@@ -157,7 +183,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         // Filter the playlists
         let processor = SetExpressionProcessor (inputExpression: filterText)
         let filterPlaylists = playlists.filter {
-            let (result, _) = try! processor.evaluate(setElement: $0)
+            let (result, _) = try! processor.evaluate (setElement: $0)
             return result
         }
         
