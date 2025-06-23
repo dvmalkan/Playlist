@@ -252,7 +252,7 @@ private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -
         }
     }
     
-    return try! StaticPlaylist (name: ALL_EMBEDDED_PLAYLIST_NAME, description: ALL_EMBEDDED_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
+    return try! StaticPlaylist (name: ALL_EMBEDDED_PLAYLIST_NAME, description: ALL_EMBEDDED_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
 }
 
 @available(iOS 15.0, *)

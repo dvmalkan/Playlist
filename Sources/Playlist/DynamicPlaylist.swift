@@ -14,11 +14,11 @@ public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
     
-    public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) throws {
+    public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
         
-        try super.init (name: name, description: description, isReadOnly: false)
+        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
     }
     
     // TBD: Check for circular dependency
@@ -67,30 +67,29 @@ public class DynamicPlaylist: Playlist {
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public static func getImage () -> Image {
-        return Image (systemName: "camera.filters")
+    public static func getDynamicImage () -> Image {
+        return Image (systemName: "music.quarternote.3")
     }
     
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public static func getUIImage () -> UIImage? {
-        let image = UIImage (systemName: "camera.filters")
-        return image
+    public static func getDynamicUIImage () -> UIImage? {
+        return UIImage (systemName: "music.quarternote.3")
     }
 #endif
 
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public override func getImage () -> Image? {
-        return DynamicPlaylist.getImage ()
+        return DynamicPlaylist.getDynamicImage ()
     }
 
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public override func getUIImage () -> UIImage? {
-        return DynamicPlaylist.getUIImage ()
+        return DynamicPlaylist.getDynamicUIImage ()
     }
 #endif
 }
@@ -124,10 +123,12 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         try! playlistDb.updateDynamicPlaylistFilterExpression (playlistName: name, filterExpression: filterExpression)
     }
     
+    // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.
     func setFilterExpressionOnLoad (filterExpression: String?) {
         super.setFilterExpression (filterExpression: filterExpression)
     }
         
+    // Call super's setBasePlaylist rather than this one, to avoid saving the playlist back into the database.
     func setBasePlaylistOnLoad (basePlaylist: Playlist?) {
         super.setBasePlaylist( basePlaylist: basePlaylist)
     }

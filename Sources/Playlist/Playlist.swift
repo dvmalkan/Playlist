@@ -20,13 +20,15 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public private(set) var lastPlayTime: String? = nil // The last time a playable from this playlist was played. Stored as a ISO 8601 string.
 
     public let id = UUID ()
-    public let isReadOnly: Bool
+    public let isReadOnly: Bool     // Read-only playlists cannot be modified, such as for a StaticPlaylist's its Playables list cannot be changed
+    public let canBeRenamed: Bool   // Playlists can be renamed. This is independent of its isReadOnly property.
+    public let canBeDeleted: Bool   // Playlists can be deleted. This is independent of its isReadOnly property.
     public var selectionId: Int?
 
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
 
-    init (name: String, description: String,isReadOnly: Bool = false, selectionId: Int? = nil, playables: [Playable]? = nil) throws {
+    init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, selectionId: Int? = nil, playables: [Playable]? = nil) throws {
         if name == "" {
             throw ErrorPlaylistCreate.NullName ("Playlist should have a name")
         }
@@ -34,6 +36,8 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.name = name
         self.description = description
         self.isReadOnly = isReadOnly
+        self.canBeRenamed = canBeRenamed
+        self.canBeDeleted = canBeDeleted
         self.selectionId = selectionId
         self.playables = playables
     }

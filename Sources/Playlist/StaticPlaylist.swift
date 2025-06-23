@@ -11,8 +11,8 @@ import SwiftUI
 @available(iOS 13.0, *)
 public class StaticPlaylist: Playlist {
     
-    public init (name: String, description: String, isReadOnly: Bool = false, playables: [Playable]? = nil) throws {
-        try super.init (name: name, description: description, isReadOnly: isReadOnly)
+    public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, playables: [Playable]? = nil) throws {
+        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
         
         self.playables = playables
     }
@@ -92,7 +92,7 @@ class PersistentStaticPlaylist: StaticPlaylist {
     
     init (playlistDb: PlaylistDb, name: String, description: String, playables: [Playable]? = nil, loading: Bool = false) throws {
         self.playlistDb = playlistDb
-        try super.init (name: name, description: description, isReadOnly: false, playables: playables)
+        try super.init (name: name, description: description, isReadOnly: false, canBeRenamed: true, canBeDeleted: true, playables: playables)
         
         if !loading {
             try playlistDb.saveStaticPlaylist (playlistName: name)

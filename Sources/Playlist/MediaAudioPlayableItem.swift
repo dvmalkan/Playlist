@@ -60,7 +60,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     
     guard let items else {
         print ("No songs founds on device")
-        return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
+        return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
     }
     
     for item in items {
@@ -89,7 +89,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
             }
         }
     }
-    return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, playables: playableList)
+    return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
 }
 
 private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {

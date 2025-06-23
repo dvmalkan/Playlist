@@ -28,8 +28,9 @@ public class PlayablesManager: ObservableObject {
     
     public let allPlaylist: StaticPlaylist
     public private(set) var basePlaylist: Playlist
+    private let playlistManager: PlaylistManager
     private let settings: PlaylistSettings
-    private var playlistDb: PlaylistDb?
+    private let playlistDb: PlaylistDb?
 
     private var currentPlaylist: DynamicPlaylist
     private var listPlayableDict: [UUID: ListPlayable]
@@ -49,9 +50,10 @@ public class PlayablesManager: ObservableObject {
     public private(set) var groupBy: GroupBy
 
     @available(iOS 17.0, *)
-    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
-        self.basePlaylist = basePlaylist
+        self.basePlaylist = basePlaylist    // This is only a temporary setting. The actual basePlaylist will be set later.
+        self.playlistManager = playlistManager
         self.settings = settings
         self.playlistDb = playlistDb
         
@@ -67,12 +69,15 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
+        
+        // Now properly set the basePlaylist
+        self.set (basePlaylist: basePlaylist, propagateChange: false)
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb) -> PlayablesManager {
+    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb) -> PlayablesManager {
         if sharedInstance == nil {
-            sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, settings: settings, playlistDb: playlistDb)
+            sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, playlistManager: playlistManager, settings: settings, playlistDb: playlistDb)
         }
         
         return sharedInstance!
@@ -87,7 +92,18 @@ public class PlayablesManager: ObservableObject {
             return
         }
         
-        self.basePlaylist = basePlaylist
+        if let historyPlaylist = basePlaylist as? HistoryPlaylist {
+            self.basePlaylist = historyPlaylist.basePlaylist!
+            if let filterExpression = historyPlaylist.filterExpression, !filterExpression.isEmpty {
+                self.filterText = filterExpression
+                setfilterExpression (filterText: filterExpression)
+            }
+        } else {
+            self.basePlaylist = basePlaylist
+            self.filterText = ""
+            setfilterExpression (filterText: "")
+        }
+        
         self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         
         if propagateChange {
@@ -476,7 +492,7 @@ public class PlayablesManager: ObservableObject {
     
     private func setAndPlay (newListPlayable: ListPlayable) {
         guard let selectedListPlayable = self.selectedListPlayable else {
-            debugPrint("selectedListPlayable is nil")
+            debugPrint ("selectedListPlayable is nil")
             return
         }
         
@@ -638,13 +654,26 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updatePlaylistHistory () {
+        // Update the history playlist with the current basePlaylist.
+        var lastPlaylist = self.basePlaylist
+        
+        // If filterExpression is set, then we need to work with a HistoryPlaylist
+        if let filterExpression = self.currentPlaylist.filterExpression, !filterExpression.isEmpty {
+            let playlistName = "\(basePlaylist.name) - \(filterExpression)"
+            var historyPlaylist: Playlist? = self.playlistManager.getPlaylist (playlistName: playlistName)
+            if historyPlaylist == nil {
+                // Create a new HistoryPlaylist
+                historyPlaylist = try! self.playlistManager.createHistoryPlaylist (name: playlistName, description: "", basePlaylist: self.basePlaylist, filterExpression: filterExpression, propagateChange: true)
+            }
+            lastPlaylist = historyPlaylist!
+        }
         
         let now = Date()
         let formatter = ISO8601DateFormatter ()
         let lastPlayTime = formatter.string (from: now)
 
-        basePlaylist.set (lastPlayTime: lastPlayTime)
-        try! playlistDb?.updatePlaylistLastPlayTime (playlistName: basePlaylist.name, lastPlayTime: lastPlayTime)
+        lastPlaylist.set (lastPlayTime: lastPlayTime)
+        try! playlistDb?.updatePlaylistLastPlayTime (playlistName: lastPlaylist.name, lastPlayTime: lastPlayTime)
     }
 }
 

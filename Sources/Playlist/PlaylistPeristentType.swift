@@ -8,4 +8,5 @@
 public enum PlaylistPersistentType: String {
     case Static = "s"
     case Dynamic = "d"
+    case History = "h"
 }
