@@ -80,12 +80,12 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func checkIfPlaylistExists (playlistName: String) -> Bool {
-        if playlistDict == nil { return false }
-        return playlistDict![caseInsensitive: playlistName] != nil
+        guard let playlistDict else { return false }
+        return playlistDict[caseInsensitive: playlistName] != nil
     }
     
     public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
-        if playlistDict == nil { return }
+        if playlistDict == nil { return }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
         
         playlistDict!.removeValue (forKey: playlist.name)
         try playlistDb?.deletePlaylist (playlistName: playlist.name)
@@ -97,7 +97,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
-        if playlistDict == nil {
+        if playlistDict == nil {            // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
             throw ErrorPlaylistRename.DoesNotExist ("Playlist \(playlist.name) does not exist")
         }
         
@@ -105,7 +105,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             throw ErrorPlaylistRename.AlreadyExists ("Playlist \(newName) already exists")
         }
 
-        playlistDict!.removeValue(forKey: playlist.name)
+        playlistDict!.removeValue (forKey: playlist.name)
         try playlist.setName (newName: newName, propagateChange: propagateChange)
         playlistDict![playlist.name] = playlist
 
@@ -198,8 +198,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public func getPlaylists (filterText: String) -> [Playlist] {
         var playlists = [Playlist] ()
         
-        if playlistDict == nil { return playlists }
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return playlists }
+        for playlist in playlistDict.values {
             playlist.selectionId = nil
             playlists.append (playlist)
         }
@@ -227,8 +227,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (id: UUID) -> Playlist? {
-        if playlistDict == nil { return nil }
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return nil }
+        for playlist in playlistDict.values {
             if playlist.id == id {
                 return playlist
             }
@@ -237,8 +237,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (selectionId: Int) -> Playlist? {
-        if playlistDict == nil { return nil }
-        for playlist in playlistDict!.values {
+        guard let playlistDict else { return nil }
+        for playlist in playlistDict.values {
             if playlist.selectionId != nil {
                 if playlist.selectionId == selectionId {
                     return playlist
@@ -249,8 +249,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (playlistName: String) -> Playlist? {
-        if playlistDict == nil { return nil }
-        return playlistDict?[caseInsensitive: playlistName]
+        guard let playlistDict else { return nil }
+        return playlistDict[caseInsensitive: playlistName]
     }
     
     // Implementation of PlayableProvider

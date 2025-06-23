@@ -191,7 +191,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func clearGroupByData () {
-        guard let listPlayables = self.listPlayables else { return }
+        guard let listPlayables else { return }
         for listPlayable in listPlayables {
             listPlayable.setGroupByPropertyValue (value: nil)
             listPlayable.listPlayableGroup = nil
@@ -199,7 +199,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIds () {
-        guard let listPlayables = self.listPlayables else { return }
+        guard let listPlayables else { return }
         var id = 0
         for listPlayable in listPlayables {
             listPlayable.id = id
@@ -293,7 +293,7 @@ public class PlayablesManager: ObservableObject {
 
     // Update GroupByPropertyValues and Sort Priorities for listPlayable in listPlaybles1
     private func updateGroupByPropertyValuesAndSortPriorities () {
-        guard let listPlayables = self.listPlayables else { return }
+        guard let listPlayables else { return }
         
         let groupByProperty = self.groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
@@ -322,7 +322,7 @@ public class PlayablesManager: ObservableObject {
         
         self.listPlayableGroups = [ListPlayableGroup] ()
         
-        guard let listPlayables = self.listPlayables else { return }
+        guard let listPlayables else { return }
         
         var startId: Int?
         var prevPropertyValue: String?
@@ -376,7 +376,7 @@ public class PlayablesManager: ObservableObject {
     // This function is only for internal use.
     private func getListPlayables (from: Int, to: Int) -> [ListPlayable] {
         var subListPlayables = [ListPlayable] ()
-        guard let listPlayables = self.listPlayables else { return subListPlayables }
+        guard let listPlayables else { return subListPlayables }
         let count = listPlayables.count
         if count < from { return subListPlayables }
         
@@ -415,7 +415,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     public func play (fromStart: Bool) {
-        guard let selectedListPlayable = self.selectedListPlayable else { return }
+        guard let selectedListPlayable else { return }
         
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
             previousListPlayable!.playable.stop ()
@@ -469,7 +469,7 @@ public class PlayablesManager: ObservableObject {
     }
 
     public func playAt (atTime: Double) {
-        guard let selectedListPlayable = self.selectedListPlayable else { return }
+        guard let selectedListPlayable else { return }
         
         selectedListPlayable.playable.playAt (atTime: atTime)
         
@@ -485,13 +485,13 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func isExpanded (id: Int) -> Bool {
-        guard let listPlayables = self.listPlayables else { return false }
+        guard let listPlayables else { return false }
         guard let listPlayableGroup = listPlayables[id].listPlayableGroup else { return false }
         return listPlayableGroup.isExpanded
     }
     
     private func setAndPlay (newListPlayable: ListPlayable) {
-        guard let selectedListPlayable = self.selectedListPlayable else {
+        guard let selectedListPlayable else {
             debugPrint ("selectedListPlayable is nil")
             return
         }
@@ -537,7 +537,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func playNextOrPrevious (playNext: Bool) {
-        guard let selectedListPlayable = self.selectedListPlayable else {
+        guard let selectedListPlayable else {
             debugPrint ("selectedListPlayable is nil")
             return
         }
@@ -599,7 +599,7 @@ public class PlayablesManager: ObservableObject {
     }
 
     private func playNextOrPreviousGroup (playNext: Bool) {
-        guard let selectedListPlayable = self.selectedListPlayable else {
+        guard let selectedListPlayable else {
             debugPrint ("selectedPlayable is nil")
             return
         }
@@ -630,17 +630,17 @@ public class PlayablesManager: ObservableObject {
     // This is not relevant for MPMusicPlayerController. It has its own mind.
     // TBD: Move code into PlayableItem & then let each Item type decide to update accordingly.
     public func updateNowPlayingInfo () {
-        guard let listPlayable = self.selectedListPlayable else { return }
+        guard let selectedListPlayable else { return }
         var nowPlayingInfo = [String : Any]()
-        nowPlayingInfo[MPMediaItemPropertyTitle] = listPlayable.playable.name
-        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = listPlayable.playable.playableItem.getProperty (property: .Album)
-        nowPlayingInfo[MPMediaItemPropertyArtist] = listPlayable.playable.playableItem.getProperty (property: .Artist)
-        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = listPlayable.playable.getDuration ()
-        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = listPlayable.playable.getCurrentTime ()
+        nowPlayingInfo[MPMediaItemPropertyTitle] = selectedListPlayable.playable.name
+        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty (property: .Album)
+        nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty (property: .Artist)
+        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = selectedListPlayable.playable.getDuration ()
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = selectedListPlayable.playable.getCurrentTime ()
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
-        let uiImage = listPlayable.playable.playableItem.getUIImage ()
+        let uiImage = selectedListPlayable.playable.playableItem.getUIImage ()
         if uiImage != nil {
             nowPlayingInfo[MPMediaItemPropertyArtwork] =
             MPMediaItemArtwork (boundsSize: uiImage!.size) { size in
