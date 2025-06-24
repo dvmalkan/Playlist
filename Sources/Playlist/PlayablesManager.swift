@@ -88,10 +88,6 @@ public class PlayablesManager: ObservableObject {
     }
 
     public func set (basePlaylist: Playlist, propagateChange: Bool = false) {
-        if self.basePlaylist == basePlaylist {
-            return
-        }
-        
         if let historyPlaylist = basePlaylist as? HistoryPlaylist {
             self.basePlaylist = historyPlaylist.basePlaylist!
             if let filterExpression = historyPlaylist.filterExpression, !filterExpression.isEmpty {

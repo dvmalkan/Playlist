@@ -84,6 +84,26 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlistDict[caseInsensitive: playlistName] != nil
     }
     
+    private func isBasePlaylist (_ playlist: Playlist) -> Bool {
+        guard let playlistDict else { return false }
+        
+        for (_, currPlaylist) in playlistDict {
+            if let dynamicPlaylist = currPlaylist as? DynamicPlaylist {
+                if dynamicPlaylist.basePlaylist == playlist {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    
+    public func canBeDeleted (playlist: Playlist) -> Bool {
+        if !playlist.canBeDeleted { return false }
+        
+        // If playlist is a base playlist, it cannot be deleted.
+        return !isBasePlaylist (playlist)
+    }
+    
     public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
         
