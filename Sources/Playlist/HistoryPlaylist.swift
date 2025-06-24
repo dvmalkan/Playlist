@@ -66,6 +66,13 @@ class PersistentHistoryPlaylist: HistoryPlaylist {
         }
     }
     
+    override public func setName (newName: String, propagateChange: Bool = false) throws {
+        let oldName = self.name
+        try super.setName (newName: newName, propagateChange: propagateChange)
+        
+        try playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
+    }
+    
     // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.
     func setFilterExpressionOnLoad (filterExpression: String?) {
         super.setFilterExpression (filterExpression: filterExpression)

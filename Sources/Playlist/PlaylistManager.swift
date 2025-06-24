@@ -116,18 +116,56 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
     }
     
+    // Low-level function to rename a playlist.
+    private func renamePlaylistRaw (playlist: Playlist, oldName: String, newName: String, propagateChange: Bool = false) throws {
+        if playlistDict == nil { return }
+        
+        playlistDict!.removeValue (forKey: oldName)
+        try playlist.setName (newName: newName, propagateChange: propagateChange)
+        playlistDict![newName] = playlist
+    }
+    
+    private func renameHistoryPlaylists (newBaseName: String, propagateChange: Bool = false) throws {
+        do {
+            guard let playlistDict else { return }
+            
+            // Make a copy of the playlistDict, since we may be modifying the Dict.
+            let playlistArray = playlistDict.values
+            for playlist in playlistArray {
+                if let historyPlaylist = playlist as? HistoryPlaylist {
+                    let name = historyPlaylist.name
+                    let historyBaseName = historyPlaylist.basePlaylist?.name
+                    if historyBaseName == newBaseName {
+                        // Rename the history playlist
+                        try renamePlaylistRaw (playlist: historyPlaylist, oldName: name, newName: "\(newBaseName) - \(historyPlaylist.filterExpression!)", propagateChange: propagateChange)
+                    }
+                }
+            }
+        }
+        catch let error {
+            throw ErrorPlaylistRename.CannotRenameHistoryPlaylist ("Error in renaming history playlists: \(error)")
+        }
+    }
+
     public func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
         if playlistDict == nil {            // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
             throw ErrorPlaylistRename.DoesNotExist ("Playlist \(playlist.name) does not exist")
         }
-        
+        // A history playlist cannot be renamed, by the user.
+            // This is because it is derived from a base playlist and the history playlist name is derived from the base playlist name.
+        if let historyPlaylist = playlist as? HistoryPlaylist {
+            throw ErrorPlaylistRename.CannotRenameHistoryPlaylist ("Cannot rename a history playlist")
+        }
+
         if checkIfPlaylistExists (playlistName: newName) {
             throw ErrorPlaylistRename.AlreadyExists ("Playlist \(newName) already exists")
         }
 
-        playlistDict!.removeValue (forKey: playlist.name)
-        try playlist.setName (newName: newName, propagateChange: propagateChange)
-        playlistDict![playlist.name] = playlist
+        let oldName = playlist.name
+        
+        try renamePlaylistRaw (playlist: playlist, oldName: oldName, newName: newName, propagateChange: propagateChange)
+        
+        try renameHistoryPlaylists (newBaseName: newName, propagateChange: propagateChange)
 
         if propagateChange {
             self.objectWillChange.send ()
