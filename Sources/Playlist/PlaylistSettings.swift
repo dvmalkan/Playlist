@@ -31,6 +31,8 @@ public class PlaylistSettings {
     public private(set) var lastPlayed: LastPlayed
     public private(set) var loadAppleMusic: Bool = false
     
+    public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
+    
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
     public private(set) var maxCPUpNextListSize = 50

@@ -558,7 +558,13 @@ public class PlayablesManager: ObservableObject {
     }
 
     public func playPrevious () {
-        playNextOrPrevious (playNext: false)
+        // We play previous only within the first 3 seconds of the current song, otherwise restart the current song.
+        if let selectedListPlayable, selectedListPlayable.playable.getCurrentTime () < settings.playPreviousThreshold {
+            playNextOrPrevious (playNext: false)
+        } else {
+            // Restart the current song
+            play (fromStart: true)
+        }
     }
     
     // Returns the next (or previous) Group Id in 'Int'. The 'Bool' value represents if
