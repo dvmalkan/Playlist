@@ -423,7 +423,7 @@ public class PlayablesManager: ObservableObject {
         selectedListPlayable.playable.play ()
         updateIsPlaying ()
         
-        if self.previousListPlayable != self.selectedListPlayable {
+        if self.previousListPlayable != self.selectedListPlayable || fromStart {
             self.updateNowPlayingInfo ()
             self.updatePlaylistHistory ()
             self.previousListPlayable = self.selectedListPlayable
@@ -496,6 +496,7 @@ public class PlayablesManager: ObservableObject {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
             NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
 
             self.selectedListPlayable = newListPlayable
             play (fromStart: true)
