@@ -40,6 +40,8 @@ public class PlayablesManager: ObservableObject {
     
     @Published public var selectedListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
+    @Published public var isLiked: Bool
+    @Published public var isDisliked: Bool
     @Published public var filterText: String = ""
     public private(set) var repeatCurrent: Bool
     public private(set) var previousListPlayable: ListPlayable?
@@ -69,6 +71,8 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
+        self.isLiked = false
+        self.isDisliked = false
         
         // Now properly set the basePlaylist
         self.set (basePlaylist: basePlaylist, propagateChange: false)
@@ -123,9 +127,22 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    public func setSelectedListPlayable (playable: Playable) {
-        let listPlayable = listPlayableDict[playable.id]
-        self.selectedListPlayable = listPlayable
+    public func updateForSelectedChange (propagateChange: Bool = false) {
+        guard let selectedListPlayable = self.selectedListPlayable else {
+            return
+        }
+        
+        if let isLikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Like) {
+            self.isLiked = isLikedValue.bool ?? false
+        }
+        if let isDislikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Dislike) {
+            self.isDisliked = isDislikedValue.bool ?? false
+        }
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesSelectedChange, object: self.selectedListPlayable)
+        }
     }
     
     public func toggleRepeat (propagateChange: Bool = false) {
@@ -649,6 +666,36 @@ public class PlayablesManager: ObservableObject {
         MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
     }
     
+    public func isSelectedLikedImageName () -> String {
+        return self.isLiked ? "hand.thumbsup.fill" : "hand.thumbsup"
+    }
+    
+    public func isSelectedDislikedImageName () -> String {
+        return self.isDisliked ? "hand.thumbsdown.fill" : "hand.thumbsdown"
+    }
+
+    public func toggleSelectedLike (propagateChange: Bool = false) {
+        let listPlayable = self.selectedListPlayable
+        listPlayable?.playable.playableItem.toggleLike ()
+        self.isLiked = !self.isLiked
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesSelectedLikeChange, object: nil)
+        }
+    }
+    
+    public func toggleSelectedDislike (propagateChange: Bool = false) {
+        let listPlayable = self.selectedListPlayable
+        listPlayable?.playable.playableItem.toggleDislike ()
+        self.isDisliked = !self.isDisliked
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesSelectedDislikeChange, object: nil)
+        }
+    }
+    
     private func updatePlaylistHistory () {
         // Update the history playlist with the current basePlaylist.
         var lastPlaylist = self.basePlaylist
@@ -688,6 +735,9 @@ public extension Notification.Name {
     static let playablesGroupByChange = Notification.Name ("playablesGroupByChange")
     static let playablesSortOrderChange = Notification.Name ("playablesSortOrderChange")
     static let playablesGroupExpansionChange = Notification.Name ("playablesGroupExpansionChange")
+    static let playablesSelectedChange = Notification.Name ("playablesSelectedChange")
+    static let playablesSelectedLikeChange = Notification.Name ("playablesSelectedLikeChange")
+    static let playablesSelectedDislikeChange = Notification.Name ("playablesSelectedDislikeChange")
 }
 
 #if os(iOS)
