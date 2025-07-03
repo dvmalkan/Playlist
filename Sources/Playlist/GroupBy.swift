@@ -7,11 +7,12 @@
 
 import Foundation
 
-public enum GroupBy: String, Identifiable {
+public enum GroupBy: String, CaseIterable, Identifiable {
     
     public var id: String { self.rawValue }
     
     case Automatic = "Automatic"
+    case None = "None"
     case Album = "Album"
     case Artist = "Artist"
     case Composer = "Composer"
@@ -23,6 +24,8 @@ public enum GroupBy: String, Identifiable {
     public func getPlayableProperty () -> PlayableProperty {
         switch self {
         case .Automatic:
+            return PlayableProperty.Name
+        case .None:
             return PlayableProperty.Name
         case .Album:
             return PlayableProperty.Album
@@ -39,10 +42,6 @@ public enum GroupBy: String, Identifiable {
         case .Source:
             return PlayableProperty.ItemType
         }
-    }
-    
-    static func getAll () -> [GroupBy] {
-        return [.Automatic, .Album, .Artist, .Composer, .PlayCount, .Genre, .Year, .Source]
     }
 }
 
@@ -61,7 +60,8 @@ public class GroupByModel : Equatable, ObservableObject {
         if self.currentGroupBy == groupBy { return }
         self.currentGroupBy = groupBy
         if propagateChange {
-            self.broadcastChange ()
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .groupByChange, object: groupBy)
         }
     }
     
@@ -69,7 +69,7 @@ public class GroupByModel : Equatable, ObservableObject {
         for groupBy in self.groupByList {
             if groupBy.rawValue != rawValue { continue }
             
-            setCurrentFrom (groupBy: groupBy)
+            setCurrentFrom (groupBy: groupBy, propagateChange: propagateChange)
             return
         }
         debugPrint ("Could not set currentGroupBy from \(rawValue)")
@@ -77,7 +77,7 @@ public class GroupByModel : Equatable, ObservableObject {
     
     // Return the list of stored GroupBy's and the current GroupBy
     public static func load () -> GroupByModel {
-        let groupByList = GroupBy.getAll ()
+        let groupByList = GroupBy.allCases
         let currentGroupBy = groupByList[0]
         
         let groupByModel = GroupByModel (groupByList: groupByList, currentGroupBy: currentGroupBy)
@@ -88,8 +88,8 @@ public class GroupByModel : Equatable, ObservableObject {
     public static func == (lhs: GroupByModel, rhs: GroupByModel) -> Bool {
         return lhs.currentGroupBy == rhs.currentGroupBy
     }
-    
-    public func broadcastChange () {
-        self.objectWillChange.send ()
-    }
 }
+public extension Notification.Name {
+    static let groupByChange = Notification.Name ("groupByChange")
+}
+

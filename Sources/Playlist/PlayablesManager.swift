@@ -47,7 +47,7 @@ public class PlayablesManager: ObservableObject {
     private var inEditMode: Bool?
     
     public var sortOrder: PlayableSortOrder
-    public private(set) var groupBy: GroupBy
+    @Published public private(set) var groupBy: GroupBy
 
     @available(iOS 17.0, *)
     private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
@@ -60,7 +60,7 @@ public class PlayablesManager: ObservableObject {
         self.inEditMode = false
         
         self.sortOrder = .Recommended
-        self.groupBy = .Automatic
+        self.groupBy = settings.groupByModel.currentGroupBy
         
         self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         self.listPlayableDict = [UUID: ListPlayable] ()
@@ -72,6 +72,8 @@ public class PlayablesManager: ObservableObject {
         
         // Now properly set the basePlaylist
         self.set (basePlaylist: basePlaylist, propagateChange: false)
+        
+        NotificationCenter.default.addObserver (self, selector: #selector (self.groupByChange), name: .groupByChange, object: nil)
     }
     
     @discardableResult
@@ -105,20 +107,6 @@ public class PlayablesManager: ObservableObject {
         if propagateChange {
             self.objectWillChange.send ()
             NotificationCenter.default.post (name: .basePlaylistChange, object: nil)
-        }
-    }
-    
-    public func set (groupBy: GroupBy, propagateChange: Bool = false) {
-        if self.groupBy == groupBy { return }
-        
-        self.groupBy = groupBy
-        self.listPlayableGroups = nil
-        clearGroupByData ()
-        updateAll ()
-        
-        if propagateChange {
-            self.objectWillChange.send ()
-            NotificationCenter.default.post (name: .playablesGroupByChange, object: groupBy)
         }
     }
     
@@ -263,23 +251,28 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = listPlayables
     }
     
-    private func getGroupByPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
+    private func getGroupByPropertyValue (listPlayable: ListPlayable, groupBy: GroupBy) -> String? {
         let playable = listPlayable.playable
         let playableItem = playable.playableItem
         var value: String? = nil
         let matchDetails = playable.matchDetails
-        if groupByProperty == .Name {
+        if groupBy == .Automatic {
             if matchDetails != nil && matchDetails?.type != .Error {
                 value = playable.matchDetails?.details
             }
-        } else {
+        } else if groupBy != .None {
+            let groupByProperty = groupBy.getPlayableProperty ()
             value = playableItem.getProperty (property: groupByProperty)
         }
         return value
     }
     
-    private func getGroupBySecondaryPropertyValue (listPlayable: ListPlayable, groupByProperty: PlayableProperty) -> String? {
-        if groupByProperty != .Album { return nil }
+    private func getGroupBySecondaryPropertyValue (listPlayable: ListPlayable, groupBy: GroupBy) -> String? {
+        // Secondary property is only relevant for Album groupBy.
+        if groupBy != .Album { return nil }
+        
+        // For Album groupBy, the secondary property is Track.
+        let groupByProperty = self.groupBy.getPlayableProperty ()
         var secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
         if nil != secondaryValue && secondaryValue! == "0" {
             secondaryValue = nil
@@ -293,8 +286,8 @@ public class PlayablesManager: ObservableObject {
         
         let groupByProperty = self.groupBy.getPlayableProperty ()
         for listPlayable in listPlayables {
-            let value = getGroupByPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
-            let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupByProperty: groupByProperty)
+            let value = getGroupByPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
+            let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
             let sortPriority = listPlayable.calculateSortPriority (groupByProperty: groupByProperty)
@@ -678,6 +671,16 @@ public class PlayablesManager: ObservableObject {
         lastPlaylist.set (lastPlayTime: lastPlayTime)
         try! playlistDb?.updatePlaylistLastPlayTime (playlistName: lastPlaylist.name, lastPlayTime: lastPlayTime)
     }
+    
+    @objc func groupByChange (notification: NSNotification) {
+        if self.groupBy == settings.groupByModel.currentGroupBy { return }
+        
+        self.groupBy = settings.groupByModel.currentGroupBy
+        self.listPlayableGroups = nil
+        clearGroupByData ()
+        updateAll ()
+    }
+    
 }
 
 public extension Notification.Name {
