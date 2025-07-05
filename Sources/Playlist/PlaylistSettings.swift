@@ -33,6 +33,10 @@ public class PlaylistSettings {
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
+    public private(set) var sortStringMatchWeight: Double = 10  // Weight for string match in sorting
+    public private(set) var sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
+    public private(set) var sortLikeDislikeWeight: Double = 100 // Weight for "Like"/"Dislike" property in sorting
+
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
     public private(set) var maxCPUpNextListSize = 50

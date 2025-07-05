@@ -43,14 +43,15 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         self.sortPriority = sortPriority
     }
         
-    // The string match value is the raw value of the stringMatch property of the Playable's matchDetails multiplied by 10.
-    private func getStringMatchValue (groupByProperty: PlayableProperty) -> Double? {
-    var value: Double? = nil
-    let matchDetails = self.playable.matchDetails
+    // The string match value is the raw value of the stringMatch property of the Playable's matchDetails multiplied by its stringMatchWeight.
+    private func getStringMatchWeight (groupByProperty: PlayableProperty, stringMatchWeight: Double) -> Double {
+        var value: Double = 0.0
+        
+        let matchDetails = self.playable.matchDetails
         if matchDetails != nil && matchDetails?.type != .Error {
             let rawValue = self.playable.matchDetails?.stringMatch.rawValue
             if let rawValue {
-                value = Double (rawValue) * 10.0
+                value = Double (rawValue) * stringMatchWeight
             }
         }
         
@@ -58,49 +59,34 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     }
     
     // Sort priority is based on:
-    // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority. Call this sm = string match.
-    // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it.
-    //      If Like is true, then sm value is raised by 300%.
-    //      If Dislike is true, then the result 100 is subtracted from the sort priority.
-    // (3) The Playable's playcount. The higher the count, the lower its sort priority. Call this pc = play count.
-    // The resulting sort priority = (10 / 10^pc) + sm
-    public func calculateSortPriority (groupByProperty: PlayableProperty) -> Double? {
-        let stringMatchValue = getStringMatchValue (groupByProperty: groupByProperty)       // "sm"
+    // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority.
+    // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it, by the appropriate weightage in Settings
+    // (3) The Playable's playcount. The higher the count, the lower its sort priority.
+    public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> Double? {
+        let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
+        
+        var playCountWeight: Double = playlistSettings.sortPlayCountWeight
         let playCountProperty = self.playable.playableItem.getProperty (property: .PlayCount)
-
-        var playCountSortValue: Double? = nil       // "pc"
         if let playCountProperty {
             let playCount = Double (playCountProperty)
             if let playCount {
-                playCountSortValue = 10.0 / pow (10.0, playCount)
+                playCountWeight = playlistSettings.sortPlayCountWeight / (playCount + 1)
             }
         }
         
-        var dislikeValue = 0.0
+        var likeDislikeWeight = 0.0
+        if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
+            if likeProperty == "true" {
+                likeDislikeWeight = playlistSettings.sortLikeDislikeWeight
+            }
+        }
         if let dislikeProperty = self.playable.playableItem.getProperty (property: .Dislike) {
             if dislikeProperty == "true" {
-                dislikeValue = -100.0
+                likeDislikeWeight = -playlistSettings.sortLikeDislikeWeight
             }
         }
         
-        if var stringMatchValue {
-            if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
-                if likeProperty == "true" {
-                    stringMatchValue = stringMatchValue * 3.0 // Like raises the string-match value by 300%.
-                }
-            }
-            
-            if let playCountSortValue {
-                return stringMatchValue + playCountSortValue + dislikeValue
-            }
-            else {
-                return stringMatchValue + dislikeValue
-            }
-        } else if let playCountSortValue {
-            return playCountSortValue + dislikeValue
-        } else {
-            return dislikeValue
-        }
+        return stringMatchWeight + playCountWeight + likeDislikeWeight
     }
     
     // Compare two ListPlayables based by the following priority order:

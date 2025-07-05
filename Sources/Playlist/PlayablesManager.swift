@@ -305,7 +305,7 @@ public class PlayablesManager: ObservableObject {
             let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
-            let sortPriority = listPlayable.calculateSortPriority (groupByProperty: groupByProperty)
+            let sortPriority = listPlayable.calculateSortPriority (groupByProperty: groupByProperty, playlistSettings: self.settings)
             listPlayable.set (sortPriority: sortPriority)
         }
     }
