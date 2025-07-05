@@ -40,8 +40,7 @@ public class PlayablesManager: ObservableObject {
     
     @Published public var selectedListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
-    @Published public var isLiked: Bool
-    @Published public var isDisliked: Bool
+    @Published public var isLikedOrDisliked: PlayableLikeOrDislike
     @Published public var filterText: String = ""
     public private(set) var repeatCurrent: Bool
     public private(set) var previousListPlayable: ListPlayable?
@@ -71,8 +70,7 @@ public class PlayablesManager: ObservableObject {
         self.listPlayableGroups = nil
         self.isPlaying = false
         self.repeatCurrent = false
-        self.isLiked = false
-        self.isDisliked = false
+        self.isLikedOrDisliked = .None
         
         // Now properly set the basePlaylist
         self.set (basePlaylist: basePlaylist, propagateChange: false)
@@ -132,11 +130,11 @@ public class PlayablesManager: ObservableObject {
             return
         }
         
-        if let isLikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Like) {
-            self.isLiked = isLikedValue.bool ?? false
+        if let isLikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Like), let isLiked = isLikedValue.bool {
+            self.isLikedOrDisliked = .Like
         }
-        if let isDislikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Dislike) {
-            self.isDisliked = isDislikedValue.bool ?? false
+        if let isDislikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Dislike), let isDisliked = isDislikedValue.bool {
+            self.isLikedOrDisliked = .Dislike
         }
         
         if propagateChange {
@@ -667,32 +665,32 @@ public class PlayablesManager: ObservableObject {
     }
     
     public func isSelectedLikedImageName () -> String {
-        return self.isLiked ? "hand.thumbsup.fill" : "hand.thumbsup"
+        return self.isLikedOrDisliked == .Like ? "hand.thumbsup.fill" : "hand.thumbsup"
     }
     
     public func isSelectedDislikedImageName () -> String {
-        return self.isDisliked ? "hand.thumbsdown.fill" : "hand.thumbsdown"
+        return self.isLikedOrDisliked == .Dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown"
     }
 
     public func toggleSelectedLike (propagateChange: Bool = false) {
         let listPlayable = self.selectedListPlayable
         listPlayable?.playable.playableItem.toggleLike ()
-        self.isLiked = !self.isLiked
+        self.isLikedOrDisliked = self.isLikedOrDisliked == .Like ? .None : .Like
         
         if propagateChange {
             self.objectWillChange.send ()
-            NotificationCenter.default.post (name: .playablesSelectedLikeChange, object: nil)
+            NotificationCenter.default.post (name: .playablesSelectedLikeDislikeChange, object: nil)
         }
     }
     
     public func toggleSelectedDislike (propagateChange: Bool = false) {
         let listPlayable = self.selectedListPlayable
         listPlayable?.playable.playableItem.toggleDislike ()
-        self.isDisliked = !self.isDisliked
+        self.isLikedOrDisliked = self.isLikedOrDisliked == .Dislike ? .None : .Dislike
         
         if propagateChange {
             self.objectWillChange.send ()
-            NotificationCenter.default.post (name: .playablesSelectedDislikeChange, object: nil)
+            NotificationCenter.default.post (name: .playablesSelectedLikeDislikeChange, object: nil)
         }
     }
     
@@ -736,8 +734,7 @@ public extension Notification.Name {
     static let playablesSortOrderChange = Notification.Name ("playablesSortOrderChange")
     static let playablesGroupExpansionChange = Notification.Name ("playablesGroupExpansionChange")
     static let playablesSelectedChange = Notification.Name ("playablesSelectedChange")
-    static let playablesSelectedLikeChange = Notification.Name ("playablesSelectedLikeChange")
-    static let playablesSelectedDislikeChange = Notification.Name ("playablesSelectedDislikeChange")
+    static let playablesSelectedLikeDislikeChange = Notification.Name ("playablesSelectedLikeDislikeChange")
 }
 
 #if os(iOS)
