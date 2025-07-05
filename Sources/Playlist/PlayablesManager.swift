@@ -131,9 +131,9 @@ public class PlayablesManager: ObservableObject {
         }
         
         if let isLikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Like), let isLiked = isLikedValue.bool {
-            self.isLikedOrDisliked = .Like
+            self.isLikedOrDisliked = isLiked ? .Like : .None
         }
-        if let isDislikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Dislike), let isDisliked = isDislikedValue.bool {
+        if self.isLikedOrDisliked == .None, let isDislikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Dislike), let isDisliked = isDislikedValue.bool, isDisliked {
             self.isLikedOrDisliked = .Dislike
         }
         
