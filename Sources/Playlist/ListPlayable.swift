@@ -20,12 +20,14 @@ import Foundation
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public var id: Int
     public let playable: Playable
-    public private(set) var groupByPropertyValue: String?
-    public private(set) var groupByPropertySecondaryValue: String?
-    public private(set) var groupByPlayCount: Int = 0 // The average play count of the ListPlayables with same groupByPropertyValue.
-    public private(set) var sortPriority: Double?
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
+    
+    public private(set) var groupByPropertyValue: String?
+    public private(set) var groupByPropertySecondaryValue: String?
+    
+    public private(set) var sortPriority: Double = 0.0
+    public private(set) var groupBySortPriority: Double = 0.0   // The average of group's ListPlayables sort priority
 
     public init (id: Int, playable: Playable) {
         self.id = id
@@ -39,7 +41,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         self.groupByPropertySecondaryValue = secondaryValue
     }
     
-    public func set (sortPriority: Double?) {
+    public func set (sortPriority: Double) {
         self.sortPriority = sortPriority
     }
         
@@ -62,7 +64,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority.
     // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it, by the appropriate weightage in Settings
     // (3) The Playable's playcount. The higher the count, the lower its sort priority.
-    public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> Double? {
+    public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> Double {
         let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
         
         var playCountWeight: Double = playlistSettings.sortPlayCountWeight
@@ -86,7 +88,10 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             }
         }
         
-        return stringMatchWeight + playCountWeight + likeDislikeWeight
+        let totalWeight = stringMatchWeight + playCountWeight + likeDislikeWeight
+        
+        // After calculating totalWeight, we randomize it a little bit to generate a shuffle effect.
+        return totalWeight * Double.random(in: -playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
     }
     
     // Compare two ListPlayables based by the following priority order:
@@ -110,13 +115,12 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             return ComparisonResult.orderedDescending
         } else { // both values are not nil
             // First compare against groupByPlayCount.
-            let playCount0 = listPlayable0.groupByPlayCount
-            let playCount1 = listPlayable1.groupByPlayCount
-            // Higher the play count, lower the sort priority.
-            if playCount0 < playCount1 {
-                return ComparisonResult.orderedAscending
-            } else if playCount1 < playCount0 {
+            let groupBySortPriority0 = listPlayable0.groupBySortPriority
+            let groupBySortPriority1  = listPlayable1.groupBySortPriority
+            if groupBySortPriority0 < groupBySortPriority1  {
                 return ComparisonResult.orderedDescending
+            } else if groupBySortPriority1  < groupBySortPriority0 {
+                return ComparisonResult.orderedAscending
             }
             
             // If groupByPlayCount is same, compare the groupByPropertyValue.
@@ -147,20 +151,10 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             let sortPriority0 = listPlayable0.sortPriority
             let sortPriority1 = listPlayable1.sortPriority
             
-            if sortPriority0 == nil {
-                if sortPriority1 == nil { // both values are nil
-                    // Nothing to do here.
-                } else { // sortPriority1 is not nil, sortPriority0 is nil
-                    return ComparisonResult.orderedDescending
-                }
-            } else if sortPriority1 == nil { // sortPriority1 is nil, sortPriority0 is not nil
+            if sortPriority0 < sortPriority1 {
+                return ComparisonResult.orderedDescending
+            } else if sortPriority1 < sortPriority0 {
                 return ComparisonResult.orderedAscending
-            } else { // both sortPriorities are not nil
-                if sortPriority0! < sortPriority1! {
-                    return ComparisonResult.orderedDescending
-                } else if sortPriority1! < sortPriority0! {
-                    return ComparisonResult.orderedAscending
-                }
             }
         }
         
@@ -213,16 +207,15 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         if sortOrder != .Shuffle {
             for (_, listPlayables) in groupByDict {
                 // Calculate the groupByPlayCount for each group.
-                var groupByPlayCount = 0
+                var groupBySortPriority: Double = 0.0
                 for listPlayable in listPlayables {
-                    if let playCountProperty = listPlayable.playable.playableItem.getProperty (property: .PlayCount) {
-                        let playCount = Int (playCountProperty) ?? 0
-                        groupByPlayCount += playCount
-                    }
+                    groupBySortPriority += listPlayable.sortPriority
                 }
-                groupByPlayCount = groupByPlayCount / listPlayables.count   // Average play count for the group.
+                
+                groupBySortPriority = groupBySortPriority / Double(listPlayables.count)   // Average sort priority for the group.
+                
                 for listPlayable in listPlayables {
-                    listPlayable.groupByPlayCount = groupByPlayCount
+                    listPlayable.groupBySortPriority = groupBySortPriority
                 }
             }
         }
