@@ -92,20 +92,19 @@ public class PlayablesManager: ObservableObject {
     }
 
     public func set (basePlaylist: Playlist, propagateChange: Bool = false) {
+        self.filterText = ""
         if let historyPlaylist = basePlaylist as? HistoryPlaylist {
             self.basePlaylist = historyPlaylist.basePlaylist!
             if let filterExpression = historyPlaylist.filterExpression, !filterExpression.isEmpty {
                 self.filterText = filterExpression
-                setfilterExpression (filterText: filterExpression)
             }
         } else {
             self.basePlaylist = basePlaylist
-            self.filterText = ""
-            setfilterExpression (filterText: "")
         }
         
-        self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
-        
+        self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: self.basePlaylist)
+        setfilterExpression (filterText: filterText)
+
         if propagateChange {
             self.objectWillChange.send ()
             NotificationCenter.default.post (name: .basePlaylistChange, object: nil)

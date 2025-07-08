@@ -22,10 +22,6 @@ public enum PlayableProperty: String {
     case Track = "track"
     case Year = "year"
 
-    static func getAll () -> [PlayableProperty] {
-        return [.Album, .Artist, .AlbumArtist, .Composer, .Dislike, .Genre, .ItemType, .Language, .Like, .Name, .PlayCount, .Title, .Track, .Year]
-    }
-    
     static func getAllForSetExpression () -> [PlayableProperty] {
         return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .ItemType, .Language, .Title, .Track]
     }
