@@ -38,6 +38,7 @@ public class PlaylistSettings {
     public private(set) var sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
     public private(set) var sortShuffleUpperLimit: Double = 1.2 // Upper limit for "Shuffle" property in sorting
+    public private(set) var sortShuffleFactor: Double = 1.0     // Factor that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
 
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
@@ -50,6 +51,17 @@ public class PlaylistSettings {
         
         self.autoStart = false
         self.lastPlayed = LastPlayed ()
+    }
+    
+    public func set (sortShuffleFactor: Double) {
+        guard sortShuffleFactor >= 0.0 && sortShuffleFactor <= 1.0 else {
+            debugPrint ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
+            return
+        }
+        
+        self.sortShuffleFactor = sortShuffleFactor
+        self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
+        debugPrint ("sortShuffleFactor set to \(sortShuffleFactor), lower limit: \(sortShuffleLowerLimit)")
     }
     
     public static func sharedInit () -> PlaylistSettings {
