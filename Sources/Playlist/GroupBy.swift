@@ -11,8 +11,8 @@ public enum GroupBy: String, CaseIterable, Identifiable {
     
     public var id: String { self.rawValue }
     
-    case Automatic = "Automatic"
     case None = "None"
+    case Automatic = "Automatic"
     case Album = "Album"
     case Artist = "Artist"
     case Composer = "Composer"
