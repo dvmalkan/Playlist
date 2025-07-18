@@ -507,8 +507,6 @@ public class PlayablesManager: ObservableObject {
 
             self.selectedListPlayable = newListPlayable
             play (fromStart: true)
-
-            self.settings.set (lastPlayable: selectedListPlayable.playable)
         } else {    // Else condition is true when a Playlist has only one Playable
             // In this case, we directly re-play the selection, since the List's
             // OnChange(selection) condition will not be triggered.

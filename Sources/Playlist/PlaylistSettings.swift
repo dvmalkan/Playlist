@@ -9,10 +9,6 @@ import Foundation
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
-public class LastPlayed {
-    public fileprivate(set) var playlist: Playlist?
-    public fileprivate(set) var playable: Playable?
-}
 
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
@@ -27,8 +23,6 @@ public class PlaylistSettings {
     private var playlistDb: PlaylistDb?
     
     public private(set) var groupByModel: GroupByModel
-    public private(set) var autoStart: Bool
-    public private(set) var lastPlayed: LastPlayed
     public private(set) var loadAppleMusic: Bool = false
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
@@ -48,9 +42,6 @@ public class PlaylistSettings {
         self.playlistDb = playlistDb
         
         self.groupByModel = GroupByModel.load ()
-        
-        self.autoStart = false
-        self.lastPlayed = LastPlayed ()
     }
     
     public func set (sortShuffleFactor: Double) {
@@ -61,7 +52,6 @@ public class PlaylistSettings {
         
         self.sortShuffleFactor = sortShuffleFactor
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
-        debugPrint ("sortShuffleFactor set to \(sortShuffleFactor), lower limit: \(sortShuffleLowerLimit)")
     }
     
     public static func sharedInit () -> PlaylistSettings {
@@ -74,17 +64,5 @@ public class PlaylistSettings {
     
     public static func shared () -> PlaylistSettings {
         return sharedInstance!
-    }
-
-    public func set (autoStart: Bool) {
-        self.autoStart = autoStart
-    }
-    
-    public func set (lastPlaylist: Playlist?) {
-        self.lastPlayed.playlist = lastPlaylist
-    }
-    
-    public func set (lastPlayable: Playable?) {
-        self.lastPlayed.playable = lastPlayable
     }
 }
