@@ -727,7 +727,6 @@ public class PlayablesManager: ObservableObject {
 
 public extension Notification.Name {
     static let basePlaylistChange = Notification.Name ("basePlaylistChange")
-    static let playablesGroupByChange = Notification.Name ("playablesGroupByChange")
     static let playablesSortOrderChange = Notification.Name ("playablesSortOrderChange")
     static let playablesGroupExpansionChange = Notification.Name ("playablesGroupExpansionChange")
     static let playablesSelectedChange = Notification.Name ("playablesSelectedChange")

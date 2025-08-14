@@ -77,14 +77,16 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         }
         
         var likeDislikeWeight = 0.0
-        if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
-            if likeProperty == "true" {
-                likeDislikeWeight = playlistSettings.sortLikeDislikeWeight
+        if playlistSettings.prioritizeLikeDislike {
+            if let likeProperty = self.playable.playableItem.getProperty (property: .Like) {
+                if likeProperty == "true" {
+                    likeDislikeWeight = playlistSettings.sortLikeDislikeWeight
+                }
             }
-        }
-        if let dislikeProperty = self.playable.playableItem.getProperty (property: .Dislike) {
-            if dislikeProperty == "true" {
-                likeDislikeWeight = -playlistSettings.sortLikeDislikeWeight
+            if let dislikeProperty = self.playable.playableItem.getProperty (property: .Dislike) {
+                if dislikeProperty == "true" {
+                    likeDislikeWeight = -playlistSettings.sortLikeDislikeWeight
+                }
             }
         }
         

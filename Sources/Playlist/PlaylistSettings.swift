@@ -23,7 +23,7 @@ public class PlaylistSettings {
     private var playlistDb: PlaylistDb?
     
     public private(set) var groupByModel: GroupByModel
-    public private(set) var loadAppleMusic: Bool = false
+    public private(set) var loadAppleMusic: Bool = true
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
@@ -33,6 +33,7 @@ public class PlaylistSettings {
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
     public private(set) var sortShuffleUpperLimit: Double = 1.2 // Upper limit for "Shuffle" property in sorting
     public private(set) var sortShuffleFactor: Double = 1.0     // Factor that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
+    public private(set) var prioritizeLikeDislike: Bool = false // If true, "Like"/"Dislike" property is prioritized property in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
 
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
@@ -52,6 +53,10 @@ public class PlaylistSettings {
         
         self.sortShuffleFactor = sortShuffleFactor
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
+    }
+    
+    public func set (prioritizeLikeDislike: Bool) {
+        self.prioritizeLikeDislike = prioritizeLikeDislike
     }
     
     public static func sharedInit () -> PlaylistSettings {
