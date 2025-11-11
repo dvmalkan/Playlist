@@ -10,10 +10,14 @@ import SetExpression
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
+
+/// A dynamic playlist that is based on a base playlist and a filter expression.
 public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
     
+    // The basePlaylist and filterExpression parameers are optional because ..
+    // when loading from a database, a DynamicPlaylist is first created without these properties, and then they are set later.
     public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
@@ -99,15 +103,28 @@ public class DynamicPlaylist: Playlist {
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb
     
-    init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, loading: Bool = false) throws {
+    // Initializer when loading from a database.
+    init (playlistDb: PlaylistDb, name: String, description: String) throws {
+        self.playlistDb = playlistDb
+        
+        try super.init (name: name, description: description)
+    }
+    
+    // Initializer when creating a new dynamic playlist, which is then required to be saved to the database.
+    init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws {
         self.playlistDb = playlistDb
         
         try super.init (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
-        if !loading {
-            let baseName = basePlaylist != nil ? basePlaylist!.name : nil
-            try playlistDb.saveDynamicPlaylist (playlistName: name, basePlaylistName: baseName, filterExpression: filterExpression)
+        guard let basePlaylistId = basePlaylist.persistentID else {
+            throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
         }
+        
+        let persistentID = try playlistDb.saveDynamicPlaylist (playlistName: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+        self.set (persistentID: persistentID)
+        
+        let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
+        self.set (createTime: createTime)
     }
     
     override public func setName (newName: String, propagateChange: Bool = false) throws {

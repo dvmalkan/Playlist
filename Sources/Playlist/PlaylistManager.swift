@@ -34,8 +34,11 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         self.allPlaylist = allPlaylist
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
-        try! playlistDict = self.playlistDb?.load (allPlaylist: allPlaylist)
         
+        // Load the playlists from the database
+        try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist)
+        
+        // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)
     }
     
@@ -214,6 +217,18 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             try HistoryPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
+        
+        return playlist
+    }
+    
+    @discardableResult
+    public func createAppleMusicPlaylist (name: String, description: String, foreignID: String) throws -> AppleMusicPlaylist {
+        if checkIfPlaylistExists (playlistName: name) {
+            throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
+        }
+
+        let playlist = try AppleMusicPlaylist (name: name, description: description, foreignID: foreignID)
+        try addPlaylist (playlist: playlist, propagateChange: false)
         
         return playlist
     }

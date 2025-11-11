@@ -14,6 +14,7 @@ public enum ErrorPlaylistRename: Error {
 public enum ErrorPlaylistCreate: Error {
     case AlreadyExists(String)
     case NullName(String)
+    case InvalidBasePlaylist(String)
 }
 
 public enum ErrorPlaylistSQLite: Error {

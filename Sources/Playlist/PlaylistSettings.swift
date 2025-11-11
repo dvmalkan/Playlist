@@ -23,6 +23,8 @@ public class PlaylistSettings {
     private var playlistDb: PlaylistDb?
     
     public private(set) var groupByModel: GroupByModel
+    
+    public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
     public private(set) var loadAppleMusic: Bool = true
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
@@ -53,6 +55,14 @@ public class PlaylistSettings {
         
         self.sortShuffleFactor = sortShuffleFactor
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
+    }
+    
+    public func set (hasAppleMusicSubscription: Bool) {
+        self.hasAppleMusicSubscription = hasAppleMusicSubscription
+    }
+    
+    public func set (loadAppleMusic: Bool) {
+        self.loadAppleMusic = loadAppleMusic
     }
     
     public func set (prioritizeLikeDislike: Bool) {

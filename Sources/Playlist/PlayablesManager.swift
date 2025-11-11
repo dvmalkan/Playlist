@@ -706,12 +706,9 @@ public class PlayablesManager: ObservableObject {
             lastPlaylist = historyPlaylist!
         }
         
-        let now = Date()
-        let formatter = ISO8601DateFormatter ()
-        let lastPlayTime = formatter.string (from: now)
-
+        // Set the last play time for the playlist.
+        let lastPlayTime = try! playlistDb?.updatePlaylistLastPlayTime (playlistName: lastPlaylist.name)
         lastPlaylist.set (lastPlayTime: lastPlayTime)
-        try! playlistDb?.updatePlaylistLastPlayTime (playlistName: lastPlaylist.name, lastPlayTime: lastPlayTime)
     }
     
     @objc func groupByChange (notification: NSNotification) {

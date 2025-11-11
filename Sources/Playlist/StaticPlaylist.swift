@@ -94,8 +94,13 @@ class PersistentStaticPlaylist: StaticPlaylist {
         self.playlistDb = playlistDb
         try super.init (name: name, description: description, isReadOnly: false, canBeRenamed: true, canBeDeleted: true, playables: playables)
         
+        // When load is false, it means that a new playlist is being created, and which then needs to be saved to the database.
         if !loading {
-            try playlistDb.saveStaticPlaylist (playlistName: name)
+            let persistentID = try playlistDb.saveStaticPlaylist (playlistName: name)
+            self.set (persistentID: persistentID)
+            
+            let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
+            self.set (createTime: createTime)
             
             if playables != nil {
                 for playable in playables! {

@@ -9,9 +9,11 @@ import SwiftUI
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
-/// A HistoryPlaylist is a dynamic playlist that is created on-the-fly by the program. It is saved on disk . The user may delete a HistoryPlaylist, but cannot edit it. It is used to provide a history of playables that were played in the past, based on a base playlist and a filter expression.
+/// A HistoryPlaylist is a dynamic playlist created on-the-fly by the program. It is saved in the Db . The user may delete a HistoryPlaylist, but cannot edit it. It is used to provide a history of playables that were played in the past, based on a base playlist and a filter expression.
 public class HistoryPlaylist: DynamicPlaylist {
     
+    // basePlaylist and filterExpression are optional only because when loading from a database, a HistoryPlaylist is first created without
+    // these properties, and then they are set later.
     public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil) throws {
         
         try super.init (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression, isReadOnly: true, canBeRenamed: false, canBeDeleted: true)
@@ -55,15 +57,28 @@ public class HistoryPlaylist: DynamicPlaylist {
 class PersistentHistoryPlaylist: HistoryPlaylist {
     private var playlistDb: PlaylistDb
     
-    init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, loading: Bool = false) throws {
+    // Initializer when loading from a database.
+    init (playlistDb: PlaylistDb, name: String, description: String) throws {
+        self.playlistDb = playlistDb
+        
+        try super.init (name: name, description: description)
+    }
+    
+    // Initializer when creating a new history playlist, which is then required to be saved to the database.
+    init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws {
         self.playlistDb = playlistDb
         
         try super.init (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
-        if !loading {
-            let baseName = basePlaylist != nil ? basePlaylist!.name : nil
-            try playlistDb.saveHistoryPlaylist (playlistName: name, basePlaylistName: baseName, filterExpression: filterExpression)
+        guard let basePlaylistId = basePlaylist.persistentID else {
+            throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
         }
+        
+        let persistentID = try playlistDb.saveHistoryPlaylist (playlistName: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+        self.set (persistentID: persistentID)
+        
+        let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
+        self.set (createTime: createTime)
     }
     
     override public func setName (newName: String, propagateChange: Bool = false) throws {
