@@ -4,7 +4,7 @@
 //
 //  Created by Deepak Malkan on 10/10/24.
 //
-// Adapted from: https://stackoverflow.com/questions/24102775/accessing-an-sqlite-database-in-swift &
+// Initially adapted from: https://stackoverflow.com/questions/24102775/accessing-an-sqlite-database-in-swift &
 // https://www.kodeco.com/6620276-sqlite-with-swift-tutorial-getting-started
 
 import Foundation
@@ -13,7 +13,22 @@ import SQLite3
 public let ALL_USER_PLAYLIST_ID = Int64(-2)
 public let NIL_PLAYLIST_ID = Int64(-1)
 
+public let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
+
 fileprivate let DATABASE_VERSION = 3
+
+public func getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: String) -> String {
+    return APPLE_MUSIC_PLAYLIST_KEY_PREFIX + keyWithoutPrefix
+}
+
+public func getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: String) -> String {
+    if keyWithPrefix.hasPrefix (APPLE_MUSIC_PLAYLIST_KEY_PREFIX) {
+        let startIndex = keyWithPrefix.index (keyWithPrefix.startIndex, offsetBy: APPLE_MUSIC_PLAYLIST_KEY_PREFIX.count)
+        return String (keyWithPrefix[startIndex...])
+    } else {
+        return keyWithPrefix
+    }
+}
 
 // Singleton Wrapper class to managing a sqlite db.
 @available(macOS 10.15, *)
@@ -236,7 +251,7 @@ public class PlaylistDb {
     private func createMainPlaylistTable () throws {
         // The MAIN_PLAYLIST_TABLE has two columns:
         //  1. The Playlist Name,
-        //  2. The Playlist Type - whether Static or Dynamic or History.
+        //  2. The Playlist Type - whether Static or Dynamic or History or AppleMusic.
         // The rowid of the table is implicitly the Playlist's Persistent ID. The id of a deleted row is never reused.
         let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYLIST_TABLE)(\(PLAYLIST_NAME) TEXT UNIQUE NOT NULL, \(PLAYLIST_TYPE) TEXT);"
         try prepareAndRunStatement (sqlString: createTableSQL)
@@ -308,7 +323,6 @@ public class PlaylistDb {
         // 1.   The Playlist ID (same as rowid of the Playlist in the Main Playlist Table)
         // 2.   The Base Playlist ID (normally, the same as rowid of the Playlist in the Main Playlist Table).
         //          If the ID is -1, then it implies AllPlaylist. The AllPlaylist is not stored in the Db.
-        //          The ID can also be that of an Apple Playlist, if the Dynamic Playlist is based on an Apple Playlist.
         // 3.   The Filter Expression of the Dynamic Playlist.
         // There is exactly one entry per Dynamic Playlist.
         // The Playlist ID is set as Primary. Per SQLite documentation, since this is INTEGER PRIMARY - it is the same as its rowid.
@@ -319,11 +333,9 @@ public class PlaylistDb {
     private func createPlaylistAttributeTable () throws {
         // The PLAYLIST_ATTRIBUTE_TABLE (This table was added in version 2 of the db) has three columns:
         // 1.   The Playlist ID (same as rowid of the Playlist in the Main Playlist Table).
-        //      For an Apple Playlist, this is the ID of the Playlist as provided by Apple Music.
         // 2.   The Playlist Last Play Time - set using SQLITE's datetime function.
         // 3.   The Playlist Create Time - set using SQLITE's datetime function. This field was added in version 3 of the db.
         let createTableSQL = "CREATE TABLE IF NOT EXISTS \(PLAYLIST_ATTRIBUTE_TABLE)(\(PLAYLIST_ID) INTEGER PRIMARY KEY NOT NULL, \(PLAYLIST_LAST_PLAY_TIME) TEXT, \(PLAYLIST_CREATE_TIME) TEXT);"
-        // Note that we cannot associated FOREIGN KEY with the Playlist ID, since this table is used to store attributes of both the local Playlists and Apple Playlists.
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
 
@@ -331,11 +343,11 @@ public class PlaylistDb {
     // Save an empty playlist, without any playables (for Static Playlist), or Filter Expression (for Dynamic/History Playlist)
     // Inserts a Playlist row in MAIN_PLAYLIST_TABLE.
     // Returns the rowid of the newly created Playlist.
-    private func savePlaylist (playlistName: String, playlistType: PlaylistPersistentType) throws -> Int64 {
+    private func savePlaylist (dbKey: String, playlistType: PlaylistPersistentType) throws -> Int64 {
         let insertSQL = "INSERT INTO \(MAIN_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYLIST_TYPE)) VALUES (?, ?);"
         
         let insertStatement = try prepareStatement (sqlString: insertSQL)
-        try bindText (statement: insertStatement, valueIndex: 1, value: playlistName)
+        try bindText (statement: insertStatement, valueIndex: 1, value: dbKey)
         try bindText (statement: insertStatement, valueIndex: 2, value: playlistType.rawValue)
         
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
@@ -349,18 +361,26 @@ public class PlaylistDb {
     // Save an empty Static Playlist by inserting a Playlist row in MAIN_PLAYLIST_TABLE of persistent type Static
     // Any Playables of the Playlist are entered in STATIC_PLAYLIST_TABLE.
     // Returns the rowid of the newly created Playlist.
-    public func saveStaticPlaylist (playlistName: String) throws -> Int64 {
-        return try savePlaylist (playlistName: playlistName, playlistType: PlaylistPersistentType.Static)
+    public func saveStaticPlaylist (dbKey: String) throws -> Int64 {
+        return try savePlaylist (dbKey: dbKey, playlistType: PlaylistPersistentType.Static)
+    }
+    
+    // Save an empty AppleMusic Playlist by inserting a Playlist row in MAIN_PLAYLIST_TABLE of persistent type AppleMusic
+    // An AppleMusic Playlist is always empty, in that we do not store its Playables. These always come from Apple Music.
+    // Its key (or mediaID) is stored as the Playlist Name, with a prefix that further identifies the AppleMusic Playlist.
+    public func saveAppleMusicPlaylist (dbKey: String) throws -> Int64 {
+        // Returns the rowid of the newly created Playlist.
+        return try savePlaylist (dbKey: dbKey, playlistType: PlaylistPersistentType.AppleMusic)
     }
     
     // Save a Dynamic or History Playlist, optionally with a Filter Expression
     // A Playlist row is inserted in MAIN_PLAYLIST_TABLE of persistent type Dynamic.
     // The Base Playlist and Filter Expression are stored in DYNAMIC_PLAYLIST_TABLE.
     // Returns the rowid of the newly created Playlist.
-    private func saveDynamicOrHistoryPlaylist (playlistName: String, basePlaylistId: Int64, filterExpression: String, playlistType: PlaylistPersistentType) throws -> Int64 {
+    private func saveDynamicOrHistoryPlaylist (dbKey: String, basePlaylistId: Int64, filterExpression: String, playlistType: PlaylistPersistentType) throws -> Int64 {
         try beginTransaction ()
         do {
-            let playlistId = try savePlaylist (playlistName: playlistName, playlistType: playlistType)
+            let playlistId = try savePlaylist (dbKey: dbKey, playlistType: playlistType)
             
             try insertDynamicPlaylistRow (playlistId: playlistId, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
             try commitTransaction ()
@@ -372,12 +392,12 @@ public class PlaylistDb {
         }
     }
     
-    public func saveDynamicPlaylist (playlistName: String, basePlaylistId: Int64, filterExpression: String) throws -> Int64 {
-        return try saveDynamicOrHistoryPlaylist (playlistName: playlistName, basePlaylistId: basePlaylistId, filterExpression: filterExpression, playlistType: PlaylistPersistentType.Dynamic)
+    public func saveDynamicPlaylist (dbKey: String, basePlaylistId: Int64, filterExpression: String) throws -> Int64 {
+        return try saveDynamicOrHistoryPlaylist (dbKey: dbKey, basePlaylistId: basePlaylistId, filterExpression: filterExpression, playlistType: PlaylistPersistentType.Dynamic)
     }
     
-    public func saveHistoryPlaylist (playlistName: String, basePlaylistId: Int64, filterExpression: String) throws -> Int64 {
-        return try saveDynamicOrHistoryPlaylist (playlistName: playlistName, basePlaylistId: basePlaylistId, filterExpression: filterExpression, playlistType: PlaylistPersistentType.History)
+    public func saveHistoryPlaylist (dbKey: String, basePlaylistId: Int64, filterExpression: String) throws -> Int64 {
+        return try saveDynamicOrHistoryPlaylist (dbKey: dbKey, basePlaylistId: basePlaylistId, filterExpression: filterExpression, playlistType: PlaylistPersistentType.History)
     }
 
     // PlaylistId is the rowid of MAIN_PLAYLIST_TABLE
@@ -408,8 +428,9 @@ public class PlaylistDb {
         return playlistName
     }
     
-    public func renamePlaylist (playlistName: String, newName: String) throws {
-        let playlistId = try getPlaylistId (playlistName: playlistName)
+    // Only local playlists can be renamed.
+    public func renameLocalPlaylist (key: String, newName: String) throws {
+        let playlistId = try getPlaylistId (playlistName: key)
 
         let updateSQL = "UPDATE \(MAIN_PLAYLIST_TABLE) SET \(PLAYLIST_NAME)='\(newName)' WHERE rowid=\(playlistId);"
         try prepareAndRunStatement (sqlString: updateSQL)
@@ -460,13 +481,13 @@ public class PlaylistDb {
     }
     
     // Updates the "fieldName" field in the PLAYLIST_ATTRIBUTE_TABLE for the given playlistName to the current time.
-    private func updatePlaylistTimeField (playlistName: String, fieldName: String) throws -> String {
+    private func updatePlaylistTimeField (dbKey: String, fieldName: String) throws -> String {
         let now = Date()
         let formatter = ISO8601DateFormatter ()
         // timeValue is a string in ISO 8601 format, such as "2024-10-10T12:34:56Z"
         let timeValue = formatter.string (from: now)
         
-        let playlistId = try getPlaylistId (playlistName: playlistName)
+        let playlistId = try getPlaylistId (playlistName: dbKey)
         if playlistId <= 0 { return timeValue }     // returns the current time, even if the playlist does not exist.
         
         if let playlistAttributeRowId = try checkPlaylistAttributeRowId (playlistId: playlistId) {
@@ -485,12 +506,12 @@ public class PlaylistDb {
         return timeValue
     }
     
-    public func updatePlaylistLastPlayTime (playlistName: String) throws -> String {
-        return try updatePlaylistTimeField (playlistName: playlistName, fieldName: PLAYLIST_LAST_PLAY_TIME)
+    public func updatePlaylistLastPlayTime (dbKey: String) throws -> String {
+        return try updatePlaylistTimeField (dbKey: dbKey, fieldName: PLAYLIST_LAST_PLAY_TIME)
     }
     
     public func updatePlaylistCreateTime (playlistName: String) throws -> String {
-        return try updatePlaylistTimeField (playlistName: playlistName, fieldName: PLAYLIST_CREATE_TIME)
+        return try updatePlaylistTimeField (dbKey: playlistName, fieldName: PLAYLIST_CREATE_TIME)
     }
     
     private func getFilterExpressionAt (statement: OpaquePointer?, atIndex: Int32) throws -> String {
@@ -531,8 +552,8 @@ public class PlaylistDb {
         return playlistType
     }
     
-    public func deletePlaylist (playlistName: String) throws {
-        let playlistId = try getPlaylistId (playlistName: playlistName)
+    public func deletePlaylist (dbKey: String) throws {
+        let playlistId = try getPlaylistId (playlistName: dbKey)
         guard let playlistType = try getPlaylistType (playlistId: playlistId) else {
             throw ErrorPlaylistSQLite.InvalidPlaylistType ("PlaylistPersistentType is missing or invalid")
         }
@@ -652,11 +673,11 @@ public class PlaylistDb {
         sqlite3_finalize (updateStatement)
     }
     
-    public func addStaticPlaylistPlayable (playlistName: String, playableName: String) throws {
+    public func addStaticPlaylistPlayable (dbKey: String, playableName: String) throws {
         try beginTransaction ()
         
         do {
-            let playlistId = try getPlaylistId (playlistName: playlistName)
+            let playlistId = try getPlaylistId (playlistName: dbKey)
             let playableId = try getOrInsertPlayableId (playableName: playableName)
             let insertSQL = "INSERT INTO \(STATIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYABLE_ID)) VALUES (?, ?);"
             
@@ -674,8 +695,8 @@ public class PlaylistDb {
         }
     }
     
-    public func removeStaticPlaylistPlayable (playlistName: String, playableName: String) throws {
-        let playlistId = try getPlaylistId (playlistName: playlistName)
+    public func removeStaticPlaylistPlayable (dbKey: String, playableName: String) throws {
+        let playlistId = try getPlaylistId (playlistName: dbKey)
         let playableId = try getPlayableId (playableName: playableName)
         let deleteSQL = "DELETE FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID)='\(playlistId)' AND \(PLAYABLE_ID)='\(playableId)';"
         
@@ -699,8 +720,8 @@ public class PlaylistDb {
         sqlite3_finalize (insertStatement)
     }
     
-    public func updateDynamicPlaylistFilterExpression (playlistName: String, filterExpression: String?) throws {
-        let playlistId = try getPlaylistId (playlistName: playlistName)
+    public func updateDynamicPlaylistFilterExpression (dbKey: String, filterExpression: String?) throws {
+        let playlistId = try getPlaylistId (playlistName: dbKey)
         let filterExpression = filterExpression ?? ""
         let updateSQL = "UPDATE \(DYNAMIC_PLAYLIST_TABLE) SET \(FILTER_EXPRESSION)='\(filterExpression)' WHERE \(PLAYLIST_ID)=\(playlistId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
@@ -784,6 +805,9 @@ public class PlaylistDb {
             case .History:
                 // Create an empty History Playlist, with no Base Playlist or Filter Expression
                 playlist = try PersistentHistoryPlaylist (playlistDb: self, name: playlistName, description: "")
+            case .AppleMusic:
+                let key = getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: playlistName)
+                playlist = try PersistentAppleMusicPlaylist (playlistDb: self, key: key)
             }
             playlist.set (persistentID: playlistId)  // Set the Persistent ID of the Playlist
             playlistIDDict[playlistId] = playlist
@@ -793,21 +817,22 @@ public class PlaylistDb {
         var playlistNameDict = [String: Playlist] ()   // Dictionary to hold all the playlists, keyed on Playlist's name.
         
         for (playlistId, playlist) in playlistIDDict {
-            let staticPlaylist = playlist as? PersistentStaticPlaylist
-            let dynamicPlaylist = playlist as? PersistentDynamicPlaylist
-            let historyPlaylist = playlist as? PersistentHistoryPlaylist
-            if staticPlaylist != nil {
-                try loadStaticPlaylist (staticPlaylist: staticPlaylist!, playlistId: playlistId, allPlaylist: allPlaylist)
+            var dictKey = playlist.getDbKey ()
+            if let staticPlaylist = playlist as? PersistentStaticPlaylist {
+                try loadStaticPlaylist (staticPlaylist: staticPlaylist, playlistId: playlistId, allPlaylist: allPlaylist)
             }
-            else if dynamicPlaylist != nil {
-                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist!, playlistId: playlistId, playlistDict: playlistIDDict, allPlaylist: allPlaylist)
+            else if let dynamicPlaylist = playlist as? PersistentDynamicPlaylist {
+                try loadDynamicPlaylist (dynamicPlaylist: dynamicPlaylist, playlistId: playlistId, playlistDict: playlistIDDict, allPlaylist: allPlaylist)
             }
-            else if historyPlaylist != nil {
-                try loadHistoryPlaylist (historyPlaylist: historyPlaylist!, playlistId: playlistId, playlistDict: playlistIDDict, allPlaylist: allPlaylist)
+            else if let historyPlaylist = playlist as? PersistentHistoryPlaylist {
+                try loadHistoryPlaylist (historyPlaylist: historyPlaylist, playlistId: playlistId, playlistDict: playlistIDDict, allPlaylist: allPlaylist)
+            }
+            else if let appleMusicPlaylist = playlist as? PersistentAppleMusicPlaylist {
+                // Nothing to do. An AppleMusic Playlist's data is loaded later using the Apple Music API.
             } else {
                 print ("Unexpected playlist type")
             }
-            playlistNameDict[playlist.name] = playlist
+            playlistNameDict[dictKey] = playlist
         }
         
         return playlistNameDict

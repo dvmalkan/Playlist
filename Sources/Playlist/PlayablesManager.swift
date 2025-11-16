@@ -698,7 +698,7 @@ public class PlayablesManager: ObservableObject {
         // If filterExpression is set, then we need to work with a HistoryPlaylist
         if let filterExpression = self.currentPlaylist.filterExpression, !filterExpression.isEmpty {
             let playlistName = "\(basePlaylist.name) - \(filterExpression)"
-            var historyPlaylist: Playlist? = self.playlistManager.getPlaylist (playlistName: playlistName)
+            var historyPlaylist: Playlist? = self.playlistManager.getLocalPlaylist (playlistName: playlistName)
             if historyPlaylist == nil {
                 // Create a new HistoryPlaylist
                 historyPlaylist = try! self.playlistManager.createHistoryPlaylist (name: playlistName, description: "", basePlaylist: self.basePlaylist, filterExpression: filterExpression, propagateChange: true)
@@ -707,7 +707,8 @@ public class PlayablesManager: ObservableObject {
         }
         
         // Set the last play time for the playlist.
-        let lastPlayTime = try! playlistDb?.updatePlaylistLastPlayTime (playlistName: lastPlaylist.name)
+        let dbKey = lastPlaylist.getDbKey ()
+        let lastPlayTime = try! playlistDb?.updatePlaylistLastPlayTime (dbKey: dbKey)
         lastPlaylist.set (lastPlayTime: lastPlayTime)
     }
     

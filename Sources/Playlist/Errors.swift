@@ -8,7 +8,7 @@
 public enum ErrorPlaylistRename: Error {
     case AlreadyExists(String)
     case DoesNotExist(String)
-    case CannotRenameHistoryPlaylist(String)
+    case CannotRenamePlaylist(String)
 }
 
 public enum ErrorPlaylistCreate: Error {

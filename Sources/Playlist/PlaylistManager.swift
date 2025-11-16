@@ -24,7 +24,18 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
     
     public var allPlaylist: StaticPlaylist
+    
+    // playlistDict stores all of the Playlists, including 'allPlaylist'.
+    // Normally, the key is the playlist's name, for a local Playlist (i.e. a playlist created by the user in the App).
+    // Note: We could have used a playlist's ID as key instead of its name, but that does not work for non-persisted playlists.
+    // Note: By using the name as the key, two playlists cannont have the same name.
+    // For a foreign Playlist, the key is a compound string in two parts:
+    //  (a) A prefix that identifies the foreign Playlist, such as APPLE_MUSIC_PLAYLISt_KEY_PREFIX for AppleMusicPlaylist.
+    //  (b) The playlist's foreign ID (passed in a key string). For an AppleMusic Playlist, the foreign ID is its mediaID.
+    // Note: Given that a foreign playlist is stored by its ID, we allow two foreign playlists to have the same name.
+    // Note: This is indeed allowed by Apple Music for its playlists.
     public var playlistDict: [String: Playlist]?
+    
     @Published public var selectedId: UUID?
     @Published public var filterText: String = ""
 
@@ -69,12 +80,18 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         objectWillChange.send ()
     }
     
+    private func getDictKey (playlist: Playlist, nameToUse: String? = nil) -> String {
+        let dbKey = playlist.getDbKey ()
+        return nameToUse ?? dbKey
+    }
+    
     private func addPlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil {
             playlistDict = [String: Playlist] ()
         }
         
-        playlistDict![playlist.name] = playlist
+        let dictKey = getDictKey (playlist: playlist)
+        playlistDict![dictKey] = playlist
         
         if propagateChange {
             objectWillChange.send ()
@@ -82,9 +99,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
     }
     
-    public func checkIfPlaylistExists (playlistName: String) -> Bool {
+    private func checkIfPlaylistExists (dictKey: String) -> Bool {
         guard let playlistDict else { return false }
-        return playlistDict[caseInsensitive: playlistName] != nil
+        return playlistDict[caseInsensitive: dictKey] != nil
     }
     
     private func isBasePlaylist (_ playlist: Playlist) -> Bool {
@@ -110,8 +127,11 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
         
-        playlistDict!.removeValue (forKey: playlist.name)
-        try playlistDb?.deletePlaylist (playlistName: playlist.name)
+        let dictKey = getDictKey (playlist: playlist)
+        playlistDict!.removeValue (forKey: dictKey)
+        
+        let dbKey = playlist.getDbKey ()
+        try playlistDb?.deletePlaylist (dbKey: dbKey)
         
         if propagateChange {
             self.objectWillChange.send ()
@@ -123,9 +143,13 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     private func renamePlaylistRaw (playlist: Playlist, oldName: String, newName: String, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }
         
-        playlistDict!.removeValue (forKey: oldName)
+        let oldDictKey = getDictKey (playlist: playlist)
+        playlistDict!.removeValue (forKey: oldDictKey)
+        
         try playlist.setName (newName: newName, propagateChange: propagateChange)
-        playlistDict![newName] = playlist
+        
+        let newDictKey = getDictKey (playlist: playlist)
+        playlistDict![newDictKey] = playlist
     }
     
     private func renameHistoryPlaylists (newBaseName: String, propagateChange: Bool = false) throws {
@@ -146,7 +170,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             }
         }
         catch let error {
-            throw ErrorPlaylistRename.CannotRenameHistoryPlaylist ("Error in renaming history playlists: \(error)")
+            throw ErrorPlaylistRename.CannotRenamePlaylist ("Error in renaming history playlists: \(error)")
         }
     }
 
@@ -155,12 +179,16 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             throw ErrorPlaylistRename.DoesNotExist ("Playlist \(playlist.name) does not exist")
         }
         // A history playlist cannot be renamed, by the user.
-            // This is because it is derived from a base playlist and the history playlist name is derived from the base playlist name.
+        // This is because it is derived from a base playlist and the history playlist name is derived from the base playlist name.
         if let historyPlaylist = playlist as? HistoryPlaylist {
-            throw ErrorPlaylistRename.CannotRenameHistoryPlaylist ("Cannot rename a history playlist")
+            throw ErrorPlaylistRename.CannotRenamePlaylist ("Cannot rename a history playlist")
+        }
+        if let appleMusicPlaylist = playlist as? AppleMusicPlaylist {
+            throw ErrorPlaylistRename.CannotRenamePlaylist ("Cannot rename an Apple Music playlist")
         }
 
-        if checkIfPlaylistExists (playlistName: newName) {
+        let dictKey = getDictKey (playlist: playlist, nameToUse: newName)
+        if checkIfPlaylistExists (dictKey: dictKey) {
             throw ErrorPlaylistRename.AlreadyExists ("Playlist \(newName) already exists")
         }
 
@@ -168,6 +196,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         
         try renamePlaylistRaw (playlist: playlist, oldName: oldName, newName: newName, propagateChange: propagateChange)
         
+        // Rename the history playlists derived from this playlist
         try renameHistoryPlaylists (newBaseName: newName, propagateChange: propagateChange)
 
         if propagateChange {
@@ -178,7 +207,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     @discardableResult
     public func createStaticPlaylist (name: String, description: String, propagateChange: Bool) throws -> StaticPlaylist {
-        if checkIfPlaylistExists (playlistName: name) {
+        if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
@@ -193,7 +222,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     @discardableResult
     public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
-        if checkIfPlaylistExists (playlistName: name) {
+        if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
@@ -208,7 +237,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     @discardableResult
     public func createHistoryPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
-        if checkIfPlaylistExists (playlistName: name) {
+        if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
@@ -222,14 +251,17 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     @discardableResult
-    public func createAppleMusicPlaylist (name: String, description: String, foreignID: String) throws -> AppleMusicPlaylist {
-        if checkIfPlaylistExists (playlistName: name) {
+    public func createAppleMusicPlaylist (key: String, name: String, description: String) throws -> AppleMusicPlaylist {
+        let dictKey = getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: key)
+        if checkIfPlaylistExists (dictKey: dictKey) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
-        let playlist = try AppleMusicPlaylist (name: name, description: description, foreignID: foreignID)
+        let playlist = playlistDb != nil ?
+            try PersistentAppleMusicPlaylist (playlistDb: playlistDb!, key: key, name: name, description: description) :
+            try AppleMusicPlaylist (key: key, name: name, description: description)
         try addPlaylist (playlist: playlist, propagateChange: false)
-        
+
         return playlist
     }
     
@@ -271,8 +303,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     public func getPlaylists (filterText: String) -> [Playlist] {
         var playlists = [Playlist] ()
         
-        guard let playlistDict else { return playlists }
-        for playlist in playlistDict.values {
+        if playlistDict == nil { return playlists }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        for playlist in playlistDict!.values {
             playlist.selectionId = nil
             playlists.append (playlist)
         }
@@ -300,8 +332,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (id: UUID) -> Playlist? {
-        guard let playlistDict else { return nil }
-        for playlist in playlistDict.values {
+        if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        for playlist in playlistDict!.values {
             if playlist.id == id {
                 return playlist
             }
@@ -310,8 +342,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     public func getPlaylist (selectionId: Int) -> Playlist? {
-        guard let playlistDict else { return nil }
-        for playlist in playlistDict.values {
+        if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        for playlist in playlistDict!.values {
             if playlist.selectionId != nil {
                 if playlist.selectionId == selectionId {
                     return playlist
@@ -321,9 +353,16 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return nil
     }
     
-    public func getPlaylist (playlistName: String) -> Playlist? {
-        guard let playlistDict else { return nil }
-        return playlistDict[caseInsensitive: playlistName]
+    // A local playlist is one created by the user in the App, and not sourced from a foreign playlist (such as an Apple Music Playlist)
+    public func getLocalPlaylist (playlistName: String) -> Playlist? {
+        if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        return playlistDict![caseInsensitive: playlistName]
+    }
+    
+    public func getAppleMusicPlaylist (key: String) -> AppleMusicPlaylist? {
+        if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        let dictKey = getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: key)
+        return playlistDict![caseInsensitive: dictKey] as? AppleMusicPlaylist
     }
     
     // Implementation of PlayableProvider

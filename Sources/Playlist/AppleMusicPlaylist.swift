@@ -9,14 +9,16 @@ import SwiftUI
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
-/// An AppleMusicPlaylist is a persistent static playlist that represents a Playlist created in Apple Music. The playlist's Apple ID is stored in the foreignID property of the base Playlist class.
+/// An AppleMusicPlaylist is a persistent static playlist that represents a Playlist created in Apple Music. The playlist's Apple ID is stored in the key property of the base Playlist class.
 /// The user cannot delete or edit an AppleMusicPlaylist, except through Apple Music. An AppleMusicPlaylist can be used as base playlist for a DynamicPlaylist or HistoryPlaylist. It's last used time
 ///  is also updated when the user plays it.
 public class AppleMusicPlaylist: StaticPlaylist {
     
-    public init (name: String, description: String, foreignID: String, playables: [Playable]? = nil) throws {
-        try super.init (name: name, description: description, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playables)
-            self.set (foreignID: foreignID)
+    // For AppleMusic Playlist, the key (same as mediaID) is the identifier assigned by Apple Music or iTunes.
+    // Name and description are optional when initializing because they are not saved in the Db, but always fetched from Apple Music using the API.
+    public init (key: String, name: String = "", description: String = "") throws {
+        try super.init (name: name, description: description, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, isLocal: false)
+        self.set (key: key)
     }
     
     @available(iOS 13.0, *)
@@ -57,22 +59,30 @@ public class AppleMusicPlaylist: StaticPlaylist {
 public class PersistentAppleMusicPlaylist: AppleMusicPlaylist {
     private var playlistDb: PlaylistDb
     
-    init (playlistDb: PlaylistDb, name: String, description: String, foreignID: String, playables: [Playable]? = nil, loading: Bool = false) throws {
+    // Initializer when loading from a database.
+    init (playlistDb: PlaylistDb, key: String) throws {
         self.playlistDb = playlistDb
-        try super.init (name: name, description: description, foreignID: foreignID, playables: playables)
+        try super.init (key: key)
+    }
+
+    // Initializer when creating a new AppleMusic playlist, which is then required to be saved to the database.
+    init (playlistDb: PlaylistDb, key: String, name: String, description: String) throws {
+        self.playlistDb = playlistDb
+        try super.init (key: key, name: name, description: description)
         
-        // When load is false, it means that a new playlist is being created, and which then needs to be saved to the database.
-        if !loading {
-            let persistentID = try playlistDb.saveStaticPlaylist (playlistName: name)
-            self.set (persistentID: persistentID)
+        let dbKey = self.getDbKey ()
+        let persistentID = try playlistDb.saveAppleMusicPlaylist (dbKey: dbKey)
+        self.set (persistentID: persistentID)
             
-            let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
-            self.set (createTime: createTime)
-        }
+        let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: dbKey)
+        self.set (createTime: createTime)
+    }
+    
+    public override func getDbKey () -> String {
+        return getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: self.key)
     }
     
 
-    
 }
     
 

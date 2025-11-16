@@ -11,8 +11,8 @@ import SwiftUI
 @available(iOS 13.0, *)
 public class StaticPlaylist: Playlist {
     
-    public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, playables: [Playable]? = nil) throws {
-        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
+    public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true, playables: [Playable]? = nil) throws {
+        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted, isLocal: isLocal)
         
         self.playables = playables
     }
@@ -96,15 +96,16 @@ class PersistentStaticPlaylist: StaticPlaylist {
         
         // When load is false, it means that a new playlist is being created, and which then needs to be saved to the database.
         if !loading {
-            let persistentID = try playlistDb.saveStaticPlaylist (playlistName: name)
+            let persistentID = try playlistDb.saveStaticPlaylist (dbKey: name)
             self.set (persistentID: persistentID)
             
             let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
             self.set (createTime: createTime)
             
             if playables != nil {
+                let dbKey = self.getDbKey ()
                 for playable in playables! {
-                    try playlistDb.addStaticPlaylistPlayable (playlistName: name, playableName: playable.name)
+                    try playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
                 }
             }
         }
@@ -114,13 +115,14 @@ class PersistentStaticPlaylist: StaticPlaylist {
         let oldName = self.name
         try super.setName (newName: newName, propagateChange: propagateChange)
         
-        try playlistDb.renamePlaylist (playlistName: oldName, newName: newName)
+        try playlistDb.renameLocalPlaylist (key: oldName, newName: newName)
     }
     
     override public func addPlayable (playable: Playable) {
         super.addPlayable(playable: playable)
         
-        try! playlistDb.addStaticPlaylistPlayable (playlistName: name, playableName: playable.name)
+        let dbKey = self.getDbKey ()
+        try! playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
     }
     
     func addPlayableOnLoad (playable: Playable) {
@@ -130,6 +132,7 @@ class PersistentStaticPlaylist: StaticPlaylist {
     override public func removePlayable (playable: Playable) {
         super.removePlayable(playable: playable)
         
-        try! playlistDb.removeStaticPlaylistPlayable (playlistName: name, playableName: playable.name)
+        let dbKey = self.getDbKey ()
+        try! playlistDb.removeStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
     }
 }

@@ -120,7 +120,7 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
             throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
         }
         
-        let persistentID = try playlistDb.saveDynamicPlaylist (playlistName: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+        let persistentID = try playlistDb.saveDynamicPlaylist (dbKey: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
         self.set (persistentID: persistentID)
         
         let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
@@ -131,13 +131,14 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         let oldName = self.name
         try super.setName (newName: newName, propagateChange: propagateChange)
         
-        try playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
+        try playlistDb.renameLocalPlaylist (key: oldName, newName: newName)
     }
     
     override public func setFilterExpression (filterExpression: String?) {
         super.setFilterExpression (filterExpression: filterExpression)
         
-        try! playlistDb.updateDynamicPlaylistFilterExpression (playlistName: name, filterExpression: filterExpression)
+        let dbKey = self.getDbKey ()
+        try! playlistDb.updateDynamicPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
     }
     
     // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.

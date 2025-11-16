@@ -74,7 +74,7 @@ class PersistentHistoryPlaylist: HistoryPlaylist {
             throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
         }
         
-        let persistentID = try playlistDb.saveHistoryPlaylist (playlistName: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+        let persistentID = try playlistDb.saveHistoryPlaylist (dbKey: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
         self.set (persistentID: persistentID)
         
         let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
@@ -85,7 +85,7 @@ class PersistentHistoryPlaylist: HistoryPlaylist {
         let oldName = self.name
         try super.setName (newName: newName, propagateChange: propagateChange)
         
-        try playlistDb.renamePlaylist(playlistName: oldName, newName: newName)
+        try playlistDb.renameLocalPlaylist (key: oldName, newName: newName)
     }
     
     // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.
