@@ -36,8 +36,9 @@ public class AppleMusicPlaylist: StaticPlaylist {
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
+    
     public static func getAppleMusicUIImage () -> UIImage? {
-        if let backgroundImage = UIImage (systemName: "music.note.list"), let overlayImage = UIImage (systemName: "a.circle") {
+        if let backgroundImage = UIImage (systemName: "music.note"), let overlayImage = UIImage (systemName: "a.circle") {
             let image = backgroundImage.overlayImage (image: overlayImage, overlayScale: 0.5)
             return image
         }
@@ -45,6 +46,7 @@ public class AppleMusicPlaylist: StaticPlaylist {
             return nil
         }
     }
+    
 #endif
 
     @available(iOS 13.0, *)
