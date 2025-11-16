@@ -51,7 +51,7 @@ public class AppleMusicPlaylist: StaticPlaylist {
 
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getImage () -> Image? {
+    public override func getDefaultImage () -> Image? {
         return AppleMusicPlaylist.getAppleMusicImage ()
     }
 }
@@ -62,13 +62,13 @@ public class PersistentAppleMusicPlaylist: AppleMusicPlaylist {
     private var playlistDb: PlaylistDb
     
     // Initializer when loading from a database.
-    init (playlistDb: PlaylistDb, key: String) throws {
+    init (playlistDb: PlaylistDb, key: String, description: String = "") throws {
         self.playlistDb = playlistDb
-        try super.init (key: key)
+        try super.init (key: key, description: description)
     }
 
     // Initializer when creating a new AppleMusic playlist, which is then required to be saved to the database.
-    init (playlistDb: PlaylistDb, key: String, name: String, description: String) throws {
+    init (playlistDb: PlaylistDb, key: String, name: String, description: String = "") throws {
         self.playlistDb = playlistDb
         try super.init (key: key, name: name, description: description)
         

@@ -286,7 +286,6 @@ public class PlayablesManager: ObservableObject {
         if groupBy != .Album { return nil }
         
         // For Album groupBy, the secondary property is Track.
-        let groupByProperty = self.groupBy.getPlayableProperty ()
         var secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
         if nil != secondaryValue && secondaryValue! == "0" {
             secondaryValue = nil
@@ -701,7 +700,7 @@ public class PlayablesManager: ObservableObject {
             var historyPlaylist: Playlist? = self.playlistManager.getLocalPlaylist (playlistName: playlistName)
             if historyPlaylist == nil {
                 // Create a new HistoryPlaylist
-                historyPlaylist = try! self.playlistManager.createHistoryPlaylist (name: playlistName, description: "", basePlaylist: self.basePlaylist, filterExpression: filterExpression, propagateChange: true)
+                historyPlaylist = try! self.playlistManager.createHistoryPlaylist (name: playlistName, basePlaylist: self.basePlaylist, filterExpression: filterExpression, propagateChange: true)
             }
             lastPlaylist = historyPlaylist!
         }

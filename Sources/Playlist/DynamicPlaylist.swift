@@ -85,14 +85,14 @@ public class DynamicPlaylist: Playlist {
 
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getImage () -> Image? {
+    public override func getDefaultImage () -> Image? {
         return DynamicPlaylist.getDynamicImage ()
     }
 
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getUIImage () -> UIImage? {
+    public override func getDefaultUIImage () -> UIImage? {
         return DynamicPlaylist.getDynamicUIImage ()
     }
 #endif

@@ -7,9 +7,13 @@
 import Foundation
 import SwiftUI
 
+public let STATIC_PLAYLIST_DEFAULT_IMAGE_NAME = "hand.point.up"
+
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class StaticPlaylist: Playlist {
+    
+    private var imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME
     
     public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true, playables: [Playable]? = nil) throws {
         try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted, isLocal: isLocal)
@@ -56,31 +60,35 @@ public class StaticPlaylist: Playlist {
         }
     }
     
+    public func set (imageName: String) {
+        self.imageName = imageName
+    }
+    
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public static func getImage () -> Image {
-        return Image (systemName: "music.note.list")
+    public static func getImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> Image {
+        return Image (systemName: imageName)
     }
     
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public static func getUIImage () -> UIImage? {
-        return UIImage (systemName: "music.note.list")
+    public static func getUIImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> UIImage? {
+        return UIImage (systemName: imageName)
     }
 #endif
     
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getImage () -> Image? {
-        return StaticPlaylist.getImage ()
+    public override func getDefaultImage () -> Image? {
+        return StaticPlaylist.getImage (imageName: imageName)
     }
 
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getUIImage () -> UIImage? {
-        return StaticPlaylist.getUIImage ()
+    public override func getDefaultUIImage () -> UIImage? {
+        return StaticPlaylist.getUIImage (imageName: imageName)
     }
 #endif
 }

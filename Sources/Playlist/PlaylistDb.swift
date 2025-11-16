@@ -15,6 +15,11 @@ public let NIL_PLAYLIST_ID = Int64(-1)
 
 public let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
 
+public let STATIC_PLAYLIST_DESCRIPTION = "Handpicked Playlist"
+public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
+public let HISTORY_PLAYLIST_DESCRIPTION = "History Playlist"
+public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "Apple Music Playlist"
+
 fileprivate let DATABASE_VERSION = 3
 
 public func getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: String) -> String {
@@ -712,9 +717,7 @@ public class PlaylistDb {
         let insertStatement = try prepareStatement (sqlString: insertSQL)
         try bindInt64 (statement: insertStatement, valueIndex: 1, value: playlistId)
         try bindInt64 (statement: insertStatement, valueIndex: 2, value: basePlaylistId)
-        if filterExpression != nil {
-            try bindText (statement: insertStatement, valueIndex: 3, value: filterExpression)
-        }
+        try bindText (statement: insertStatement, valueIndex: 3, value: filterExpression)
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
         
         sqlite3_finalize (insertStatement)
@@ -798,16 +801,16 @@ public class PlaylistDb {
             switch playlistType {
             case .Static:
                 // Create an empty Static Playlist, with no Playables
-                playlist = try PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: "", loading: true)
+                playlist = try PersistentStaticPlaylist (playlistDb: self, name: playlistName, description: STATIC_PLAYLIST_DESCRIPTION, loading: true)
             case .Dynamic:
                 // Create an empty Dynamic Playlist, with no Base Playlist or Filter Expression
-                playlist = try PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: "")
+                playlist = try PersistentDynamicPlaylist (playlistDb: self, name: playlistName, description: DYNAMIC_PLAYLIST_DESCRIPTION)
             case .History:
                 // Create an empty History Playlist, with no Base Playlist or Filter Expression
-                playlist = try PersistentHistoryPlaylist (playlistDb: self, name: playlistName, description: "")
+                playlist = try PersistentHistoryPlaylist (playlistDb: self, name: playlistName, description: HISTORY_PLAYLIST_DESCRIPTION)
             case .AppleMusic:
                 let key = getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: playlistName)
-                playlist = try PersistentAppleMusicPlaylist (playlistDb: self, key: key)
+                playlist = try PersistentAppleMusicPlaylist (playlistDb: self, key: key, description: APPLE_MUSIC_PLAYLIST_DESCRIPTION)
             }
             playlist.set (persistentID: playlistId)  // Set the Persistent ID of the Playlist
             playlistIDDict[playlistId] = playlist
@@ -817,7 +820,7 @@ public class PlaylistDb {
         var playlistNameDict = [String: Playlist] ()   // Dictionary to hold all the playlists, keyed on Playlist's name.
         
         for (playlistId, playlist) in playlistIDDict {
-            var dictKey = playlist.getDbKey ()
+            let dictKey = playlist.getDbKey ()
             if let staticPlaylist = playlist as? PersistentStaticPlaylist {
                 try loadStaticPlaylist (staticPlaylist: staticPlaylist, playlistId: playlistId, allPlaylist: allPlaylist)
             }
@@ -827,7 +830,7 @@ public class PlaylistDb {
             else if let historyPlaylist = playlist as? PersistentHistoryPlaylist {
                 try loadHistoryPlaylist (historyPlaylist: historyPlaylist, playlistId: playlistId, playlistDict: playlistIDDict, allPlaylist: allPlaylist)
             }
-            else if let appleMusicPlaylist = playlist as? PersistentAppleMusicPlaylist {
+            else if playlist is PersistentAppleMusicPlaylist {
                 // Nothing to do. An AppleMusic Playlist's data is loaded later using the Apple Music API.
             } else {
                 print ("Unexpected playlist type")

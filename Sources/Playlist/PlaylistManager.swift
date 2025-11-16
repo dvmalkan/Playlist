@@ -180,10 +180,10 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
         // A history playlist cannot be renamed, by the user.
         // This is because it is derived from a base playlist and the history playlist name is derived from the base playlist name.
-        if let historyPlaylist = playlist as? HistoryPlaylist {
+        if playlist is HistoryPlaylist {
             throw ErrorPlaylistRename.CannotRenamePlaylist ("Cannot rename a history playlist")
         }
-        if let appleMusicPlaylist = playlist as? AppleMusicPlaylist {
+        if playlist is AppleMusicPlaylist {
             throw ErrorPlaylistRename.CannotRenamePlaylist ("Cannot rename an Apple Music playlist")
         }
 
@@ -206,14 +206,14 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     @discardableResult
-    public func createStaticPlaylist (name: String, description: String, propagateChange: Bool) throws -> StaticPlaylist {
+    public func createStaticPlaylist (name: String, propagateChange: Bool) throws -> StaticPlaylist {
         if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
         let playlist = playlistDb != nil ?
-            try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: description) :
-            try StaticPlaylist (name: name, description: description)
+            try PersistentStaticPlaylist (playlistDb: playlistDb!, name: name, description: STATIC_PLAYLIST_DESCRIPTION) :
+            try StaticPlaylist (name: name, description: STATIC_PLAYLIST_DESCRIPTION)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
@@ -221,14 +221,14 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 
     @discardableResult
-    public func createDynamicPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
+    public func createDynamicPlaylist (name: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
         if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
         let playlist = playlistDb != nil ?
-            try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) :
-            try DynamicPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
+            try PersistentDynamicPlaylist (playlistDb: playlistDb!, name: name, description: DYNAMIC_PLAYLIST_DESCRIPTION, basePlaylist: basePlaylist, filterExpression: filterExpression) :
+            try DynamicPlaylist (name: name, description: DYNAMIC_PLAYLIST_DESCRIPTION, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
@@ -236,14 +236,14 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
 
     @discardableResult
-    public func createHistoryPlaylist (name: String, description: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
+    public func createHistoryPlaylist (name: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> DynamicPlaylist {
         if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
         let playlist = playlistDb != nil ?
-            try PersistentHistoryPlaylist (playlistDb: playlistDb!, name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression) :
-            try HistoryPlaylist (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
+            try PersistentHistoryPlaylist (playlistDb: playlistDb!, name: name, description: HISTORY_PLAYLIST_DESCRIPTION, basePlaylist: basePlaylist, filterExpression: filterExpression) :
+            try HistoryPlaylist (name: name, description: HISTORY_PLAYLIST_DESCRIPTION, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         try addPlaylist (playlist: playlist, propagateChange: propagateChange)
         
@@ -251,15 +251,15 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     @discardableResult
-    public func createAppleMusicPlaylist (key: String, name: String, description: String) throws -> AppleMusicPlaylist {
+    public func createAppleMusicPlaylist (key: String, name: String) throws -> AppleMusicPlaylist {
         let dictKey = getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: key)
         if checkIfPlaylistExists (dictKey: dictKey) {
             throw ErrorPlaylistCreate.AlreadyExists ("Playlist \(name) already exists")
         }
 
         let playlist = playlistDb != nil ?
-            try PersistentAppleMusicPlaylist (playlistDb: playlistDb!, key: key, name: name, description: description) :
-            try AppleMusicPlaylist (key: key, name: name, description: description)
+            try PersistentAppleMusicPlaylist (playlistDb: playlistDb!, key: key, name: name, description: APPLE_MUSIC_PLAYLIST_DESCRIPTION) :
+            try AppleMusicPlaylist (key: key, name: name, description: APPLE_MUSIC_PLAYLIST_DESCRIPTION)
         try addPlaylist (playlist: playlist, propagateChange: false)
 
         return playlist

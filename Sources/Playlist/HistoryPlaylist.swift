@@ -47,7 +47,7 @@ public class HistoryPlaylist: DynamicPlaylist {
 
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
-    public override func getImage () -> Image? {
+    public override func getDefaultImage () -> Image? {
         return HistoryPlaylist.getHistoryImage ()
     }
 }
