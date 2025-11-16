@@ -152,6 +152,10 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         if self.name.localizedStandardContains (operand) {
             return OperandEvalResult.True(MatchDetails (details: "Matched \(self.name)"))
         }
+        if self.description.localizedStandardContains (operand) {
+            return OperandEvalResult.True(MatchDetails (details: "Matched \(self.description)"))
+        }
+        
         return OperandEvalResult.False
     }
 
