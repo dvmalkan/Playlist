@@ -24,6 +24,8 @@ public class AppleMusicPlaylist: StaticPlaylist {
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getAppleMusicImage () -> Image {
+        return Image (systemName: "a.circle")
+        /*
 #if os(iOS)
         let uimage = getAppleMusicUIImage ()
         return Image (uiImage: uimage!)
@@ -31,13 +33,26 @@ public class AppleMusicPlaylist: StaticPlaylist {
 #if os(macOS)
         return Image (systemName: "music.quarternote.3")
 #endif
+         */
+    }
+    
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
+    public override func getDefaultImage () -> Image? {
+        return AppleMusicPlaylist.getAppleMusicImage ()
     }
     
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
+    public override func getUIImage () -> UIImage? {
+        return AppleMusicPlaylist.getAppleMusicUIImage ()
+    }
     
+    @available(iOS 13.0, *)
+    @available(macOS 11.0, *)
     public static func getAppleMusicUIImage () -> UIImage? {
+        /*
         if let backgroundImage = UIImage (systemName: "music.note"), let overlayImage = UIImage (systemName: "a.circle") {
             let image = backgroundImage.overlayImage (image: overlayImage, overlayScale: 0.5)
             return image
@@ -45,15 +60,12 @@ public class AppleMusicPlaylist: StaticPlaylist {
         else {
             return nil
         }
+         */
+        return UIImage (systemName: "a.circle")
     }
     
 #endif
 
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
-    public override func getDefaultImage () -> Image? {
-        return AppleMusicPlaylist.getAppleMusicImage ()
-    }
 }
 
 @available(macOS 10.15, *)

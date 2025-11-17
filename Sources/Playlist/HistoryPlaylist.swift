@@ -22,26 +22,32 @@ public class HistoryPlaylist: DynamicPlaylist {
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getHistoryImage () -> Image {
+        return Image (systemName: "line.3.horizontal.decrease.circle")
+        /*
 #if os(iOS)
         let uimage = getHistoryUIImage ()
         return Image (uiImage: uimage!)
 #endif
 #if os(macOS)
-        return Image (systemName: "music.quarternote.3")
+        return Image (systemName: "line.3.horizontal.decrease.circle")
 #endif
+         */
     }
     
 #if os(iOS)
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getHistoryUIImage () -> UIImage? {
-        if let backgroundImage = UIImage (systemName: "music.quarternote.3"), let overlayImage = UIImage (systemName: "h.circle") {
+        return UIImage (systemName: "line.3.horizontal.decrease.circle")
+        /*
+        if let backgroundImage = UIImage (systemName: "line.3.horizontal.decrease.circle"), let overlayImage = UIImage (systemName: "h.circle") {
             let image = backgroundImage.overlayImage (image: overlayImage, overlayScale: 0.5)
             return image
         }
         else {
             return nil
         }
+     */
     }
 #endif
 
