@@ -7,8 +7,11 @@
 
 import SwiftUI
 
+let APPLE_MUSIC_PLAYLIST_IMAGE_NAME = "arrow.up.right.square"
+
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
+
 /// An AppleMusicPlaylist is a persistent static playlist that represents a Playlist created in Apple Music. The playlist's Apple ID is stored in the key property of the base Playlist class.
 /// The user cannot delete or edit an AppleMusicPlaylist, except through Apple Music. An AppleMusicPlaylist can be used as base playlist for a DynamicPlaylist or HistoryPlaylist. It's last used time
 ///  is also updated when the user plays it.
@@ -24,7 +27,7 @@ public class AppleMusicPlaylist: StaticPlaylist {
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getAppleMusicImage () -> Image {
-        return Image (systemName: "a.circle")
+        return Image (systemName: APPLE_MUSIC_PLAYLIST_IMAGE_NAME)
         /*
 #if os(iOS)
         let uimage = getAppleMusicUIImage ()
@@ -53,7 +56,7 @@ public class AppleMusicPlaylist: StaticPlaylist {
     @available(macOS 11.0, *)
     public static func getAppleMusicUIImage () -> UIImage? {
         /*
-        if let backgroundImage = UIImage (systemName: "music.note"), let overlayImage = UIImage (systemName: "a.circle") {
+        if let backgroundImage = UIImage (systemName: "music.note"), let overlayImage = UIImage (systemName: APPLE_MUSIC_PLAYLIST_IMAGE_NAME) {
             let image = backgroundImage.overlayImage (image: overlayImage, overlayScale: 0.5)
             return image
         }
@@ -61,7 +64,7 @@ public class AppleMusicPlaylist: StaticPlaylist {
             return nil
         }
          */
-        return UIImage (systemName: "a.circle")
+        return UIImage (systemName: APPLE_MUSIC_PLAYLIST_IMAGE_NAME)
     }
     
 #endif

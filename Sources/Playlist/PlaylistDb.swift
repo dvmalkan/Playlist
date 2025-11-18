@@ -17,8 +17,8 @@ public let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
 
 public let STATIC_PLAYLIST_DESCRIPTION = "Handpicked Playlist"
 public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
-public let HISTORY_PLAYLIST_DESCRIPTION = "History Playlist"
-public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "Apple Music Playlist"
+public let HISTORY_PLAYLIST_DESCRIPTION = "Auto Generated Playlist"
+public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "External Apple Music Playlist"
 
 fileprivate let DATABASE_VERSION = 3
 
