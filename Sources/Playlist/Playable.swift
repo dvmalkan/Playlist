@@ -71,6 +71,7 @@ public class Playable: SetElement, Hashable, Identifiable {
         return self.playableItem.getCurrentTime ()
     }
     
+    // SetElement::evaluateAtomicOperand
     public func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
         let propertyNames = PlayableProperty.getAllForSetExpression ()
         for propertyName in propertyNames {
@@ -101,17 +102,28 @@ public class Playable: SetElement, Hashable, Identifiable {
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluateRangeOperand
     public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
-        guard let yearString = playableItem.getProperty (property: PlayableProperty.Year) else {
-            return OperandEvalResult.False
+        if let yearString = playableItem.getProperty (property: PlayableProperty.Year) {
+            guard let year = Int (yearString) else {
+                return OperandEvalResult.False
+            }
+            if year >= from && year <= to {
+                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch))
+            }
         }
-        guard let year = Int (yearString) else {
-            return OperandEvalResult.False
+        if let playCountString = playableItem.getProperty(property: PlayableProperty.PlayCount) {
+            guard let playCount = Int (playCountString) else {
+                return OperandEvalResult.False
+            }
+            if playCount >= from && playCount <= to {
+                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.PlayCount): \(playCount)", stringMatch: .exactMatch))
+            }
         }
-        
-        return year >= from && year <= to ? OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch)) : OperandEvalResult.False
+        return OperandEvalResult.False
     }
-    
+
+    // SetElement::evaluatePropertyAtomicOperand
     public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> OperandEvalResult {
         let propertyNames = PlayableProperty.getAllForSetExpression ()
         for propertyName in propertyNames {

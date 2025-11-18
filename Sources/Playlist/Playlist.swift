@@ -148,6 +148,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.playablesTimeStamp = NSDate ().timeIntervalSince1970
     }
     
+    // SetElement::evaluateAtomicOperand
     public func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
         if self.name.localizedStandardContains (operand) {
             return OperandEvalResult.True(MatchDetails (details: "Matched \(self.name)"))
@@ -159,10 +160,12 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluateRangeOperand
     public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         return OperandEvalResult.False
     }
     
+    // SetElement::evaluatePropertyAtomicOperand
     public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> OperandEvalResult {
         return OperandEvalResult.False
     }
