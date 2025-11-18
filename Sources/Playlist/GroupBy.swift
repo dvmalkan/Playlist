@@ -7,6 +7,11 @@
 
 import Foundation
 
+public enum GroupBySortMethod {
+    case ByWeight
+    case ByValue
+}
+
 public enum GroupBy: String, CaseIterable, Identifiable {
     
     public var id: String { self.rawValue }
@@ -41,6 +46,15 @@ public enum GroupBy: String, CaseIterable, Identifiable {
             return PlayableProperty.Year
         case .Source:
             return PlayableProperty.ItemType
+        }
+    }
+    
+    public func getSortMethod () -> GroupBySortMethod {
+        switch self {
+        case .PlayCount:
+            return GroupBySortMethod.ByValue
+        default:
+            return GroupBySortMethod.ByWeight
         }
     }
 }

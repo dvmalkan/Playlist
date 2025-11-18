@@ -93,7 +93,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         let totalWeight = stringMatchWeight + playCountWeight + likeDislikeWeight
         
         // After calculating totalWeight, we randomize it a little bit to generate a shuffle effect.
-        return totalWeight * Double.random(in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
+        return totalWeight * Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
     }
     
     // Compare two ListPlayables based by the following priority order:
@@ -188,7 +188,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         return shuffledListPlayables
     }
     
-    static func sort (listPlayables: [ListPlayable]?, sortOrder: PlayableSortOrder) -> [ListPlayable]? {
+    static func sort (listPlayables: [ListPlayable]?, sortOrder: PlayableSortOrder, groupBy: GroupBy) -> [ListPlayable]? {
         guard let listPlayables = listPlayables else { return nil }
         
         let nilPropValue = "NIL"
@@ -205,17 +205,23 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             groupByDict[propertyValue]!.append (listPlayable)
         }
         
+        // Calculate groupBySortPriority of each listPlayable.
         // We need to calculate the groupByPlayCount for each group, if the sortOrder is not Shuffle.
         if sortOrder != .Shuffle {
             for (_, listPlayables) in groupByDict {
-                // Calculate the groupByPlayCount for each group.
                 var groupBySortPriority: Double = 0.0
-                for listPlayable in listPlayables {
-                    groupBySortPriority += listPlayable.sortPriority
+                let groupBySortMethod = groupBy.getSortMethod ()
+                switch groupBySortMethod {
+                case .ByValue:
+                    groupBySortPriority = Double (listPlayables[0].groupByPropertyValue ?? "0.0") ?? 0.0
+                case .ByWeight:
+                    // Calculate the groupByPlayCount for each group.
+                    for listPlayable in listPlayables {
+                        groupBySortPriority += listPlayable.sortPriority
+                    }
+                    
+                    groupBySortPriority = groupBySortPriority / Double (listPlayables.count)   // Average sort priority for the group.
                 }
-                
-                groupBySortPriority = groupBySortPriority / Double(listPlayables.count)   // Average sort priority for the group.
-                
                 for listPlayable in listPlayables {
                     listPlayable.groupBySortPriority = groupBySortPriority
                 }

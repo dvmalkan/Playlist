@@ -408,7 +408,7 @@ public class PlayablesManager: ObservableObject {
 
     private func sortListPlayables () {
         if self.listPlayables == nil { return }
-        self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder)
+        self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder, groupBy: self.groupBy)
     }
     
     private func updateIsPlaying () {
