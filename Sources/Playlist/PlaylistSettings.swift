@@ -7,8 +7,9 @@
 
 import Foundation
 
-@available(macOS 10.15, *)
-@available(iOS 13.0, *)
+let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
+let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
+let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
@@ -25,7 +26,7 @@ public class PlaylistSettings {
     public private(set) var groupByModel: GroupByModel
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
-    public private(set) var loadAppleMusic: Bool = true
+    public private(set) var loadAppleMusic: Bool                    // If true, load Apple Music songs into the playlist database.
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
@@ -34,8 +35,9 @@ public class PlaylistSettings {
     public private(set) var sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
     public private(set) var sortShuffleUpperLimit: Double = 1.2 // Upper limit for "Shuffle" property in sorting
-    public private(set) var sortShuffleFactor: Double = 1.0     // Factor that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
-    public private(set) var prioritizeLikeDislike: Bool = false // If true, "Like"/"Dislike" property is prioritized property in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
+    // Factor (0 -> 1) that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
+    public private(set) var sortShuffleFactor: Double
+    public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized property in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
 
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
@@ -45,6 +47,10 @@ public class PlaylistSettings {
         self.playlistDb = playlistDb
         
         self.groupByModel = GroupByModel.load ()
+        
+        self.loadAppleMusic = UserDefaults.standard.bool(forKey: LOAD_APPLE_MUSIC_KEY) ?? false
+        self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
+        self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
     }
     
     public func set (sortShuffleFactor: Double) {
@@ -54,6 +60,8 @@ public class PlaylistSettings {
         }
         
         self.sortShuffleFactor = sortShuffleFactor
+        UserDefaults.standard.set (sortShuffleFactor, forKey: SORT_SHUFFLE_FACTOR_KEY)
+        
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
     }
     
@@ -63,10 +71,12 @@ public class PlaylistSettings {
     
     public func set (loadAppleMusic: Bool) {
         self.loadAppleMusic = loadAppleMusic
+        UserDefaults.standard.set (loadAppleMusic, forKey: LOAD_APPLE_MUSIC_KEY)
     }
     
     public func set (prioritizeLikeDislike: Bool) {
         self.prioritizeLikeDislike = prioritizeLikeDislike
+        UserDefaults.standard.set (prioritizeLikeDislike, forKey: PRIORITIZE_LIKE_DISLIKE_KEY)
     }
     
     public static func sharedInit () -> PlaylistSettings {
