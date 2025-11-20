@@ -10,6 +10,7 @@ import Foundation
 let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
 let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
+let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
@@ -24,6 +25,7 @@ public class PlaylistSettings {
     private var playlistDb: PlaylistDb?
     
     public private(set) var groupByModel: GroupByModel
+    private var currentGroupByString: String
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
     public private(set) var loadAppleMusic: Bool                    // If true, load Apple Music songs into the playlist database.
@@ -47,10 +49,27 @@ public class PlaylistSettings {
         self.playlistDb = playlistDb
         
         self.groupByModel = GroupByModel.load ()
+        self.currentGroupByString = UserDefaults.standard.string (forKey: CURRENT_GROUP_BY_KEY) ?? self.groupByModel.currentGroupBy.rawValue
+        do {
+            try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: false)
+        } catch {
+            debugPrint ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
+        }
         
         self.loadAppleMusic = UserDefaults.standard.bool(forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
+    }
+    
+    public func set (currentGroupByString: String, propagateChange: Bool = false) {
+        self.currentGroupByString = currentGroupByString
+        
+        do {
+            try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: propagateChange)
+            UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
+        } catch {
+            debugPrint ("Error setting current GroupBy: \(error)")
+        }
     }
     
     public func set (sortShuffleFactor: Double) {

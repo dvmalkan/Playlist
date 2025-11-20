@@ -17,6 +17,10 @@ public enum ErrorPlaylistCreate: Error {
     case InvalidBasePlaylist(String)
 }
 
+public enum ErrorGroupByModel: Error {
+    case CannotSetCurrentGroupBy(String)
+}
+
 public enum ErrorPlaylistSQLite: Error {
     case CannotOpenOrCreateDb(String)
     case CannotPrepareStatement(String)

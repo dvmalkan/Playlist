@@ -70,7 +70,7 @@ public class GroupByModel : Equatable, ObservableObject {
         self.currentGroupBy = currentGroupBy
     }
     
-    public func setCurrentFrom (groupBy: GroupBy, propagateChange: Bool = false) {
+    private func setCurrentFrom (groupBy: GroupBy, propagateChange: Bool = false) {
         if self.currentGroupBy == groupBy { return }
         self.currentGroupBy = groupBy
         if propagateChange {
@@ -79,14 +79,15 @@ public class GroupByModel : Equatable, ObservableObject {
         }
     }
     
-    public func setCurrentFrom (rawValue: String, propagateChange: Bool = false) {
+    // This function is internal by design. Use the PlaylistSettings to set current GroupBy for public access.
+    func setCurrentFrom (rawValue: String, propagateChange: Bool = false) throws {
         for groupBy in self.groupByList {
             if groupBy.rawValue != rawValue { continue }
             
             setCurrentFrom (groupBy: groupBy, propagateChange: propagateChange)
             return
         }
-        debugPrint ("Could not set currentGroupBy from \(rawValue)")
+        throw ErrorGroupByModel.CannotSetCurrentGroupBy ("Could not set currentGroupBy from \(rawValue)")
     }
     
     // Return the list of stored GroupBy's and the current GroupBy
