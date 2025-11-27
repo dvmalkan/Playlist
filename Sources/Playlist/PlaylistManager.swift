@@ -23,8 +23,10 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
     nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
     
-    public var allPlaylist: StaticPlaylist
-    
+    public private(set) var allPlaylist: StaticPlaylist
+    private let settings: PlaylistSettings
+    private var playlistDb: PlaylistDb?
+
     // playlistDict stores all of the Playlists, including 'allPlaylist'.
     // Normally, the key is the playlist's name, for a local Playlist (i.e. a playlist created by the user in the App).
     // Note: We could have used a playlist's ID as key instead of its name, but that does not work for non-persisted playlists.
@@ -34,29 +36,28 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     //  (b) The playlist's foreign ID (passed in a key string). For an AppleMusic Playlist, the foreign ID is its mediaID.
     // Note: Given that a foreign playlist is stored by its ID, we allow two foreign playlists to have the same name.
     // Note: This is indeed allowed by Apple Music for its playlists.
-    public var playlistDict: [String: Playlist]?
+    private var playlistDict: [String: Playlist]?
     
     @Published public var selectedId: UUID?
     @Published public var filterText: String = ""
 
-    private var playlistDb: PlaylistDb?
-    
-    private init (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil) {
+    private init (allPlaylist: StaticPlaylist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
+        self.settings = settings
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
         
         // Load the playlists from the database
-        try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist)
+        try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist, loadAppleMusicPlaylists: settings.loadAppleMusic)
         
         // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
+    public static func sharedInit (allPlaylist: StaticPlaylist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
         if nil == sharedInstance {
-            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, playlistDb: playlistDb)
+            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, settings: settings, playlistDb: playlistDb)
         }
         
         return sharedInstance!
