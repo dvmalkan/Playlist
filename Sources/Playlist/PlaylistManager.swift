@@ -270,16 +270,24 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlistDict?.count ?? 0
     }
     
-    private func compareLastPlayTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
-        if let lastPlayTime0 = playlist0.lastPlayTime, let lastPlayTime1 = playlist1.lastPlayTime {
-            return lastPlayTime1.compare (lastPlayTime0)
-        } else if playlist0.lastPlayTime != nil {
+    private func compareTimes (time0: String?, time1: String?) -> ComparisonResult {
+        if let time0 = time0, let time1 = time1 {
+            return time1.compare (time0)
+        } else if time0 != nil {
             return .orderedAscending
-        } else if playlist1.lastPlayTime != nil {
+        } else if time1 != nil {
             return .orderedDescending
         } else {
             return .orderedSame
         }
+    }
+        
+    private func compareLastPlayTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
+        return compareTimes (time0: playlist0.lastPlayTime, time1: playlist1.lastPlayTime)
+    }
+    
+    private func compareCreateTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
+        return compareTimes (time0: playlist0.createTime, time1: playlist1.createTime)
     }
         
     private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
@@ -294,6 +302,12 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         let lastPlayTimeCompare = compareLastPlayTime (playlist0: playlist0, playlist1: playlist1)
         if lastPlayTimeCompare != .orderedSame {
             return lastPlayTimeCompare
+        }
+        
+        // Next compare by create time, if available
+        let createTimeCompare = compareCreateTime (playlist0: playlist0, playlist1: playlist1)
+        if createTimeCompare != .orderedSame {
+            return createTimeCompare
         }
         
         // Compare by name, case insensitive
