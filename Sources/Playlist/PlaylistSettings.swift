@@ -28,7 +28,13 @@ public class PlaylistSettings {
     private var currentGroupByString: String
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
-    public private(set) var loadAppleMusic: Bool                    // If true, load Apple Music songs into the playlist database.
+    
+    // If true, load Apple Music songs into the playlist database. If changed the App needs to be reloaded to reflect the change.
+    public private(set) var loadAppleMusic: Bool
+    
+    // Current value of loadAppleMusic while loading songs. Set during initialization.
+    // This is needed to message user if they change the settings to reload the App to reflect the change.
+    public let currentLoadAppleMusic: Bool
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
@@ -56,7 +62,8 @@ public class PlaylistSettings {
             debugPrint ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
-        self.loadAppleMusic = UserDefaults.standard.bool(forKey: LOAD_APPLE_MUSIC_KEY) ?? false
+        self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
+        self.currentLoadAppleMusic = self.loadAppleMusic
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
     }
