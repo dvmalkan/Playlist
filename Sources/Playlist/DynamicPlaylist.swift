@@ -69,6 +69,15 @@ public class DynamicPlaylist: Playlist {
         return nil
     }
     
+    // SetElement::evaluateAtomicOperand
+    public override func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
+        if let baseName = basePlaylist?.name,
+           baseName.localizedStandardContains (operand) {
+            return OperandEvalResult.True (MatchDetails (details: "Matched base playlist \(baseName)"))
+        }
+        return super.evaluateAtomicOperand (operand: operand)
+    }
+
     @available(iOS 13.0, *)
     @available(macOS 11.0, *)
     public static func getDynamicImage () -> Image {

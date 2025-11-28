@@ -151,10 +151,10 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     // SetElement::evaluateAtomicOperand
     public func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
         if self.name.localizedStandardContains (operand) {
-            return OperandEvalResult.True(MatchDetails (details: "Matched \(self.name)"))
+            return OperandEvalResult.True (MatchDetails (details: "Matched \(self.name)"))
         }
         if self.description.localizedStandardContains (operand) {
-            return OperandEvalResult.True(MatchDetails (details: "Matched \(self.description)"))
+            return OperandEvalResult.True (MatchDetails (details: "Matched \(self.description)"))
         }
         
         return OperandEvalResult.False
