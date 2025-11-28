@@ -708,8 +708,13 @@ public class PlayablesManager: ObservableObject {
         
         // Set the last play time for the playlist.
         let dbKey = lastPlaylist.getDbKey ()
-        let lastPlayTime = try! playlistDb?.updatePlaylistLastPlayTime (dbKey: dbKey)
-        lastPlaylist.set (lastPlayTime: lastPlayTime)
+        do {
+            let lastPlayTime = try playlistDb?.updatePlaylistLastPlayTime (dbKey: dbKey)
+            lastPlaylist.set (lastPlayTime: lastPlayTime)
+        }
+        catch {
+            debugPrint ("Error updating last play time for playlist: \(lastPlaylist.name): \(error)")
+        }
     }
     
     @objc func groupByChange (notification: NSNotification) {

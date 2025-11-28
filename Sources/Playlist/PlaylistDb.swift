@@ -35,6 +35,27 @@ public func getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: String) -> Str
     }
 }
 
+private func enableSQLLogging (db: OpaquePointer?) {
+    // Mask for SQL statements
+    let mask = UInt32 (SQLITE_TRACE_STMT)
+
+    sqlite3_trace_v2 (db, mask, { (type, context, p, x) -> Int32 in
+        if type == SQLITE_TRACE_STMT {
+            
+            // https://stackoverflow.com/questions/43593618/sqlite-trace-for-logging
+            
+            // The P argument is a pointer to the prepared statement.
+            // The X argument is a pointer to a string which is the unexpanded SQL text
+            guard let pStmt = OpaquePointer (p), let cSql = x?.assumingMemoryBound (to: CChar.self) else { return 0 }
+            
+            let sql = String (cString: cSql) // The unexpanded SQL text
+            let expandedSql = String (cString: sqlite3_expanded_sql(pStmt)) // The expanded SQL text
+            print("SQLITE_TRACE_STMT:", expandedSql)
+        }
+        return 0
+    }, nil)
+}
+
 // Singleton Wrapper class to managing a sqlite db.
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
@@ -97,6 +118,9 @@ public class PlaylistDb {
                 let errorMessage = String (cString: sqlite3_errmsg (db)!)
                 throw ErrorPlaylistSQLite.CannotOpenOrCreateDb (errorMessage)
             }
+#if DEBUG
+            enableSQLLogging (db: db)
+#endif
             
             // Create the necessary tables
             try createTables ()
@@ -105,6 +129,9 @@ public class PlaylistDb {
             setUserVersion (version: DATABASE_VERSION)
         }
         else {
+#if DEBUG
+            enableSQLLogging(db: db)
+#endif
             // Database opened successfully, check the user version
             let userVersion = try getUserVersion ()
             print ("Opened existing database with user_version: \(userVersion)")
