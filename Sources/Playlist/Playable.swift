@@ -77,7 +77,6 @@ public class Playable: SetElement, Hashable, Identifiable {
         for propertyName in propertyNames {
             if let propertyValue = self.playableItem.getProperty (property: propertyName) {
                 
-                // if operand.matchIgnoreSpace (with: propertyValue!) {
                 let stringMatch = operand.match (with: propertyValue)
                 if stringMatch != .noMatch {
                     if propertyName == .Name {
@@ -91,13 +90,27 @@ public class Playable: SetElement, Hashable, Identifiable {
             }
         }
         
-        /* TBD: Need to check why this seemed to be required at some point
-        if name.matchIgnoreSpace (matchString: operand) {
-            // For name match, do not include name of operand in MatchDetails
-            // This allows all operands that match against "name" to be grouped together.
-            return OperandEvalResult.True (MatchDetails (details: "Name"))
+        return OperandEvalResult.False
+    }
+
+    // SetElement::evaluateAtomicOperandWord
+    public func evaluateAtomicOperandWord (operand: String) -> OperandEvalResult {
+        let propertyNames = PlayableProperty.getAllForSetExpression ()
+        for propertyName in propertyNames {
+            if let propertyValue = self.playableItem.getProperty (property: propertyName) {
+                
+                let stringMatch = operand.match (with: propertyValue)
+                if stringMatch != .noMatch  && stringMatch != .partialMatch {
+                    if propertyName == .Name {
+                        // For name match, do not include name of operand in MatchDetails
+                        // This allows all operands that match against "name" to be grouped together.
+                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch))
+                    } else {
+                        return OperandEvalResult.True (MatchDetails (details: "\(propertyName): \(propertyValue)", stringMatch: stringMatch))
+                    }
+                }
+            }
         }
-         */
         
         return OperandEvalResult.False
     }

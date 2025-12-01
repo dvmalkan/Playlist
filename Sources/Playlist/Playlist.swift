@@ -160,6 +160,18 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluateAtomicOperandWord
+    public func evaluateAtomicOperandWord (operand: String) -> OperandEvalResult {
+        if self.name.localizedStandardContains (operand) {
+            return OperandEvalResult.True (MatchDetails (details: "Matched \(self.name)"))
+        }
+        if self.description.localizedStandardContains (operand) {
+            return OperandEvalResult.True (MatchDetails (details: "Matched \(self.description)"))
+        }
+        
+        return OperandEvalResult.False
+    }
+
     // SetElement::evaluateRangeOperand
     public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         return OperandEvalResult.False
