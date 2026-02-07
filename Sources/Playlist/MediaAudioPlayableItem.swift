@@ -66,10 +66,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     
     AppLog.info ("Got \(items.count) songs")
     
-    var itemNum = 0
     for item in items {
-        itemNum += 1
-        
         let mediaType = item.mediaType
         if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
             continue
