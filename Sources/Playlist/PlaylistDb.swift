@@ -119,7 +119,7 @@ public class PlaylistDb {
                 throw ErrorPlaylistSQLite.CannotOpenOrCreateDb (errorMessage)
             }
 #if DEBUG
-            enableSQLLogging (db: db)
+            // enableSQLLogging (db: db)
 #endif
             
             // Create the necessary tables
@@ -130,7 +130,7 @@ public class PlaylistDb {
         }
         else {
 #if DEBUG
-            enableSQLLogging(db: db)
+            // enableSQLLogging(db: db)
 #endif
             // Database opened successfully, check the user version
             let userVersion = try getUserVersion ()

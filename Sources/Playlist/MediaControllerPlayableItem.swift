@@ -33,13 +33,19 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     public static func isDRM (mediaItem: MPMediaItem) -> Bool {
         let isCloudItem = mediaItem.isCloudItem
-        if isCloudItem { return true }
+        if isCloudItem {
+            return true
+        }
         let isProtected = mediaItem.hasProtectedAsset
-        if isProtected { return true }
+        if isProtected {
+            return true
+        }
         guard let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
         
-        // TBD: To Review: The following line is an expensive test.
-        if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url) == nil { return true }
+        // TBD: To Review: The following line is an expensive test. It also crashes for large datasets
+        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url) == nil {
+            // return true
+        // }
         
         return false
     }

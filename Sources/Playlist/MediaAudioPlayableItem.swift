@@ -5,6 +5,7 @@
 //  Created by Deepak Malkan on 12/26/24.
 //
 import MediaPlayer
+import MyUtilLib
 
 #if os(iOS)
 
@@ -59,11 +60,16 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     let items = songs.items
     
     guard let items else {
-        print ("No songs founds on device")
+        AppLog.info ("No songs founds on device")
         return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
     }
     
+    AppLog.info ("Got \(items.count) songs")
+    
+    var itemNum = 0
     for item in items {
+        itemNum += 1
+        
         let mediaType = item.mediaType
         if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
             continue
@@ -81,6 +87,8 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
                 playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
             } else if !MediaControllerPlayableItem.isDRM (mediaItem: item) {
                 playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
+            } else {
+                AppLog.info ("Did not load item with DRM: \(name)")
             }
 #endif
             if let playableItem {
@@ -89,12 +97,14 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
             }
         }
     }
+    
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
 }
 
+@available(iOS 14.0, *)
 private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {
     if status != .authorized {
-        print ("Media library authorization failed")
+        AppLog.info ("Media library authorization failed")
     }
 }
 
