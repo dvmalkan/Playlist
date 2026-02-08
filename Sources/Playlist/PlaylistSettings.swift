@@ -13,6 +13,7 @@ let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
+let PERSISTENT_LOG_FILE_NAME = "appLog.txt"
 
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
@@ -74,7 +75,7 @@ public class PlaylistSettings {
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
-        self.persistentLog = PersistentLog (logFileName: "AppLog")
+        self.persistentLog = PersistentLog (logFileName: PERSISTENT_LOG_FILE_NAME, enable: self.logDiagnostics)
     }
     
     public func set (currentGroupByString: String, propagateChange: Bool = false) {
