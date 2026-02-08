@@ -14,7 +14,7 @@ public let ALL_EMBEDDED_PLAYLIST_NAME = "All"
 public let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "All Songs Embedded in App"
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
-@available(iOS 13.0, *)
+@available(iOS 15.0, *)
 @available(macOS 10.15, *)
 public class PlaylistManager: ObservableObject, PlayableProvider {
     // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.

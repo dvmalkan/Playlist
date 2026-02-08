@@ -6,15 +6,17 @@
 //
 
 import Foundation
+import MyUtilLib
 
 let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
 let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
+let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(iOS 15.0, *)
 public class PlaylistSettings {
     // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
     // It works since we restrict "set" access to a single R/W SettingsView, with rest of the views having only R/O access.
@@ -35,6 +37,10 @@ public class PlaylistSettings {
     // Current value of loadAppleMusic while loading songs. Set during initialization.
     // This is needed to message user if they change the settings to reload the App to reflect the change.
     public let currentLoadAppleMusic: Bool
+    
+    // If true, the log debugging related diagnostics.
+    public private(set) var logDiagnostics: Bool
+    public private(set) var persistentLog: PersistentLog
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
@@ -59,13 +65,16 @@ public class PlaylistSettings {
         do {
             try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: false)
         } catch {
-            debugPrint ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
+            // Cannot call self.errorLog here.
+            AppLog.error ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
+        self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
+        self.persistentLog = PersistentLog (logFileName: "AppLog")
     }
     
     public func set (currentGroupByString: String, propagateChange: Bool = false) {
@@ -75,13 +84,13 @@ public class PlaylistSettings {
             try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: propagateChange)
             UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
         } catch {
-            debugPrint ("Error setting current GroupBy: \(error)")
+            logError ("Error setting current GroupBy: \(error)")
         }
     }
     
     public func set (sortShuffleFactor: Double) {
         guard sortShuffleFactor >= 0.0 && sortShuffleFactor <= 1.0 else {
-            debugPrint ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
+            logError ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
             return
         }
         
@@ -103,6 +112,24 @@ public class PlaylistSettings {
     public func set (prioritizeLikeDislike: Bool) {
         self.prioritizeLikeDislike = prioritizeLikeDislike
         UserDefaults.standard.set (prioritizeLikeDislike, forKey: PRIORITIZE_LIKE_DISLIKE_KEY)
+    }
+    
+    public func set (logDiagnostics: Bool) {
+        self.logDiagnostics = logDiagnostics
+        UserDefaults.standard.set (logDiagnostics, forKey: LOG_DIAGNOSTICS_KEY)
+        if logDiagnostics {
+            persistentLog.enable ()
+        } else {
+            persistentLog.disable ()
+        }
+    }
+    
+    public func logInfo (_ message: String) {
+        AppLog.info (message, persistentLog: persistentLog)
+    }
+    
+    public func logError (_ message: String) {
+        AppLog.error (message, persistentLog: persistentLog)
     }
     
     public static func sharedInit () -> PlaylistSettings {

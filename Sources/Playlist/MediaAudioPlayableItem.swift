@@ -98,7 +98,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
 }
 
-@available(iOS 14.0, *)
+@available(iOS 15.0, *)
 private func authorizationHandler (status: MPMediaLibraryAuthorizationStatus) {
     if status != .authorized {
         AppLog.info ("Media library authorization failed")
