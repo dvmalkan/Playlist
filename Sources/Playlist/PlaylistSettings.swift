@@ -49,7 +49,7 @@ public class PlaylistSettings {
     public private(set) var sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
     public private(set) var sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
-    public private(set) var sortShuffleUpperLimit: Double = 1.2 // Upper limit for "Shuffle" property in sorting
+    public private(set) var sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
     // Factor (0 -> 1) that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
     public private(set) var sortShuffleFactor: Double
     public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized property in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.

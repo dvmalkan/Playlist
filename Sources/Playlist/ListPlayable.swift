@@ -93,7 +93,8 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         let totalWeight = stringMatchWeight + playCountWeight + likeDislikeWeight
         
         // After calculating totalWeight, we randomize it a little bit to generate a shuffle effect.
-        return totalWeight * Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
+        let random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
+        return totalWeight * random
     }
     
     // Compare two ListPlayables based by the following priority order:
