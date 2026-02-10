@@ -23,6 +23,10 @@ public class ListPlayableGroup: Identifiable, Hashable, Equatable {
         self.isExpanded.toggle ()
     }
     
+    func set (isExpanded: Bool) {
+        self.isExpanded = isExpanded
+    }
+    
     // To conform with Equatable protocol
     public static func == (lhs: ListPlayableGroup, rhs: ListPlayableGroup) -> Bool {
         return lhs.from == rhs.from && lhs.to == rhs.to

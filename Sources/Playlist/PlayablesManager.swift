@@ -161,6 +161,25 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    public func expandOrCollapse (listPlayableGroup: ListPlayableGroup, expand: Bool = true, propagateChange: Bool = false) {
+        if listPlayableGroup.isExpanded == expand { return }
+        
+        listPlayableGroup.set (isExpanded: expand)
+        
+        self.updateIds ()
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesGroupExpansionChange, object: listPlayableGroup)
+        }
+    }
+    
+    public func expandOrCollapseAllGroups (expand: Bool = true, propagateChange: Bool = false) {
+        for listPlayableGroup in self.listPlayableGroups! {
+            self.expandOrCollapse (listPlayableGroup: listPlayableGroup, expand: expand, propagateChange: propagateChange)
+        }
+    }
+    
     public func basePlaylistIsStatic () -> Bool {
         return self.basePlaylist as? StaticPlaylist != nil
     }
