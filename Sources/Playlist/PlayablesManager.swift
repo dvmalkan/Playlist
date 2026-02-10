@@ -303,8 +303,8 @@ public class PlayablesManager: ObservableObject {
             let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
-            let sortPriority = listPlayable.calculateSortPriority (groupByProperty: groupByProperty, playlistSettings: self.settings)
-            listPlayable.set (sortPriority: sortPriority)
+            let (unshuffledSortPriority, shuffledSortPriority) = listPlayable.calculateSortPriority (groupByProperty: groupByProperty, playlistSettings: self.settings)
+            listPlayable.set (unShuffledSortPriority: unshuffledSortPriority, shuffledSortPriority:shuffledSortPriority)
         }
     }
 
@@ -408,7 +408,7 @@ public class PlayablesManager: ObservableObject {
 
     private func sortListPlayables () {
         if self.listPlayables == nil { return }
-        self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder, groupBy: self.groupBy)
+        self.listPlayables = ListPlayable.sort (listPlayables: self.listPlayables, sortOrder: self.sortOrder, groupBy: self.groupBy, settings: settings)
     }
     
     private func updateIsPlaying () {

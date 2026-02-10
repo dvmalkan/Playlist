@@ -76,6 +76,8 @@ public class PlaylistSettings {
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
         self.persistentLog = PersistentLog (logFileName: PERSISTENT_LOG_FILE_NAME, enable: self.logDiagnostics)
+        
+        self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
     }
     
     public func set (currentGroupByString: String, propagateChange: Bool = false) {
@@ -89,6 +91,10 @@ public class PlaylistSettings {
         }
     }
     
+    private func setSortShuffleLowerLimit (sortShuffleFactor: Double) {
+        self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
+    }
+    
     public func set (sortShuffleFactor: Double) {
         guard sortShuffleFactor >= 0.0 && sortShuffleFactor <= 1.0 else {
             logError ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
@@ -98,7 +104,8 @@ public class PlaylistSettings {
         self.sortShuffleFactor = sortShuffleFactor
         UserDefaults.standard.set (sortShuffleFactor, forKey: SORT_SHUFFLE_FACTOR_KEY)
         
-        self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
+        self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
+        
     }
     
     public func set (hasAppleMusicSubscription: Bool) {

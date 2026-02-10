@@ -53,6 +53,8 @@ public enum GroupBy: String, CaseIterable, Identifiable {
         switch self {
         case .PlayCount:
             return GroupBySortMethod.ByValue
+        case .Year:
+            return GroupBySortMethod.ByValue
         default:
             return GroupBySortMethod.ByWeight
         }
