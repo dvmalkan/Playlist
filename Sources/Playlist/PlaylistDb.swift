@@ -1,5 +1,5 @@
 //
-//  SQLite.swift
+//  PlaylistDb.swift
 //  my-music-app
 //
 //  Created by Deepak Malkan on 10/10/24.

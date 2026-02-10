@@ -13,6 +13,8 @@ let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
+let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
+
 let PERSISTENT_LOG_FILE_NAME = "appLog.txt"
 
 // Singleton class to manage Application Settings
@@ -39,6 +41,7 @@ public class PlaylistSettings {
     // This is needed to message user if they change the settings to reload the App to reflect the change.
     public let currentLoadAppleMusic: Bool
     
+    public private(set) var loadDuplicatePlayables = false
     // If true, the log debugging related diagnostics.
     public private(set) var logDiagnostics: Bool
     public private(set) var persistentLog: PersistentLog
@@ -70,6 +73,7 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
+        self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
@@ -106,6 +110,11 @@ public class PlaylistSettings {
         
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
         
+    }
+    
+    public func set (loadDuplicatePlayables: Bool) {
+        self.loadDuplicatePlayables = loadDuplicatePlayables
+        UserDefaults.standard.set (loadDuplicatePlayables, forKey: LOAD_DUPLICATE_PLAYABLES_KEY)
     }
     
     public func set (hasAppleMusicSubscription: Bool) {

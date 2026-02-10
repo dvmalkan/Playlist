@@ -50,6 +50,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
 @available(iOS 15, *)
 public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, settings: PlaylistSettings? = nil) -> StaticPlaylist {
     let loadAppleMusic = settings?.loadAppleMusic ?? false
+    let loadDuplicatePlayables = settings?.loadDuplicatePlayables ?? false
     
     var playableList = [Playable] ()
     
@@ -58,6 +59,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     let songs = MPMediaQuery.songs ()
     // A collection of MPMediaItem instances (https://developer.apple.com/documentation/mediaplayer/mpmediaitem)
     let items = songs.items
+    var uniqueNames = Set<String> ()
     
     guard let items else {
         AppLog.info ("No songs founds on device")
@@ -66,6 +68,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
     
     AppLog.info ("Got \(items.count) songs")
     
+    var numDuplicates = 0
     for item in items {
         let mediaType = item.mediaType
         if (mediaType != MPMediaType.music) { // Can use anyAudio too .. for later when we support podcasts, etc.
@@ -73,6 +76,10 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
         }
         
         if var name = item.title {
+            if !loadDuplicatePlayables && uniqueNames.contains (name) {
+                numDuplicates += 1
+                continue
+            }
             var playableItem: PlayableItem?
             
             // Remove single and double quotes from title. They can potentially create confusion when storing sqlite db
@@ -91,10 +98,15 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
             if let playableItem {
                 let playable = Playable (playableItem: playableItem)
                 playableList.append (playable)
+                uniqueNames.insert (name)
             }
         }
     }
     
+    if !loadDuplicatePlayables {
+        AppLog.info ("Got \(numDuplicates) duplicate songs")
+    }
+
     return try! StaticPlaylist (name: ALL_USER_PLAYLIST_NAME, description: ALL_USER_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
 }
 
