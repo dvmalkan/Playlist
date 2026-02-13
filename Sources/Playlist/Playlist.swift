@@ -12,8 +12,8 @@ import SetExpression
 /// The first is a traditional Playlist which is a static array of 0 or more Playables.
 /// The second is a dynamic Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 /// Each of these two types of Playlists can be saved on disk. The base class by itself is not saved or persisted on disk.
-@available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(macOS 11.0, *)
+@available(iOS 15.0, *)
 public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     // For an internal Playlist, key is same as name. For an Apple Playlist, key is the identifier assigned by Apple Music or iTunes.
     // An Apple Playlist ID is UInt64 value, which cannot be stored in a Db, which stores an Integer as a signed value.
@@ -99,8 +99,6 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.lastPlayTime = lastPlayTime
     }
     
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public func getImage () -> Image? {
         /*
         if let playables {
@@ -113,15 +111,11 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return getDefaultImage ()
     }
     
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public func getDefaultImage () -> Image? {
         return nil
     }
     
 #if os(iOS)
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public func getDefaultUIImage () -> UIImage? {
         return nil
     }

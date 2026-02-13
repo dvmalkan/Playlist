@@ -9,8 +9,8 @@ import SwiftUI
 
 public let STATIC_PLAYLIST_DEFAULT_IMAGE_NAME = "hand.point.up"
 
-@available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(macOS 11.0, *)
+@available(iOS 15.0, *)
 public class StaticPlaylist: Playlist {
     
     private var imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME
@@ -64,29 +64,21 @@ public class StaticPlaylist: Playlist {
         self.imageName = imageName
     }
     
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public static func getImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> Image {
         return Image (systemName: imageName)
     }
     
 #if os(iOS)
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public static func getUIImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> UIImage? {
         return UIImage (systemName: imageName)
     }
 #endif
     
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public override func getDefaultImage () -> Image? {
         return StaticPlaylist.getImage (imageName: imageName)
     }
 
 #if os(iOS)
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public override func getDefaultUIImage () -> UIImage? {
         return StaticPlaylist.getUIImage (imageName: imageName)
     }
@@ -94,7 +86,7 @@ public class StaticPlaylist: Playlist {
 }
 
 @available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(iOS 15.0, *)
 class PersistentStaticPlaylist: StaticPlaylist {
     private var playlistDb: PlaylistDb
     

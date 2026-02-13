@@ -9,6 +9,7 @@
 
 import Foundation
 import SQLite3
+import MyUtilLib
 
 public let ALL_USER_PLAYLIST_ID = Int64(-2)
 public let NIL_PLAYLIST_ID = Int64(-1)
@@ -35,6 +36,7 @@ public func getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: String) -> Str
     }
 }
 
+@available(iOS 15.0, *)
 private func enableSQLLogging (db: OpaquePointer?) {
     // Mask for SQL statements
     let mask = UInt32 (SQLITE_TRACE_STMT)
@@ -50,7 +52,7 @@ private func enableSQLLogging (db: OpaquePointer?) {
             
             let sql = String (cString: cSql) // The unexpanded SQL text
             let expandedSql = String (cString: sqlite3_expanded_sql(pStmt)) // The expanded SQL text
-            print("SQLITE_TRACE_STMT:", expandedSql)
+            AppLog.info ("SQLITE_TRACE_STMT: \(expandedSql)")
         }
         return 0
     }, nil)
@@ -58,7 +60,7 @@ private func enableSQLLogging (db: OpaquePointer?) {
 
 // Singleton Wrapper class to managing a sqlite db.
 @available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(iOS 15.0, *)
 public class PlaylistDb {
     // Mark it as an unsafe shared instance, to avoid compilation error.
     // We need to determine if this is safe, or we need to make all "write" calls thread-safe.
@@ -119,7 +121,7 @@ public class PlaylistDb {
                 throw ErrorPlaylistSQLite.CannotOpenOrCreateDb (errorMessage)
             }
 #if DEBUG
-            // enableSQLLogging (db: db)
+            enableSQLLogging (db: db)
 #endif
             
             // Create the necessary tables
@@ -130,14 +132,14 @@ public class PlaylistDb {
         }
         else {
 #if DEBUG
-            // enableSQLLogging(db: db)
+            enableSQLLogging (db: db)
 #endif
             // Database opened successfully, check the user version
             let userVersion = try getUserVersion ()
-            print ("Opened existing database with user_version: \(userVersion)")
+            AppLog.info ("Opened existing database with user_version: \(userVersion)")
             if userVersion < DATABASE_VERSION {
                 // If the user version is less than DATABASE_VERSION, we need to update the database schema
-                print ("Updating database schema to version \(DATABASE_VERSION) from version \(userVersion)")
+                AppLog.info ("Updating database schema to version \(DATABASE_VERSION) from version \(userVersion)")
                 if userVersion < 1 {
                     try alterToDbVersion1 ()
                 }
@@ -173,9 +175,9 @@ public class PlaylistDb {
     private func setUserVersion (version: Int) {
         let sql = "PRAGMA user_version = \(version);"
         if sqlite3_exec (self.db, sql, nil, nil, nil) == SQLITE_OK {
-            print ("Database version set to \(version)")
+            AppLog.info ("Database version set to \(version)")
         } else {
-            print ("Failed to set user_version")
+            AppLog.error ("Failed to set user_version")
         }
     }
     
@@ -874,7 +876,7 @@ public class PlaylistDb {
             else if playlist is PersistentAppleMusicPlaylist {
                 // Nothing to do. An AppleMusic Playlist's data is loaded later using the Apple Music API.
             } else {
-                print ("Unexpected playlist type")
+                AppLog.error ("Unexpected playlist type")
             }
             
             

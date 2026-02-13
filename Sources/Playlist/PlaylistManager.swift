@@ -282,14 +282,6 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
     }
         
-    private func compareLastPlayTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
-        return compareTimes (time0: playlist0.lastPlayTime, time1: playlist1.lastPlayTime)
-    }
-    
-    private func compareCreateTime (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
-        return compareTimes (time0: playlist0.createTime, time1: playlist1.createTime)
-    }
-        
     private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
         // Check if playlist0 or palylist1 is the allPlaylist. This is always the first playlist in the list.
         if playlist0.name == ALL_USER_PLAYLIST_NAME {
@@ -298,16 +290,11 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
             return .orderedDescending
         }
         
-        // First compare by lastplaytime, if available
-        let lastPlayTimeCompare = compareLastPlayTime (playlist0: playlist0, playlist1: playlist1)
-        if lastPlayTimeCompare != .orderedSame {
-            return lastPlayTimeCompare
-        }
-        
-        // Next compare by create time, if available
-        let createTimeCompare = compareCreateTime (playlist0: playlist0, playlist1: playlist1)
-        if createTimeCompare != .orderedSame {
-            return createTimeCompare
+        let time0 = playlist0.lastPlayTime ?? playlist0.createTime
+        let time1 = playlist1.lastPlayTime ?? playlist1.createTime
+        let timeCompare = compareTimes (time0: time0, time1: time1)
+        if timeCompare != .orderedSame {
+            return timeCompare
         }
         
         // Compare by name, case insensitive

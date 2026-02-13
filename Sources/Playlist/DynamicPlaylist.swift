@@ -8,10 +8,9 @@
 import SwiftUI
 import SetExpression
 
-@available(macOS 10.15, *)
-@available(iOS 13.0, *)
-
 /// A dynamic playlist that is based on a base playlist and a filter expression.
+@available(macOS 11.0, *)
+@available(iOS 15.0, *)
 public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
@@ -122,29 +121,21 @@ public class DynamicPlaylist: Playlist {
         return super.evaluateAtomicOperand (operand: operand)
     }
 
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public static func getDynamicImage () -> Image {
         return Image (systemName: "music.quarternote.3")
     }
     
 #if os(iOS)
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public static func getDynamicUIImage () -> UIImage? {
         return UIImage (systemName: "music.quarternote.3")
     }
 #endif
 
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public override func getDefaultImage () -> Image? {
         return DynamicPlaylist.getDynamicImage ()
     }
 
 #if os(iOS)
-    @available(iOS 13.0, *)
-    @available(macOS 11.0, *)
     public override func getDefaultUIImage () -> UIImage? {
         return DynamicPlaylist.getDynamicUIImage ()
     }
@@ -152,7 +143,7 @@ public class DynamicPlaylist: Playlist {
 }
 
 @available(macOS 10.15, *)
-@available(iOS 13.0, *)
+@available(iOS 15.0, *)
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb
     
