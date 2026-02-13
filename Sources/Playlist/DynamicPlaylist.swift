@@ -17,6 +17,8 @@ public class DynamicPlaylist: Playlist {
     
     // Property Set that this Playlist's Playables have been matched against. Generated from MatchDetails.
     private var matchProperties: Set<PlayableProperty>
+    // The list of propertyNames that can be discerned by examining the filterExpression. These are then added into matchProperties.
+    private var expressionPropertyNames: [String]
     
     // Set this to true, if a matchProperty value changes
     private var refreshRequiredDueToChangeInMatchProperty: Bool
@@ -27,6 +29,7 @@ public class DynamicPlaylist: Playlist {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
         self.matchProperties = []
+        self.expressionPropertyNames = []
         self.refreshRequiredDueToChangeInMatchProperty = false
         
         try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
@@ -73,15 +76,27 @@ public class DynamicPlaylist: Playlist {
             $0.matchDetails = MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true)
             return result
         }
+        self.expressionPropertyNames = processor.getPropertyNamesFromExpression ()
     }
     
     private func updateMatchProperties () {
         guard let playables else { return }
         
         self.matchProperties = []
+        
+        let playableProperties = PlayableProperty.getAllForPropertySetExpression ()
+        for propertyName in self.expressionPropertyNames {
+            for playableProperty in playableProperties {
+                let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (propertyName)
+                if comparisonResult != ComparisonResult.orderedSame { continue }
+                
+                self.matchProperties.insert (playableProperty)
+                break
+                }
+        }
+        
         for playable in playables {
             if let matchPropertyStrings = playable.matchDetails?.properties {
-                
                 var matchProperties: Set<PlayableProperty> = []
                 for matchPropertyString in matchPropertyStrings {
                     if let playableProperty = PlayableProperty (rawValue: matchPropertyString) {
@@ -91,7 +106,6 @@ public class DynamicPlaylist: Playlist {
                 self.matchProperties = self.matchProperties.union (matchProperties)
             }
         }
-        
     }
     
     func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
