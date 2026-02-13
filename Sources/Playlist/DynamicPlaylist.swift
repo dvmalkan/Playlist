@@ -16,11 +16,19 @@ public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
     
+    // Property Set that this Playlist's Playables have been matched against. Generated from MatchDetails.
+    private var matchProperties: Set<PlayableProperty>
+    
+    // Set this to true, if a matchProperty value changes
+    private var refreshRequiredDueToChangeInMatchProperty: Bool
+    
     // The basePlaylist and filterExpression parameers are optional because ..
     // when loading from a database, a DynamicPlaylist is first created without these properties, and then they are set later.
     public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
+        self.matchProperties = []
+        self.refreshRequiredDueToChangeInMatchProperty = false
         
         try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
     }
@@ -37,17 +45,20 @@ public class DynamicPlaylist: Playlist {
     }
     
     public override func getPlayables () -> [Playable]? {
+        print ("Getting Playables for \(self.name)")
         let basePlaylist = self.basePlaylist
         let baseTimeStamp = basePlaylist?.playablesTimeStamp
-        if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp!) {
-            updateCurrentPlayables ()
+        if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp! || refreshRequiredDueToChangeInMatchProperty) {
+            updatePlayables ()
             updatePlayablesTimeStamp ()
+            updateMatchProperties ()
+            refreshRequiredDueToChangeInMatchProperty = false
         }
         
         return self.playables
     }
     
-    private func updateCurrentPlayables () {
+    private func updatePlayables () {
         guard let basePlaylist = self.basePlaylist else { return }
         guard let basePlayables = basePlaylist.getPlayables () else { return }
         
@@ -63,6 +74,39 @@ public class DynamicPlaylist: Playlist {
             $0.matchDetails = MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true)
             return result
         }
+    }
+    
+    private func updateMatchProperties () {
+        guard let playables else { return }
+        
+        self.matchProperties = []
+        for playable in playables {
+            if let matchPropertyStrings = playable.matchDetails?.properties {
+                
+                var matchProperties: Set<PlayableProperty> = []
+                for matchPropertyString in matchPropertyStrings {
+                    if let playableProperty = PlayableProperty (rawValue: matchPropertyString) {
+                        matchProperties.insert (playableProperty)
+                    }
+                }
+                self.matchProperties = self.matchProperties.union (matchProperties)
+            }
+        }
+        
+    }
+    
+    func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
+        if self.refreshRequiredDueToChangeInMatchProperty { return }
+        
+        outerLoop: for playableProperty in playableProperties {
+            for matchProperty in matchProperties {
+                if playableProperty == matchProperty {
+                    self.refreshRequiredDueToChangeInMatchProperty = true
+                    break outerLoop
+                }
+            }
+        }
+        
     }
     
     public func filter (playables: [Playable]?) -> [Playable]? {

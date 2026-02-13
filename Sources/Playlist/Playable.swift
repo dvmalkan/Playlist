@@ -71,20 +71,26 @@ public class Playable: SetElement, Hashable, Identifiable {
         return self.playableItem.getCurrentTime ()
     }
     
+    private func getMatchedPropertySet (playableProperty: PlayableProperty) -> Set<String> {
+        var matchedPropertySet: Set<String> = []
+        matchedPropertySet.insert (playableProperty.rawValue)
+        return matchedPropertySet
+    }
+
     // SetElement::evaluateAtomicOperand
     public func evaluateAtomicOperand (operand: String) -> OperandEvalResult {
-        let propertyNames = PlayableProperty.getAllForSetExpression ()
-        for propertyName in propertyNames {
-            if let propertyValue = self.playableItem.getProperty (property: propertyName) {
+        let playableProperties = PlayableProperty.getAllForSetExpression ()
+        for playableProperty in playableProperties {
+            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
                 
                 let stringMatch = operand.match (with: propertyValue)
                 if stringMatch != .noMatch {
-                    if propertyName == .Name {
+                    if playableProperty == .Name {
                         // For name match, do not include name of operand in MatchDetails
                         // This allows all operands that match against "name" to be grouped together.
-                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch))
+                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     } else {
-                        return OperandEvalResult.True (MatchDetails (details: "\(propertyName): \(propertyValue)", stringMatch: stringMatch))
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     }
                 }
             }
@@ -95,18 +101,18 @@ public class Playable: SetElement, Hashable, Identifiable {
 
     // SetElement::evaluateAtomicOperandWord
     public func evaluateAtomicOperandWord (operand: String) -> OperandEvalResult {
-        let propertyNames = PlayableProperty.getAllForSetExpression ()
-        for propertyName in propertyNames {
-            if let propertyValue = self.playableItem.getProperty (property: propertyName) {
+        let playableProperties = PlayableProperty.getAllForSetExpression ()
+        for playableProperty in playableProperties {
+            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
                 
                 let stringMatch = operand.match (with: propertyValue)
                 if stringMatch != .noMatch  && stringMatch != .partialMatch {
-                    if propertyName == .Name {
+                    if playableProperty == .Name {
                         // For name match, do not include name of operand in MatchDetails
                         // This allows all operands that match against "name" to be grouped together.
-                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch))
+                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch, properties: getMatchedPropertySet(playableProperty: playableProperty)))
                     } else {
-                        return OperandEvalResult.True (MatchDetails (details: "\(propertyName): \(propertyValue)", stringMatch: stringMatch))
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     }
                 }
             }
@@ -122,7 +128,7 @@ public class Playable: SetElement, Hashable, Identifiable {
                 return OperandEvalResult.False
             }
             if year >= from && year <= to {
-                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch))
+                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch, properties: getMatchedPropertySet(playableProperty: PlayableProperty.Year)))
             }
         }
         if let playCountString = playableItem.getProperty(property: PlayableProperty.PlayCount) {
@@ -130,7 +136,7 @@ public class Playable: SetElement, Hashable, Identifiable {
                 return OperandEvalResult.False
             }
             if playCount >= from && playCount <= to {
-                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.PlayCount): \(playCount)", stringMatch: .exactMatch))
+                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.PlayCount): \(playCount)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: PlayableProperty.PlayCount)))
             }
         }
         return OperandEvalResult.False
@@ -138,24 +144,24 @@ public class Playable: SetElement, Hashable, Identifiable {
 
     // SetElement::evaluatePropertyAtomicOperand
     public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> OperandEvalResult {
-        let propertyNames = PlayableProperty.getAllForSetExpression ()
-        for propertyName in propertyNames {
-            let comparisonResult = propertyName.rawValue.localizedCaseInsensitiveCompare (property)
+        let playableProperties = PlayableProperty.getAllForPropertySetExpression ()
+        for playableProperty in playableProperties {
+            let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
             if comparisonResult != ComparisonResult.orderedSame { continue }
             
-            guard let propertyValue = self.playableItem.getProperty (property: propertyName) else {
+            guard let propertyValue = self.playableItem.getProperty (property: playableProperty) else {
                 return OperandEvalResult.False
             }
             
             if compareExact {
                 let comparisonResult = propertyValue.localizedCaseInsensitiveCompare (value)
                 if comparisonResult == ComparisonResult.orderedSame {
-                    return OperandEvalResult.True (MatchDetails (details: "\(propertyName)= \(propertyValue)", stringMatch: .exactMatch))
+                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty)= \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                 }
             } else {
                 let stringMatch = value.match (with: propertyValue)
                 if stringMatch != .noMatch {
-                    return OperandEvalResult.True(MatchDetails (details: "\(propertyName): \(propertyValue)", stringMatch: stringMatch))
+                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                 }
             }
         }

@@ -692,6 +692,8 @@ public class PlayablesManager: ObservableObject {
         listPlayable?.playable.playableItem.toggleLike ()
         self.isLikedOrDisliked = self.isLikedOrDisliked == .Like ? .None : .Like
         
+        playlistManager.reactToPropertyValueChange (playableProperties: [.Like, .Dislike])
+        
         if propagateChange {
             self.objectWillChange.send ()
             NotificationCenter.default.post (name: .playablesSelectedLikeDislikeChange, object: nil)
@@ -702,6 +704,8 @@ public class PlayablesManager: ObservableObject {
         let listPlayable = self.selectedListPlayable
         listPlayable?.playable.playableItem.toggleDislike ()
         self.isLikedOrDisliked = self.isLikedOrDisliked == .Dislike ? .None : .Dislike
+        
+        playlistManager.reactToPropertyValueChange (playableProperties: [.Like, .Dislike])
         
         if propagateChange {
             self.objectWillChange.send ()

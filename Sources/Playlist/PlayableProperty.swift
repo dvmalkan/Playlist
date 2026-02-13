@@ -22,7 +22,20 @@ public enum PlayableProperty: String {
     case Track = "track"
     case Year = "year"
 
+    // Returns true if the property can be edited within a run of the music player.
+    // A property is considered editable if it can be changed by the user. For example .Like can be set on a Playable by the user.
+    // A property is also considered editable if it is changed by the App. For example .PlayCount is updated when a Playable is played completely by the user.
+    func isSessionEditable () -> Bool {
+        return [.Like, .Dislike, .PlayCount].contains(self)
+    }
+    
+    // Get all PlayableProperty's that can be matched against a simple "value" expression
     static func getAllForSetExpression () -> [PlayableProperty] {
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .ItemType, .Language, .Title, .Track]
+    }
+    
+    // Get all PlayableProperty's that can be matched against propertyname:value expression
+    static func getAllForPropertySetExpression () -> [PlayableProperty] {
         return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .ItemType, .Language, .Title, .Track]
     }
 }

@@ -32,7 +32,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     // Note: We could have used a playlist's ID as key instead of its name, but that does not work for non-persisted playlists.
     // Note: By using the name as the key, two playlists cannont have the same name.
     // For a foreign Playlist, the key is a compound string in two parts:
-    //  (a) A prefix that identifies the foreign Playlist, such as APPLE_MUSIC_PLAYLISt_KEY_PREFIX for AppleMusicPlaylist.
+    //  (a) A prefix that identifies the foreign Playlist, such as APPLE_MUSIC_PLAYLIST_KEY_PREFIX for AppleMusicPlaylist.
     //  (b) The playlist's foreign ID (passed in a key string). For an AppleMusic Playlist, the foreign ID is its mediaID.
     // Note: Given that a foreign playlist is stored by its ID, we allow two foreign playlists to have the same name.
     // Note: This is indeed allowed by Apple Music for its playlists.
@@ -108,8 +108,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     private func isBasePlaylist (_ playlist: Playlist) -> Bool {
         guard let playlistDict else { return false }
         
-        for (_, currPlaylist) in playlistDict {
-            if let dynamicPlaylist = currPlaylist as? DynamicPlaylist {
+        for (_, playlist) in playlistDict {
+            if let dynamicPlaylist = playlist as? DynamicPlaylist {
                 if dynamicPlaylist.basePlaylist == playlist {
                     return true
                 }
@@ -380,6 +380,19 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return playlistDict![caseInsensitive: dictKey] as? AppleMusicPlaylist
     }
     
+    // React to one or more property value change. This is required for property values maintained by the App - such as Like/Dislike, PlayCount.
+    // The react applies to DynamicPlaylists whose list of Playables depend on such a property. The reaction implies that the Playlist
+    // needs to reupdate its Playables list
+    public func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
+        guard let playlistDict else { return }
+        for (_, playlist) in playlistDict {
+            if let dynamicPlaylist = playlist as? DynamicPlaylist {
+                dynamicPlaylist.reactToPropertyValueChange (playableProperties: playableProperties)
+            }
+        }
+        
+    }
+    
     // Implementation of PlayableProvider
     func getPlayableFor (playableName: String) -> Playable? {
         return self.allPlaylist.getPlayableFor (playableName: playableName)
@@ -393,5 +406,3 @@ public extension Notification.Name {
     static let playlistRename = Notification.Name ("playlistRename")
     static let playlistSelectedChange = Notification.Name ("playlistSelectedChange")
 }
-
-
