@@ -461,7 +461,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     @objc private func handleFinishedPlaying (notification: NSNotification) {
-        self.selectedListPlayable?.playable.playableItem.incrementPlayCount ()
+        self.incrementSelectedPlayCount (propagateChange: true)
 
         if self.repeatCurrent {
             self.play (fromStart: true)
@@ -701,11 +701,24 @@ public class PlayablesManager: ObservableObject {
     }
     
     public func toggleSelectedDislike (propagateChange: Bool = false) {
-        let listPlayable = self.selectedListPlayable
-        listPlayable?.playable.playableItem.toggleDislike ()
+        guard let listPlayable = self.selectedListPlayable else { return }
+        listPlayable.playable.playableItem.toggleDislike ()
+        
         self.isLikedOrDisliked = self.isLikedOrDisliked == .Dislike ? .None : .Dislike
         
         playlistManager.reactToPropertyValueChange (playableProperties: [.Like, .Dislike])
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playablesSelectedLikeDislikeChange, object: nil)
+        }
+    }
+    
+    public func incrementSelectedPlayCount (propagateChange: Bool = false) {
+        guard let listPlayable = self.selectedListPlayable else { return }
+        listPlayable.playable.playableItem.incrementPlayCount ()
+
+        playlistManager.reactToPropertyValueChange (playableProperties: [.PlayCount])
         
         if propagateChange {
             self.objectWillChange.send ()
@@ -757,6 +770,7 @@ public extension Notification.Name {
     static let playablesGroupExpansionChange = Notification.Name ("playablesGroupExpansionChange")
     static let playablesSelectedChange = Notification.Name ("playablesSelectedChange")
     static let playablesSelectedLikeDislikeChange = Notification.Name ("playablesSelectedLikeDislikeChange")
+    static let playablesSelectedPlayCountChange = Notification.Name ("playablesSelectedPlayCountChange")
 }
 
 #if os(iOS)
