@@ -34,6 +34,11 @@ public enum PlayableProperty: String {
         return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .ItemType, .Language, .Title, .Track]
     }
     
+    // Get all PlayableProperty's that can be matched against a range
+    static func getAllForRangeExpression () -> [PlayableProperty] {
+        return [.Year, .PlayCount]
+    }
+    
     // Get all PlayableProperty's that can be matched against propertyname:value expression
     static func getAllForPropertySetExpression () -> [PlayableProperty] {
         return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .ItemType, .Language, .Title, .Track]

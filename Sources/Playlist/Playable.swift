@@ -123,6 +123,18 @@ public class Playable: SetElement, Hashable, Identifiable {
 
     // SetElement::evaluateRangeOperand
     public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
+        let playableProperties = PlayableProperty.getAllForRangeExpression ()
+        for playableProperty in playableProperties {
+            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                guard let propertyInt = Int (propertyValue) else {
+                    return OperandEvalResult.False
+                }
+                if propertyInt >= from && propertyInt <= to {
+                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                }
+            }
+        }
+        /* old
         if let yearString = playableItem.getProperty (property: PlayableProperty.Year) {
             guard let year = Int (yearString) else {
                 return OperandEvalResult.False
@@ -131,7 +143,7 @@ public class Playable: SetElement, Hashable, Identifiable {
                 return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch, properties: getMatchedPropertySet(playableProperty: PlayableProperty.Year)))
             }
         }
-        if let playCountString = playableItem.getProperty(property: PlayableProperty.PlayCount) {
+        if let playCountString = playableItem.getProperty (property: PlayableProperty.PlayCount) {
             guard let playCount = Int (playCountString) else {
                 return OperandEvalResult.False
             }
@@ -139,9 +151,29 @@ public class Playable: SetElement, Hashable, Identifiable {
                 return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.PlayCount): \(playCount)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: PlayableProperty.PlayCount)))
             }
         }
+         */
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluatePropertyRangeOperand
+    public func evaluatePropertyRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
+        let playableProperties = PlayableProperty.getAllForRangeExpression ()
+        for playableProperty in playableProperties {
+            let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
+            if comparisonResult != ComparisonResult.orderedSame { continue }
+            
+            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                guard let propertyInt = Int (propertyValue) else {
+                    return OperandEvalResult.False
+                }
+                if propertyInt >= from && propertyInt <= to {
+                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                }
+            }
+        }
+        return OperandEvalResult.False
+    }
+    
     // SetElement::evaluatePropertyAtomicOperand
     public func evaluatePropertyAtomicOperand (property: String, value: String, compareExact: Bool) -> OperandEvalResult {
         let playableProperties = PlayableProperty.getAllForPropertySetExpression ()

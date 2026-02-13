@@ -172,6 +172,11 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluatePropertyRangeOperand
+    public func evaluatePropertyRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
+        return OperandEvalResult.False
+    }
+    
     // SetElement::evaluateRangeOperand
     public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         return OperandEvalResult.False
