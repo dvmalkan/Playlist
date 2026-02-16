@@ -223,6 +223,7 @@ private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -
     var playableList = [Playable] ()
     let suffixList = ["m4a", "mp3"]
     
+    
     do {
         let pathURL = URL (fileURLWithPath: path)
         let fileManager = FileManager.default
@@ -235,8 +236,7 @@ private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -
                     if fileAttributes.isRegularFile! {
                         for suffix in suffixList {
                             if (fileString.hasSuffix (suffix)) {
-                                let rawName = ((fileString as NSString).lastPathComponent as NSString).deletingPathExtension
-                                let name = rawName.replacingOccurrences (of: "%20", with: " ")
+                                let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
                                                                            
                                 let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL, playlistDb: playlistDb)
                                 let playable = Playable (playableItem: playableItem)
