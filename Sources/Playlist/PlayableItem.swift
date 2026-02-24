@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MyUtilLib
 
 /// A base class that represents a music/audio item.
 /// A PlayableItem (together with its sub-types) has or provides the property data that in turn is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
@@ -89,7 +90,12 @@ public class PlayableItem {
             if self.playCount == nil {
                 guard let playlistDb else { return "0" }
                 
-                self.playCount = try! playlistDb.getPlayableCount (playableName: self.name)
+                do {
+                    self.playCount = try playlistDb.getPlayableCount (playableName: self.name)
+                } catch {
+                    AppLog.error ("Could not get playcount for \(self.name): \(error)")
+                    self.playCount = 0
+                }
                 }
             return self.playCount != nil ? String (self.playCount!) : "0"
         case .Like:
@@ -105,25 +111,33 @@ public class PlayableItem {
     
     // playCount can only be incremented.
     public func incrementPlayCount () {
-        if self.playCount == nil {
-            if let playlistDb {
-                self.playCount = try! playlistDb.getPlayableCount (playableName: self.name)
+        do {
+            if self.playCount == nil {
+                if let playlistDb {
+                    self.playCount = try playlistDb.getPlayableCount (playableName: self.name)
+                }
             }
+            
+            if self.playCount == nil {
+                self.playCount = 0
+            }
+            
+            self.playCount! += 1
+            
+            try playlistDb?.setPlayableCount (playableName: self.name, count: self.playCount!)
+        } catch {
+            AppLog.error ("Could not update PlayableItem playCount: \(error)")
         }
-        
-        if self.playCount == nil {
-            self.playCount = 0
-        }
-        
-        self.playCount! += 1
-        
-        try! playlistDb?.setPlayableCount (playableName: self.name, count: self.playCount!)
     }
     
     private func getLikeOrDislike () -> PlayableLikeOrDislike {
         if self.likeOrDislike == nil {
             if let playlistDb {
-                self.likeOrDislike = try! playlistDb.getPlayableLikeOrDislike (playableName: self.name)
+                do {
+                    self.likeOrDislike = try playlistDb.getPlayableLikeOrDislike (playableName: self.name)
+                } catch {
+                    AppLog.error ("Could ot get PlayableItem likeOrDislike: \(error)")
+                }
             }
         }
         
@@ -153,7 +167,11 @@ public class PlayableItem {
         
         self.likeOrDislike = likeOrDislike
         
-        try! playlistDb?.setPlayableLikeOrDislike (playableName: self.name, likeOrDislike: likeOrDislike)
+        do {
+            try playlistDb?.setPlayableLikeOrDislike (playableName: self.name, likeOrDislike: likeOrDislike)
+        } catch {
+            AppLog.error ("Could not set PlayableItem likeOrDislike: \(error)")
+        }
     }
     
     public func toggleLike () {

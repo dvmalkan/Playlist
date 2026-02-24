@@ -13,11 +13,12 @@ import MyUtilLib
 // The Item is played using an AVAudioPlayer (of AVAudioPlayerManager), and thus needs to have an URL.
 @available(iOS 15, *)
 public class MediaAudioPlayableItem: MediaPlayableItem {
-    private var audioPlayerManager: AVAudioPlayerManager
+    // private var audioPlayerManager: AVAudioPlayerManager
+    private var audioPlayerManager: AVAudioEnginePlayerManager
 
     public init (name: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        self.audioPlayerManager = AVAudioPlayerManager (fileURL: url!)
+        self.audioPlayerManager = AVAudioEnginePlayerManager (fileURL: url!)
         super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
     }
     
@@ -82,7 +83,7 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
             }
             var playableItem: PlayableItem?
             
-            // Remove single and double quotes from title. They can potentially create confusion when storing sqlite db
+            // Remove single and double quotes from title. They can potentially create confusion when storing in sqlite db
             name = name.removeCharacters (from: "'\"")
 #if os(macOS)
             playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)

@@ -21,12 +21,14 @@ public class FileURLPlayableItem: PlayableItem {
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
     
-    private var playerManager: AVAudioPlayerManager
-    
+    // private var playerManager: AVAudioPlayerManager
+    private var playerManager: AVAudioEnginePlayerManager
+
     @available(macOS 12, *)
     public init (name: String, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
-        self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
+        // self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
+        self.playerManager = AVAudioEnginePlayerManager (fileURL: fileURL)
         super.init (name: name, itemType: "file", playlistDb: playlistDb)
         
         loadMetadata ()

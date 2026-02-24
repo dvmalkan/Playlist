@@ -6,7 +6,9 @@
 //
 
 import AVKit
+import MyUtilLib
 
+@available(iOS 15.0, *)
 public class AVAudioPlayerManager {
     private let fileURL: URL
     private var audioPlayer: AVAudioPlayer?
@@ -18,7 +20,7 @@ public class AVAudioPlayerManager {
         self.audioPlayerHandler = nil
     }
     
-    func registerHandler () {
+    private func registerHandler () {
         if self.audioPlayer == nil {
             return
         }
@@ -32,7 +34,7 @@ public class AVAudioPlayerManager {
             let player = try AVAudioPlayer (contentsOf: fileURL)
             return player
         } catch {
-            print ("Cannot create Audio player")
+            AppLog.error ("Cannot create Audio player")
             return nil
         }
     }
@@ -40,7 +42,7 @@ public class AVAudioPlayerManager {
     public func play () {
         if self.audioPlayer == nil {
             guard let audioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {
-                debugPrint("Cannot get Audio Player")
+                AppLog.error ("Cannot get Audio Player")
                 return
             }
             self.audioPlayer = audioPlayer

@@ -9,6 +9,7 @@ import Foundation
 
 public extension Notification.Name {
     static let avAudioPlayer = Notification.Name ("avAudioPlayer")
+    static let avAudioEnginePlayer = Notification.Name ("avAudioEnginePlayer")
     static let avPlayer = Notification.Name ("avPlayer")
     static let mediaPlayer = Notification.Name ("mediaPlayer")
 }
