@@ -62,6 +62,7 @@ public class AVAudioEnginePlayerManager {
     private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
     private var engineSampleRate: Double = 0.0
+    private var isCountingFrames: Bool = false
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
@@ -109,11 +110,12 @@ public class AVAudioEnginePlayerManager {
         
         let mixerNode = engine.mainMixerNode
         let format = mixerNode.outputFormat (forBus: 0)
+        
+        // The tap code does not run on the main thread. Instead on "Audio render thread". So need to be careful to not access
+        // the playerNode which could at the same time be accessed on the main thread. So access only local 'self' variables.
         mixerNode.installTap (onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, time in
-
             guard let self = self else { return }
-            guard let playerNode = self.playerNode else {return }
-            guard playerNode.isPlaying else { return }
+            guard self.isCountingFrames else { return }
 
             // Count rendered frames
             let frameLength = AVAudioFramePosition (buffer.frameLength)
@@ -237,6 +239,7 @@ public class AVAudioEnginePlayerManager {
         
         self.playAtFromFrame = startingFrame
         self.currentFramePosition = startingFrame
+        self.isCountingFrames = true
     }
     
     // PlayAt from atTime in seconds
@@ -257,6 +260,7 @@ public class AVAudioEnginePlayerManager {
     public func pause () {
         guard let playerNode else { return }
         playerNode.pause ()
+        self.isCountingFrames = false
     }
     
     public func stop () {
