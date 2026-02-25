@@ -46,6 +46,7 @@ public class PlayablesManager: ObservableObject {
     public private(set) var previousListPlayable: ListPlayable?
 
     private var inEditMode: Bool?
+    private var userInitiatedPause: Bool
     
     public var sortOrder: PlayableSortOrder
     @Published public private(set) var groupBy: GroupBy
@@ -71,6 +72,7 @@ public class PlayablesManager: ObservableObject {
         self.isPlaying = false
         self.repeatCurrent = false
         self.isLikedOrDisliked = .None
+        self.userInitiatedPause = false
         
         // Now properly set the basePlaylist
         self.set (basePlaylist: basePlaylist, propagateChange: false)
@@ -435,7 +437,10 @@ public class PlayablesManager: ObservableObject {
         self.isPlaying = isPlaying
     }
     
-    public func play (fromStart: Bool) {
+    public func play (fromStart: Bool, userInitiated: Bool = true) {
+        // If paused by the user, but play is not initiated by user, then do nothing
+        if userInitiatedPause && !userInitiated { return }
+        
         guard let selectedListPlayable else { return }
         
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
@@ -453,6 +458,8 @@ public class PlayablesManager: ObservableObject {
             self.updateLastPlayTime ()
             self.previousListPlayable = self.selectedListPlayable
         }
+        
+        self.userInitiatedPause = false
         
         NotificationCenter.default.addObserver (self, selector: #selector (self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayNext), name: .playNext, object: nil)
@@ -498,11 +505,13 @@ public class PlayablesManager: ObservableObject {
         self.updateNowPlayingInfo ()
     }
 
-    public func pause () {
-        if selectedListPlayable != nil {
-            selectedListPlayable!.playable.pause ()
-            updateIsPlaying ()
-        }
+    public func pause (userInitiated: Bool = true) {
+        guard let selectedListPlayable else { return }
+        if !isPlaying { return }                // If already paused, then there is noting to do
+        
+        selectedListPlayable.playable.pause ()
+        updateIsPlaying ()
+        self.userInitiatedPause = userInitiated
     }
     
     private func isExpanded (id: Int) -> Bool {
