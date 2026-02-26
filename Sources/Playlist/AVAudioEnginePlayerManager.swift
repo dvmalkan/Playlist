@@ -230,7 +230,7 @@ public class AVAudioEnginePlayerManager {
     }
     
     deinit {
-        NotificationCenter.default.removeObserver(self, name: .audioModeChange, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .audioModeChange, object: nil)
     }
     
     @objc func audioModeChange (notification: NSNotification) {
@@ -494,6 +494,8 @@ public class AVAudioEnginePlayerManager {
         // Stop and nil engine
         engine.stop ()
         self.engine = nil
+        
+        NotificationCenter.default.removeObserver (self, name: .audioModeChange, object: nil)
     }
 
     public func getCurrentTime  () -> TimeInterval {
