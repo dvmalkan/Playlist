@@ -40,10 +40,10 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to overrride
-    public func play () { }
+    public func play (playSettings: PlaySettings? = nil) { }
     
     // Depend on sub-type to overrride
-    public func playAt (atTime: Double) { }
+    public func playAt (atTime: Double, playSettings: PlaySettings? = nil) { }
     
     // Depend on sub-type to overrride
     public func isPlaying () -> Bool { return false }

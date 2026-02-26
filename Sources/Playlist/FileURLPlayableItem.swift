@@ -176,12 +176,12 @@ public class FileURLPlayableItem: PlayableItem {
         metadata.printData ()
     }
     
-    override public func play () {
+    override public func play (playSettings: PlaySettings? = nil) {
         self.playerManager.play ()
     }
     
-    override public func playAt (atTime: Double) {
-        self.playerManager.playAt (atTime: atTime)
+    override public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
+        self.playerManager.playAt (atTime: atTime, playSettings: playSettings)
     }
     
     override public func isPlaying () -> Bool {
@@ -241,6 +241,7 @@ private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -
                                 let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
                                                                            
                                 let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL, playlistDb: playlistDb)
+                                // let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb)
                                 let playable = Playable (playableItem: playableItem)
                                 playableList.append (playable)
                                 break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item

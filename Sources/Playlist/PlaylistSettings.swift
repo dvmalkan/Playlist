@@ -12,6 +12,7 @@ let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
 let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
+let CURRENT_AUDIO_MODE_KEY = "currentAudioMode"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
@@ -31,6 +32,9 @@ public class PlaylistSettings {
     
     public private(set) var groupByModel: GroupByModel
     private var currentGroupByString: String
+    
+    public private(set) var audioModeModel: AudioModeModel
+    private var currentAudioModeString: String
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
     
@@ -73,6 +77,15 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
+        self.audioModeModel = AudioModeModel.load ()
+        self.currentAudioModeString = UserDefaults.standard.string (forKey: CURRENT_AUDIO_MODE_KEY) ?? self.audioModeModel.currentAudioMode.rawValue
+        do {
+            try self.audioModeModel.setCurrentFrom (rawValue: currentAudioModeString, propagateChange: false)
+        } catch {
+            // Cannot call self.errorLog here.
+            AppLog.error ("Error setting current AudioMode from UserDefaults: \(error). Using default.")
+        }
+        
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
@@ -92,6 +105,17 @@ public class PlaylistSettings {
             UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
         } catch {
             logError ("Error setting current GroupBy: \(error)")
+        }
+    }
+    
+    public func set (currentAudioModeString: String, propagateChange: Bool = false) {
+        self.currentAudioModeString = currentAudioModeString
+        
+        do {
+            try self.audioModeModel.setCurrentFrom (rawValue: currentAudioModeString, propagateChange: propagateChange)
+            UserDefaults.standard.set (currentAudioModeString, forKey: CURRENT_AUDIO_MODE_KEY)
+        } catch {
+            logError ("Error setting current AudioMode: \(error)")
         }
     }
     

@@ -8,45 +8,62 @@
 import AVFoundation
 import MyUtilLib
 
-enum AudioMode {
-    case studio
-    case room
-    case live
-    case midnight
-}
-
-private func apply (mode: AudioMode, reverbNode: AVAudioUnitReverb, eqNode: AVAudioUnitEQ) {
+private func applyAudioMode (mode: AudioMode, reverbNode: AVAudioUnitReverb, eqNode: AVAudioUnitEQ) {
+    print ("Applying mode: \(mode)")
     switch mode {
-    case .studio:
-        reverbNode.loadFactoryPreset (.smallRoom)
+    case .Studio:
+        reverbNode.loadFactoryPreset (.mediumRoom)
         reverbNode.wetDryMix = 0
         
         eqNode.bands[0].gain = 0   // flat
         eqNode.bands[1].gain = 0
         eqNode.bands[2].gain = 0
-    case .room:
+    case .Room:
+        reverbNode.loadFactoryPreset (.mediumRoom)
+        reverbNode.wetDryMix = 25
+        
+        eqNode.bands[0].gain = 1.0  // Gentle warmth
+        eqNode.bands[1].gain = 0.0  // Neutral
+        eqNode.bands[2].gain = 1.0  // Slight brightness
+    case .Live:
+        reverbNode.loadFactoryPreset (.largeHall)
+        reverbNode.wetDryMix = 40   // Clear ambience
+        
+        eqNode.bands[0].gain = 3.0  // Punch bass
+        eqNode.bands[1].gain = 1.5  // Presence
+        eqNode.bands[2].gain = 4.0  // Air/Clarity
+        
+    case .Midnight:
         reverbNode.loadFactoryPreset (.smallRoom)
-        reverbNode.wetDryMix = 12
+        reverbNode.wetDryMix = 15   // Gentle ambience
         
-        eqNode.bands[0].gain = 0
-        eqNode.bands[1].gain = 0
-        eqNode.bands[2].gain = 1.5     // slight air
-    case .live:
-        reverbNode.loadFactoryPreset (.mediumHall)
-        reverbNode.wetDryMix = 18
-        
-        eqNode.bands[0].gain = 1.5     // subtle
-        eqNode.bands[1].gain = 0
-        eqNode.bands[2].gain = 2.0     // brightness
-        
-    case .midnight:
-        reverbNode.loadFactoryPreset (.smallRoom)
-        reverbNode.wetDryMix = 8
-        
-        eqNode.bands[0].gain = 1.0     // warmth
-        eqNode.bands[1].gain = -1.0    // soften mids
-        eqNode.bands[2].gain = -3.0     // soften harsh highs
+        eqNode.bands[0].gain = 2.0     // warmth
+        eqNode.bands[1].gain = -2.0    // soften mids
+        eqNode.bands[2].gain = -4.0     // soften harsh highs
     }
+}
+
+private func configureEQBands (eqNode: AVAudioUnitEQ) {
+    let low = eqNode.bands[0]
+    low.filterType = .lowShelf
+    low.frequency = 100
+    low.bandwidth = 0.5
+    low.gain = 0
+    low.bypass = false
+    
+    let mid = eqNode.bands[1]
+    mid.filterType = .parametric
+    mid.frequency = 1000
+    mid.bandwidth = 1.0
+    mid.gain = 0
+    mid.bypass = false
+    
+    let high = eqNode.bands[2]
+    high.filterType = .highShelf
+    high.frequency = 8000
+    high.bandwidth = 0.5
+    high.gain = 0
+    high.bypass = false
 }
 
 @available(iOS 15.0, *)
@@ -58,6 +75,7 @@ public class AVAudioEnginePlayerManager {
     private var eqNode: AVAudioUnitEQ?
     private var reverbNode: AVAudioUnitReverb?
     private var audioFile: AVAudioFile?
+    private var playSettings: PlaySettings
     
     private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
@@ -66,29 +84,16 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
+        self.playSettings = PlaySettings (audioMode: .Studio)
     }
     
-    private func configureEQBands (eqNode: AVAudioUnitEQ) {
-        let low = eqNode.bands[0]
-        low.filterType = .lowShelf
-        low.frequency = 100
-        low.bandwidth = 0.5
-        low.gain = 0
-        low.bypass = false
-        
-        let mid = eqNode.bands[1]
-        mid.filterType = .parametric
-        mid.frequency = 1000
-        mid.bandwidth = 1.0
-        mid.gain = 0
-        mid.bypass = false
-        
-        let high = eqNode.bands[2]
-        high.filterType = .highShelf
-        high.frequency = 8000
-        high.bandwidth = 0.5
-        high.gain = 0
-        high.bypass = false
+    // @objc func audioModeChange (notifications: NSNotification, mode: AudioMode)
+    @objc func audioModeChange (notification: NSNotification) {
+        print ("In audioModeChange")
+        if let userInfo = notification.userInfo {
+            print ("Got user info")
+            // applyAudioMode(mode: <#T##AudioMode#>, reverbNode: <#T##AVAudioUnitReverb#>, eqNode: <#T##AVAudioUnitEQ#>)
+        }
     }
     
     // Setup self.audioFile, if needed
@@ -143,6 +148,8 @@ public class AVAudioEnginePlayerManager {
         newEngine.attach (newEQNode)
         newEngine.attach (newReverbNode)
 
+        // NotificationCenter.default.addObserver (self, selector: #selector (self.audioModeChange), name: .audioModeChange, object: nil)
+        
         /*
         // Dry path
         newEngine.connect (newPlayerNode, to: newEngine.mainMixerNode, format: nil)
@@ -163,7 +170,7 @@ public class AVAudioEnginePlayerManager {
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
         
-        apply (mode: .room, reverbNode: newReverbNode, eqNode: newEQNode)
+        applyAudioMode (mode: playSettings.audioMode, reverbNode: newReverbNode, eqNode: newEQNode)
         
         engine = newEngine
         playerNode = newPlayerNode
@@ -179,10 +186,14 @@ public class AVAudioEnginePlayerManager {
         guard let playerNode else { return }
         guard let audioFile else { return }
         
+        let sampleRate = audioFile.processingFormat.sampleRate
+        let framesFor20ms = AVAudioFramePosition (sampleRate * 0.02)
+        let tolerance = max (2048, framesFor20ms)
+        
         let fileLength = audioFile.length
-        if currentFramePosition >= fileLength - 1 {
+        if currentFramePosition >= fileLength - tolerance {
             AppLog.info ("✅ Natural completion")
-            // self.stop ()
+            self.stop ()
             
             // Notification declared in AVAudioPlayerHandler
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
@@ -193,17 +204,21 @@ public class AVAudioEnginePlayerManager {
         }
     }
     
-    public func play () {
+    public func play (playSettings: PlaySettings? = nil) {
         guard let playerNode else { return }
         if playerNode.isPlaying {
             return
         }
         
-        playAt (atFrame: currentFramePosition)
+        playAt (atFrame: currentFramePosition, playSettings: playSettings)
     }
     
     // PlayAt from given frame position
-    private func playAt (atFrame: AVAudioFramePosition) {
+    private func playAt (atFrame: AVAudioFramePosition, playSettings: PlaySettings? = nil) {
+        if let playSettings {
+            self.playSettings = playSettings
+        }
+        
         let newEngineSetup = setupEngine ()
         
         guard let engine = engine, let playerNode = playerNode else { return }
@@ -243,14 +258,14 @@ public class AVAudioEnginePlayerManager {
     }
     
     // PlayAt from atTime in seconds
-    public func playAt (atTime: Double) {
+    public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
         setupAudioFile ()
         
         guard let audioFile else { return }
         let fileSampleRate = audioFile.processingFormat.sampleRate
         let playAtFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
         
-        playAt (atFrame: playAtFramePosition)
+        playAt (atFrame: playAtFramePosition, playSettings: playSettings)
     }
     
     public func isPlaying () -> Bool {

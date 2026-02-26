@@ -446,11 +446,14 @@ public class PlayablesManager: ObservableObject {
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
             previousListPlayable!.playable.stop ()
         }
+        
+        let audioMode = self.settings.audioModeModel.currentAudioMode
+        let playSettings = PlaySettings (audioMode: audioMode)
         if fromStart {
-            selectedListPlayable.playable.playAt (atTime: 0.0)
+            selectedListPlayable.playable.playAt (atTime: 0.0, playSettings: playSettings)
         }
             
-        selectedListPlayable.playable.play ()
+        selectedListPlayable.playable.play (playSettings: playSettings)
         updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable || fromStart {
@@ -499,7 +502,9 @@ public class PlayablesManager: ObservableObject {
     public func playAt (atTime: Double) {
         guard let selectedListPlayable else { return }
         
-        selectedListPlayable.playable.playAt (atTime: atTime)
+        let audioMode = self.settings.audioModeModel.currentAudioMode
+        let playSettings = PlaySettings (audioMode: audioMode)
+        selectedListPlayable.playable.playAt (atTime: atTime, playSettings: playSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
         self.updateNowPlayingInfo ()

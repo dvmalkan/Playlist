@@ -43,12 +43,12 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func play () {
-        self.playableItem.play ()
+    public func play (playSettings: PlaySettings? = nil) {
+        self.playableItem.play (playSettings: playSettings)
     }
     
-    public func playAt (atTime: Double) {
-        self.playableItem.playAt (atTime: atTime)
+    public func playAt (atTime: Double, playSettings: PlaySettings) {
+        self.playableItem.playAt (atTime: atTime, playSettings: playSettings)
     }
     
     public func isPlaying () -> Bool {

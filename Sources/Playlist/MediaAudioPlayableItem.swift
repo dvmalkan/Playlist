@@ -22,12 +22,12 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
     }
     
-    override public func play () {
-        self.audioPlayerManager.play ()
+    override public func play (playSettings: PlaySettings? = nil) {
+        self.audioPlayerManager.play (playSettings: playSettings)
     }
     
-    override public func playAt (atTime: Double) {
-        self.audioPlayerManager.playAt (atTime: atTime)
+    override public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
+        self.audioPlayerManager.playAt (atTime: atTime, playSettings: playSettings)
     }
     
     override public func isPlaying () -> Bool {

@@ -81,9 +81,16 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         inQueue = false
     }
     
-    override public func play () {
+    @objc func nowPlayingChanged () {
+        print ("Got notification")
+    }
+    
+    override public func play (playSettings: PlaySettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
+        musicPlayer.beginGeneratingPlaybackNotifications ()
+        NotificationCenter.default.addObserver (self, selector: #selector(nowPlayingChanged), name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
+
         NotificationCenter.default.post (name: .mediaPlayer, object: nil)   // notification name defined in PlayerType
         if !inQueue {
             setQueue ()
@@ -100,7 +107,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         startPlaybackTimer ()
     }
     
-    override public func playAt (atTime: Double) {
+    override public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
         musicPlayer.currentPlaybackTime = atTime
