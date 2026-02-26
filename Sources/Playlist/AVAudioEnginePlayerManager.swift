@@ -8,63 +8,203 @@
 import AVFoundation
 import MyUtilLib
 
-private func applyAudioMode (mode: AudioMode, reverbNode: AVAudioUnitReverb, eqNode: AVAudioUnitEQ) {
-    print ("Applying mode: \(mode)")
+
+private func applyAudioMode5 (mode: AudioMode, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
+    print("Applying mode: \(mode)")
     switch mode {
     case .Studio:
-        reverbNode.loadFactoryPreset (.mediumRoom)
-        reverbNode.wetDryMix = 0
-        
-        eqNode.bands[0].gain = 0   // flat
-        eqNode.bands[1].gain = 0
-        eqNode.bands[2].gain = 0
+        reverbUnit.loadFactoryPreset (.mediumRoom)
+        reverbUnit.wetDryMix = 0
+
+        delayUnit.wetDryMix = 0
+
+        eqUnit.bands[0].gain = 0.0   // Low shelf
+        eqUnit.bands[1].gain = 0.0   // Low-mid
+        eqUnit.bands[2].gain = 0.0   // Mid
+        eqUnit.bands[3].gain = 0.0   // High-mid
+        eqUnit.bands[4].gain = 0.0   // High shelf
+
     case .Room:
-        reverbNode.loadFactoryPreset (.mediumRoom)
-        reverbNode.wetDryMix = 25
-        
-        eqNode.bands[0].gain = 1.0  // Gentle warmth
-        eqNode.bands[1].gain = 0.0  // Neutral
-        eqNode.bands[2].gain = 1.0  // Slight brightness
+        reverbUnit.loadFactoryPreset(.mediumRoom)
+        reverbUnit.wetDryMix = 16
+
+        // For subtle ambience
+        delayUnit.wetDryMix = 8
+        delayUnit.delayTime = 0.18
+
+        eqUnit.bands[0].gain = 1.0   // Low shelf: gentle warmth
+        eqUnit.bands[1].gain = 0.0   // Low-mid: neutral
+        eqUnit.bands[2].gain = 0.0   // Mid: neutral
+        eqUnit.bands[3].gain = 0.0   // High-mid: neutral
+        eqUnit.bands[4].gain = 1.0   // High shelf: slight brightness
+
     case .Live:
-        reverbNode.loadFactoryPreset (.largeHall)
-        reverbNode.wetDryMix = 40   // Clear ambience
-        
-        eqNode.bands[0].gain = 3.0  // Punch bass
-        eqNode.bands[1].gain = 1.5  // Presence
-        eqNode.bands[2].gain = 4.0  // Air/Clarity
-        
+        reverbUnit.loadFactoryPreset(.largeHall)
+        reverbUnit.wetDryMix = 30
+
+        delayUnit.wetDryMix = 15
+        delayUnit.delayTime = 0.22
+
+        eqUnit.bands[0].gain = 3.0   // Low shelf: punch bass
+        eqUnit.bands[1].gain = -1.0  // Low-mid: reduce mud
+        eqUnit.bands[2].gain = 1.0   // Mid: presence
+        eqUnit.bands[3].gain = 1.5   // High-mid: clarity
+        eqUnit.bands[4].gain = 2.0   // High shelf: air/brightness
+
     case .Midnight:
-        reverbNode.loadFactoryPreset (.smallRoom)
-        reverbNode.wetDryMix = 15   // Gentle ambience
+        reverbUnit.loadFactoryPreset(.smallRoom)
+        reverbUnit.wetDryMix = 15
+
+        delayUnit.wetDryMix = 0
+
+        eqUnit.bands[0].gain = 2.0   // Low shelf: warmth
+        eqUnit.bands[1].gain = -1.0  // Low-mid: optional softening
+        eqUnit.bands[2].gain = -2.0  // Mid: soften presence
+        eqUnit.bands[3].gain = -3.0  // High-mid: reduce harshness
+        eqUnit.bands[4].gain = -3.0  // High shelf: soften highs
         
-        eqNode.bands[0].gain = 2.0     // warmth
-        eqNode.bands[1].gain = -2.0    // soften mids
-        eqNode.bands[2].gain = -4.0     // soften harsh highs
+        /*
+    case .Car:
+        // Compensate for road noise & cabin acoustics
+        reverbUnit.loadFactoryPreset (.smallRoom)
+        reverbUnit.wetDryMix = 8
+        
+        delayUnit.delayTime = 0.01
+        delayUnit.wetDryMix = 5
+        delayUnit.feedback = 0
+
+        eqUnit.bands[0].gain = 2.0   // Low shelf: warmth
+        eqUnit.bands[1].gain = -2.0  // Low-mid: Remove car mud
+        eqUnit.bands[2].gain = 1.5   // Mid: for Vocal clarity
+        eqUnit.bands[3].gain = 2.0   // High-mid: Presence for speech/music
+        eqUnit.bands[4].gain = 1.0   // High shelf: light sparkle
+         */
+    case .Car:
+        // Reverb - minimal
+        reverbUnit.loadFactoryPreset(.smallRoom)
+        reverbUnit.wetDryMix = 5
+
+        // Delay - off
+        delayUnit.wetDryMix = 0
+        delayUnit.feedback = 0
+
+        // EQ - balanced for car cabin
+        eqUnit.bands[0].gain = 1.5   // Low shelf: Bass control
+        eqUnit.bands[1].gain = -2.0  // Low-mid: Reduce mud
+        eqUnit.bands[2].gain = 1.0   // Mid: Vocal clarity
+        eqUnit.bands[3].gain = 1.5   // High-mid: Presence
+        eqUnit.bands[4].gain = 1.0   // High shelf: Air
     }
 }
+/*
+private func applyAudioMode3 (mode: AudioMode, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
+    print ("Applying mode: \(mode)")
+    switch mode {
+    case .Studio:   // Neutral, minimal spatial coloring
+        reverbUnit.loadFactoryPreset (.mediumRoom)
+        reverbUnit.wetDryMix = 0
+        
+        delayUnit.wetDryMix = 0
+        
+        eqUnit.bands[0].gain = 0   // flat
+        eqUnit.bands[1].gain = 0
+        eqUnit.bands[2].gain = 0
+    case .Room:     // Speaker simulation feel
+        reverbUnit.loadFactoryPreset (.mediumRoom)
+        reverbUnit.wetDryMix = 25
+        
+        delayUnit.wetDryMix = 10
+        delayUnit.delayTime = 0.01
+        
+        eqUnit.bands[0].gain = 1.0  // Gentle warmth
+        eqUnit.bands[1].gain = 0.0  // Neutral
+        eqUnit.bands[2].gain = 1.0  // Slight brightness
+    case .Live:     // Wider deeper immersive
+        reverbUnit.loadFactoryPreset (.largeHall)
+        reverbUnit.wetDryMix = 40   // Clear ambience
+        
+        delayUnit.wetDryMix = 20
+        delayUnit.wetDryMix = 0.02
+        
+        eqUnit.bands[0].gain = 3.0  // Punch bass
+        eqUnit.bands[1].gain = 1.5  // Presence
+        eqUnit.bands[2].gain = 4.0  // Air/Clarity
+        
+    case .Midnight:     // Reduced dynamics, narrow
+        reverbUnit.loadFactoryPreset (.smallRoom)
+        reverbUnit.wetDryMix = 15   // Gentle ambience
+        
+        delayUnit.wetDryMix = 0
+        
+        eqUnit.bands[0].gain = 2.0     // warmth
+        eqUnit.bands[1].gain = -2.0    // soften mids
+        eqUnit.bands[2].gain = -4.0     // soften harsh highs
+    }
+}
+ */
 
-private func configureEQBands (eqNode: AVAudioUnitEQ) {
-    let low = eqNode.bands[0]
+
+private func configureEQBands5 (eqUnit: AVAudioUnitEQ) {
+    // Expect eqUnit to be created with numberOfBands: 5
+    let low = eqUnit.bands[0]
+    low.filterType = .lowShelf
+    low.frequency = 60      // To control deep bass
+    low.bandwidth = 0.5
+    low.gain = 0
+    low.bypass = false
+
+    let lowMid = eqUnit.bands[1]
+    lowMid.filterType = .parametric
+    lowMid.frequency = 250      // Classic mud-control zone
+    lowMid.bandwidth = 1.0
+    lowMid.gain = 0
+    lowMid.bypass = false
+
+    let mid = eqUnit.bands[2]
+    mid.filterType = .parametric
+    mid.frequency = 1000
+    mid.bandwidth = 1.0
+    mid.gain = 0
+    mid.bypass = false
+
+    let highMid = eqUnit.bands[3]
+    highMid.filterType = .parametric
+    highMid.frequency = 4000        // Standard presence boost zone
+    highMid.bandwidth = 1.0
+    highMid.gain = 0
+    highMid.bypass = false
+
+    let high = eqUnit.bands[4]
+    high.filterType = .highShelf
+    high.frequency = 10000
+    high.bandwidth = 0.5
+    high.gain = 0
+    high.bypass = false
+}
+/*
+private func configureEQBands3 (eqUnit: AVAudioUnitEQ) {
+    let low = eqUnit.bands[0]
     low.filterType = .lowShelf
     low.frequency = 100
     low.bandwidth = 0.5
     low.gain = 0
     low.bypass = false
     
-    let mid = eqNode.bands[1]
+    let mid = eqUnit.bands[1]
     mid.filterType = .parametric
     mid.frequency = 1000
     mid.bandwidth = 1.0
     mid.gain = 0
     mid.bypass = false
     
-    let high = eqNode.bands[2]
+    let high = eqUnit.bands[2]
     high.filterType = .highShelf
     high.frequency = 8000
     high.bandwidth = 0.5
     high.gain = 0
     high.bypass = false
 }
+ */
 
 @available(iOS 15.0, *)
 public class AVAudioEnginePlayerManager {
@@ -72,8 +212,10 @@ public class AVAudioEnginePlayerManager {
     
     private var engine: AVAudioEngine?
     private var playerNode: AVAudioPlayerNode?
-    private var eqNode: AVAudioUnitEQ?
-    private var reverbNode: AVAudioUnitReverb?
+    private var eqUnit: AVAudioUnitEQ?
+    private var reverbUnit: AVAudioUnitReverb?
+    private var delayUnit: AVAudioUnitDelay?
+    
     private var audioFile: AVAudioFile?
     private var playSettings: PlaySettings
     
@@ -87,13 +229,25 @@ public class AVAudioEnginePlayerManager {
         self.playSettings = PlaySettings (audioMode: .Studio)
     }
     
-    // @objc func audioModeChange (notifications: NSNotification, mode: AudioMode)
+    deinit {
+        NotificationCenter.default.removeObserver(self, name: .audioModeChange, object: nil)
+    }
+    
     @objc func audioModeChange (notification: NSNotification) {
-        print ("In audioModeChange")
-        if let userInfo = notification.userInfo {
-            print ("Got user info")
-            // applyAudioMode(mode: <#T##AudioMode#>, reverbNode: <#T##AVAudioUnitReverb#>, eqNode: <#T##AVAudioUnitEQ#>)
+        // Expect userInfo to contain key "audioMode" with an AudioMode value
+        guard let mode = notification.object as? AudioMode else {
+            print("audioModeChange: missing or invalid audioMode in userInfo")
+            return
         }
+        // Update local play settings
+        self.playSettings.audioMode = mode
+        // Apply to currently installed units if available
+        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
+            print("audioModeChange: audio units not ready; will apply on next engine setup")
+            return
+        }
+        
+        applyAudioMode5 (mode: mode, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
     // Setup self.audioFile, if needed
@@ -128,27 +282,53 @@ public class AVAudioEnginePlayerManager {
         }
     }
     
-    // Setup the engine, playerNode, eqNode and reverbNode if needed.
+    private func logAudioUnit (audioUnit: AVAudioUnit) {
+        if let tree = audioUnit.auAudioUnit.parameterTree {
+            for param in tree.allParameters {
+                print("""
+                Identifier: \(param.identifier)
+                Name: \(param.displayName)
+                Value: \(param.value)
+                Min: \(param.minValue)
+                Max: \(param.maxValue)
+                Unit: \(param.unit)
+                """)
+            }
+        }
+    }
+    
+    // Setup the engine, playerNode, eqUnit and reverbUnit if needed.
     // Return True if new Engine setup, False if not
     private func setupEngine () -> Bool {
-        guard engine == nil, playerNode == nil, eqNode == nil, reverbNode == nil else { return false }
+        guard engine == nil, playerNode == nil else { return false }
         
         // Create and attach audio engine components
         let newEngine = AVAudioEngine ()
         let newPlayerNode = AVAudioPlayerNode ()
         
-        let newEQNode = AVAudioUnitEQ (numberOfBands: 3)
-        configureEQBands (eqNode: newEQNode)
+        let newEQUnit = AVAudioUnitEQ (numberOfBands: 5)
+        configureEQBands5 (eqUnit: newEQUnit)
         
-        let newReverbNode = AVAudioUnitReverb ()
-        newReverbNode.loadFactoryPreset (.smallRoom)
-        newReverbNode.wetDryMix = 0
-        
-        newEngine.attach (newPlayerNode)
-        newEngine.attach (newEQNode)
-        newEngine.attach (newReverbNode)
+        let newReverbUnit = AVAudioUnitReverb ()
+        logAudioUnit (audioUnit: newReverbUnit)
 
-        // NotificationCenter.default.addObserver (self, selector: #selector (self.audioModeChange), name: .audioModeChange, object: nil)
+        // some defaults for reverb Unit
+        newReverbUnit.loadFactoryPreset (.mediumRoom)
+        newReverbUnit.wetDryMix = 0
+        
+        let newDelayUnit = AVAudioUnitDelay ()
+        
+        // Some defaults for delay Unit
+        newDelayUnit.delayTime = 0.02       // 200 ms
+        newDelayUnit.wetDryMix = 15         // mostly dry
+        newDelayUnit.feedback = 10          // minimal echo
+
+        newEngine.attach (newPlayerNode)
+        newEngine.attach (newEQUnit)
+        newEngine.attach (newReverbUnit)
+        newEngine.attach (newDelayUnit)
+
+        NotificationCenter.default.addObserver (self, selector: #selector(self.audioModeChange(notification:)), name: .audioModeChange, object: nil)
         
         /*
         // Dry path
@@ -156,26 +336,32 @@ public class AVAudioEnginePlayerManager {
         
         // Wet path
         newEngine.connect (newPlayerNode, to: newReverbMixerNode, format: nil)
-        newEngine.connect (newReverbMixerNode, to: newReverbNode, format: nil)
-        newEngine.connect (newReverbNode, to: newEngine.mainMixerNode, format: nil)
-        newReverbNode.wetDryMix = 100
-        newReverbNode.loadFactoryPreset (.largeRoom)
+        newEngine.connect (newReverbMixerNode, to: newReverbUnit, format: nil)
+        newEngine.connect (newReverbUnit, to: newEngine.mainMixerNode, format: nil)
+        newReverbUnit.wetDryMix = 100
+        newReverbUnit.loadFactoryPreset (.largeRoom)
          */
 
-        newEngine.connect (newPlayerNode, to: newEQNode, format: nil)
-        newEngine.connect (newEQNode, to: newReverbNode, format: nil)
-        newEngine.connect (newReverbNode, to: newEngine.mainMixerNode, format: nil)
+        // First provide the raw music to the EQ unit, to shape the raw signal
+        newEngine.connect (newPlayerNode, to: newEQUnit, format: nil)
         
+        // Delay before reverb
+        newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
+        newEngine.connect (newDelayUnit, to: newReverbUnit, format: nil)
+        
+        newEngine.connect (newReverbUnit, to: newEngine.mainMixerNode, format: nil)
+
         newEngine.prepare ()
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
         
-        applyAudioMode (mode: playSettings.audioMode, reverbNode: newReverbNode, eqNode: newEQNode)
+        applyAudioMode5 (mode: playSettings.audioMode, reverbUnit: newReverbUnit, delayUnit: newDelayUnit, eqUnit: newEQUnit)
         
         engine = newEngine
         playerNode = newPlayerNode
-        eqNode = newEQNode
-        reverbNode = newReverbNode
+        eqUnit = newEQUnit
+        reverbUnit = newReverbUnit
+        delayUnit = newDelayUnit
         
         installTrackingTap ()
         
@@ -204,13 +390,15 @@ public class AVAudioEnginePlayerManager {
         }
     }
     
-    public func play (playSettings: PlaySettings? = nil) {
+    public func play(playSettings: PlaySettings? = nil) {
         guard let playerNode else { return }
         if playerNode.isPlaying {
             return
         }
+        // Ensure audio file is ready
+        setupAudioFile()
         
-        playAt (atFrame: currentFramePosition, playSettings: playSettings)
+        playAt(atFrame: currentFramePosition, playSettings: playSettings)
     }
     
     // PlayAt from given frame position
@@ -285,15 +473,20 @@ public class AVAudioEnginePlayerManager {
         playerNode.stop ()
         
         // Detach and nil out audio engine components
-        if let eqNode {
-            engine.detach (eqNode)
+        if let eqUnit {
+            engine.detach (eqUnit)
         }
-        self.eqNode = nil
+        self.eqUnit = nil
 
-        if let reverbNode {
-            engine.detach (reverbNode)
+        if let reverbUnit {
+            engine.detach (reverbUnit)
         }
-        self.reverbNode = nil
+        self.reverbUnit = nil
+        
+        if let delayUnit {
+            engine.detach (delayUnit)
+        }
+        self.delayUnit = nil
 
         engine.detach (playerNode)
         self.playerNode = nil
@@ -308,3 +501,4 @@ public class AVAudioEnginePlayerManager {
         return currentTime > 0.0 ? currentTime : 0.0
     }
 }
+

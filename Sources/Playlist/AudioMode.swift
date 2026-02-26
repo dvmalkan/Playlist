@@ -15,6 +15,7 @@ public enum AudioMode: String, CaseIterable, Identifiable {
     case Room = "Room"
     case Live = "Live"
     case Midnight = "Midnight"
+    case Car = "Car"
 }
 
 @available(macOS 10.15, *)

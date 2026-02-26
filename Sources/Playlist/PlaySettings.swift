@@ -6,7 +6,7 @@
 //
 
 public class PlaySettings {
-    public private(set) var audioMode: AudioMode
+    public var audioMode: AudioMode
     
     init (audioMode: AudioMode) {
         self.audioMode = audioMode
