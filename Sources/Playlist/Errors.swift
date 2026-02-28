@@ -21,10 +21,6 @@ public enum ErrorGroupByModel: Error {
     case CannotSetCurrentGroupBy(String)
 }
 
-public enum ErrorAudioModeModel: Error {
-    case CannotSetCurrentAudioMode(String)
-}
-
 public enum ErrorPlaylistSQLite: Error {
     case CannotOpenOrCreateDb(String)
     case CannotPrepareStatement(String)

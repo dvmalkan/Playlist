@@ -448,7 +448,8 @@ public class PlayablesManager: ObservableObject {
         }
         
         let audioMode = self.settings.audioModeModel.currentAudioMode
-        let playSettings = PlaySettings (audioMode: audioMode)
+        let audioOutput = self.settings.audioOutputModel.currentAudioOutput
+        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput)
         if fromStart {
             selectedListPlayable.playable.playAt (atTime: 0.0, playSettings: playSettings)
         }
@@ -503,7 +504,8 @@ public class PlayablesManager: ObservableObject {
         guard let selectedListPlayable else { return }
         
         let audioMode = self.settings.audioModeModel.currentAudioMode
-        let playSettings = PlaySettings (audioMode: audioMode)
+        let audioOutput = self.settings.audioOutputModel.currentAudioOutput
+        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput)
         selectedListPlayable.playable.playAt (atTime: atTime, playSettings: playSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
@@ -550,7 +552,6 @@ public class PlayablesManager: ObservableObject {
     // if recircling back to the top (or bottom)
     private func getNextOrPreviousId (currentId: Int, count: Int, playNext: Bool) -> (Int, Bool) {
         var newId = playNext ? currentId + 1 : currentId - 1
-        
         
         var recircle = false
         if playNext {

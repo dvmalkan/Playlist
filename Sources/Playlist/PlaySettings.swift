@@ -7,8 +7,10 @@
 
 public class PlaySettings {
     public var audioMode: AudioMode
-    
-    init (audioMode: AudioMode) {
+    public var audioOutput: AudioOutput
+
+    init (audioMode: AudioMode, audioOutput: AudioOutput) {
         self.audioMode = audioMode
+        self.audioOutput = audioOutput
     }
 }
