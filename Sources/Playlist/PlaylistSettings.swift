@@ -10,9 +10,10 @@ import MyUtilLib
 
 let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
 let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
+let PRIORITIZE_PLAY_HISTORY_KEY = "prioritizePlayHistory"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
-let CURRENT_AUDIO_MODE_KEY = "currentAudioMode"
+let CURRENT_AUDIO_LOCATION_KEY = "currentAudioLocation"
 let CURRENT_AUDIO_OUTPUT_KEY = "currentAudioOutput"
 let AUDIO_BOOST_SCALE_KEY = "audioBoostScale"
 let AUDIO_GROUP_LISTENING_KEY = "audioGroupListening"
@@ -36,8 +37,8 @@ public class PlaylistSettings {
     public private(set) var groupByModel: GroupByModel
     private var currentGroupByString: String
     
-    public private(set) var audioModeModel: AudioModeModel
-    private var currentAudioModeString: String
+    public private(set) var audioLocationModel: AudioLocationModel
+    private var currentAudioLocationString: String
     
     public private(set) var audioOutputModel: AudioOutputModel
     private var currentAudioOutputString: String
@@ -68,7 +69,8 @@ public class PlaylistSettings {
     public private(set) var sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
     // Factor (0 -> 1) that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
     public private(set) var sortShuffleFactor: Double
-    public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized property in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
+    public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
+    public private(set) var prioritizePlayHistory: Bool         // If true, then play history (such as playcount) is considered in sorting.
 
     // The following two variables control the songs & up-next list size in car play
     public private(set) var maxCPSongsListSize = 500
@@ -86,13 +88,13 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
-        self.audioModeModel = AudioModeModel.load ()
-        self.currentAudioModeString = UserDefaults.standard.string (forKey: CURRENT_AUDIO_MODE_KEY) ?? self.audioModeModel.currentAudioMode.rawValue
+        self.audioLocationModel = AudioLocationModel.load ()
+        self.currentAudioLocationString = UserDefaults.standard.string (forKey: CURRENT_AUDIO_LOCATION_KEY) ?? self.audioLocationModel.currentAudioLocation.rawValue
         do {
-            try self.audioModeModel.setCurrentFrom (rawValue: currentAudioModeString, propagateChange: false)
+            try self.audioLocationModel.setCurrentFrom (rawValue: currentAudioLocationString, propagateChange: false)
         } catch {
             // Cannot call self.errorLog here.
-            AppLog.error ("Error setting current AudioMode from UserDefaults: \(error). Using default.")
+            AppLog.error ("Error setting current AudioLocation from UserDefaults: \(error). Using default.")
         }
         
         self.audioOutputModel = AudioOutputModel.load ()
@@ -110,7 +112,8 @@ public class PlaylistSettings {
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
-        self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? false
+        self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? true
+        self.prioritizePlayHistory = UserDefaults.standard.bool (forKey: PRIORITIZE_PLAY_HISTORY_KEY) ?? true
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
         self.persistentLog = PersistentLog (logFileName: PERSISTENT_LOG_FILE_NAME, enable: self.logDiagnostics)
@@ -129,14 +132,14 @@ public class PlaylistSettings {
         }
     }
     
-    public func set (currentAudioModeString: String, propagateChange: Bool = false) {
-        self.currentAudioModeString = currentAudioModeString
+    public func set (currentAudioLocationString: String, propagateChange: Bool = false) {
+        self.currentAudioLocationString = currentAudioLocationString
         
         do {
-            try self.audioModeModel.setCurrentFrom (rawValue: currentAudioModeString, propagateChange: propagateChange)
-            UserDefaults.standard.set (currentAudioModeString, forKey: CURRENT_AUDIO_MODE_KEY)
+            try self.audioLocationModel.setCurrentFrom (rawValue: currentAudioLocationString, propagateChange: propagateChange)
+            UserDefaults.standard.set (currentAudioLocationString, forKey: CURRENT_AUDIO_LOCATION_KEY)
         } catch {
-            logError ("Error setting current AudioMode: \(error)")
+            logError ("Error setting current AudioLocation: \(error)")
         }
     }
     
@@ -181,7 +184,7 @@ public class PlaylistSettings {
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
     }
     
-    public func set (sortShuffleFactor: Double) {
+    public func set (sortShuffleFactor: Double, propagateChange: Bool = false) {
         guard sortShuffleFactor >= 0.0 && sortShuffleFactor <= 1.0 else {
             logError ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
             return
@@ -192,6 +195,9 @@ public class PlaylistSettings {
         
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
         
+        if propagateChange {
+            NotificationCenter.default.post (name: .sortShuffleFactorChange, object: sortShuffleFactor)
+        }
     }
     
     public func set (loadDuplicatePlayables: Bool) {
@@ -208,9 +214,22 @@ public class PlaylistSettings {
         UserDefaults.standard.set (loadAppleMusic, forKey: LOAD_APPLE_MUSIC_KEY)
     }
     
-    public func set (prioritizeLikeDislike: Bool) {
+    public func set (prioritizeLikeDislike: Bool, propagateChange: Bool = false) {
         self.prioritizeLikeDislike = prioritizeLikeDislike
         UserDefaults.standard.set (prioritizeLikeDislike, forKey: PRIORITIZE_LIKE_DISLIKE_KEY)
+        
+        if propagateChange {
+            NotificationCenter.default.post (name: .prioritizeLikeDislikeChange, object: prioritizeLikeDislike)
+        }
+    }
+    
+    public func set (prioritizePlayHistory: Bool, propagateChange: Bool = false) {
+        self.prioritizePlayHistory = prioritizePlayHistory
+        UserDefaults.standard.set (prioritizePlayHistory, forKey: PRIORITIZE_PLAY_HISTORY_KEY)
+        
+        if propagateChange {
+            NotificationCenter.default.post (name: .prioritizePlayHistoryChange, object: prioritizePlayHistory)
+        }
     }
     
     public func set (logDiagnostics: Bool) {
@@ -245,6 +264,9 @@ public class PlaylistSettings {
 }
 
 public extension Notification.Name {
+    static let sortShuffleFactorChange = Notification.Name ("sortShuffleFactorChange")
+    static let prioritizeLikeDislikeChange = Notification.Name ("prioritizeLikeDislikeChange")
+    static let prioritizePlayHistoryChange = Notification.Name ("prioritizePlayHistoryChange")
     static let audioBoostScaleChange = Notification.Name ("audioBoostScaleChange")
     static let audioGroupListeningChange = Notification.Name ("audioGroupListeningChange")
 }

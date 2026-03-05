@@ -72,11 +72,11 @@ import MyUtilLib
 // * Listener Comfort: Outdoor settings may involve various listeners with different preferences.
 //      Aim for a balanced sound that appeals to a wider audience while avoiding harshness that can lead to listener fatigue.
 
-private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput, groupListening: Bool) -> [Float] {
+private func getEQGainValues (audioLocation: AudioLocation, audioOutput: AudioOutput, groupListening: Bool) -> [Float] {
 
-    switch audioMode {
+    switch audioLocation {
         
-    case .Original:
+    case .Default:
         switch audioOutput {
         case .PhoneSpeaker: return [0,0,0,0,0]
         case .BuiltInSpeaker: return [0,0,0,0,0]
@@ -309,12 +309,12 @@ private func initializeEQUnit (frequencies: [Float], to eqUnit: AVAudioUnitEQ) {
 @available(iOS 15.0, *)
 private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
     
-    let audioMode = audioSettings.audioMode
+    let audioLocation = audioSettings.audioLocation
     let audioOutput = audioSettings.audioOutput
     
-    AppLog.info ("Applying mode: \(audioMode) for output: \(audioOutput)")
+    AppLog.info ("Applying mode: \(audioLocation) for output: \(audioOutput)")
     
-    let eqGains = getEQGainValues (audioMode: audioMode, audioOutput: audioOutput, groupListening: audioSettings.groupListening)
+    let eqGains = getEQGainValues (audioLocation: audioLocation, audioOutput: audioOutput, groupListening: audioSettings.groupListening)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
@@ -324,8 +324,8 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
         eqUnit.bands[i].gain = eqGains[i] * audioSettings.audioBoostScale
     }
     
-    var (reverbPreset, reverbWetDryMix) = audioMode.getReverbUnitFactors ()
-    var (delayWetDryMix, delayTime) = audioMode.getDelayUnitFactors ()
+    var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
+    var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
     
     // ---- Reverb Scaling (gentle) ----
     let reverbScale = audioOutput.getReverbUnitScale ()
@@ -355,27 +355,27 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.audioSettings = AudioSettings (audioMode: .Original, audioOutput: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioLocation: .Default, audioOutput: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
     }
     
     deinit {
-        NotificationCenter.default.removeObserver (self, name: .audioModeChange, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
     }
     
-    @objc func audioModeChange (notification: NSNotification) {
-        // Expect notification.object to be an AudioMode value
-        guard let audioMode = notification.object as? AudioMode else {
-            AppLog.error ("audioModeChange: missing or invalid audioMode in userInfo")
+    @objc func audioLocationChange (notification: NSNotification) {
+        // Expect notification.object to be an AudioLocation value
+        guard let audioLocation = notification.object as? AudioLocation else {
+            AppLog.error ("audioLocationChange: missing or invalid audioLocation in userInfo")
             return
         }
         // Update local play settings
-        self.audioSettings.audioMode = audioMode
+        self.audioSettings.audioLocation = audioLocation
         
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("audioModeChange: audio units not available to update")
+            AppLog.error ("audioLocationChange: audio units not available to update")
             return
         }
         
@@ -505,7 +505,7 @@ public class AVAudioEnginePlayerManager {
         newEngine.attach (newReverbUnit)
         newEngine.attach (newDelayUnit)
 
-        NotificationCenter.default.addObserver (self, selector: #selector(self.audioModeChange(notification:)), name: .audioModeChange, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector(self.audioOutputChange(notification:)), name: .audioOutputChange, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector(self.audioBoostScaleChange(notification:)), name: .audioBoostScaleChange, object: nil)
 
@@ -662,7 +662,7 @@ public class AVAudioEnginePlayerManager {
         engine.stop ()
         self.engine = nil
         
-        NotificationCenter.default.removeObserver (self, name: .audioModeChange, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
     }

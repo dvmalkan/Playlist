@@ -1,5 +1,5 @@
 //
-//  AudioMode.swift
+//  AudioLocation.swift
 //  Playlist
 //
 //  Created by Deepak Malkan on 2/25/26.
@@ -8,11 +8,11 @@
 import Foundation
 import AVFoundation
 
-public enum AudioMode: String, CaseIterable, Identifiable {
+public enum AudioLocation: String, CaseIterable, Identifiable {
     
     public var id: String { self.rawValue }
     
-    case Original = "Original"
+    case Default = "Default"
     case Indoor = "Indoor"
     case IndoorNight = "IndoorNight"
     case Outdoor = "Outdoor"
@@ -27,7 +27,7 @@ public enum AudioMode: String, CaseIterable, Identifiable {
         
         switch self {
             
-        case .Original:
+        case .Default:
             preset = .mediumRoom
             wetDryMix = 0
             
@@ -61,7 +61,7 @@ public enum AudioMode: String, CaseIterable, Identifiable {
         
         switch self {
             
-        case .Original:
+        case .Default:
             wetDryMix = 0
             
         case .Indoor:
@@ -99,54 +99,54 @@ public enum AudioMode: String, CaseIterable, Identifiable {
         return (wetDryMix: wetDryMix, delayTime: delayTime)
     }
         
-} // AudioMode
+} // AudioLocation
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
-public class AudioModeModel : Equatable, ObservableObject {
-    public private(set) var audioModeList: [AudioMode]
-    public private(set) var currentAudioMode: AudioMode
+public class AudioLocationModel : Equatable, ObservableObject {
+    public private(set) var audioLocationList: [AudioLocation]
+    public private(set) var currentAudioLocation: AudioLocation
     
-    init (audioModeList: [AudioMode], currentAudioMode: AudioMode) {
-        self.audioModeList = audioModeList
-        self.currentAudioMode = currentAudioMode
+    init (audioLocationList: [AudioLocation], currentAudioLocation: AudioLocation) {
+        self.audioLocationList = audioLocationList
+        self.currentAudioLocation = currentAudioLocation
     }
     
-    private func setCurrentFrom (audioMode: AudioMode, propagateChange: Bool = false) {
-        if self.currentAudioMode == audioMode { return }
-        self.currentAudioMode = audioMode
+    private func setCurrentFrom (audioLocation: AudioLocation, propagateChange: Bool = false) {
+        if self.currentAudioLocation == audioLocation { return }
+        self.currentAudioLocation = audioLocation
         if propagateChange {
             self.objectWillChange.send ()
-            NotificationCenter.default.post (name: .audioModeChange, object: audioMode)
+            NotificationCenter.default.post (name: .audioLocationChange, object: audioLocation)
         }
     }
     
-    // This function is internal by design. Use the PlaylistSettings to set current AudioMode for public access.
+    // This function is internal by design. Use the PlaylistSettings to set current AudioLocation for public access.
     func setCurrentFrom (rawValue: String, propagateChange: Bool = false) throws {
-        for audioMode in self.audioModeList {
-            if audioMode.rawValue != rawValue { continue }
+        for audioLocation in self.audioLocationList {
+            if audioLocation.rawValue != rawValue { continue }
             
-            setCurrentFrom (audioMode: audioMode, propagateChange: propagateChange)
+            setCurrentFrom (audioLocation: audioLocation, propagateChange: propagateChange)
             return
         }
         // If rawValue cannot be matched, then default to .Original
-        setCurrentFrom (audioMode: .Original, propagateChange: propagateChange)
+        setCurrentFrom (audioLocation: .Default, propagateChange: propagateChange)
     }
     
-    // Return the list of stored AudioMode's and the current AudioMode
-    public static func load () -> AudioModeModel {
-        let audioModeList = AudioMode.allCases
-        let currentAudioMode = audioModeList[0]
+    // Return the list of stored AudioLocation's and the current AudioLocation
+    public static func load () -> AudioLocationModel {
+        let audioLocationList = AudioLocation.allCases
+        let currentAudioLocation = audioLocationList[0]
         
-        let audioModeModel = AudioModeModel (audioModeList: audioModeList, currentAudioMode: currentAudioMode)
-        return audioModeModel
+        let audioLocationModel = AudioLocationModel (audioLocationList: audioLocationList, currentAudioLocation: currentAudioLocation)
+        return audioLocationModel
     }
     
     // Conform to Equatable
-    public static func == (lhs: AudioModeModel, rhs: AudioModeModel) -> Bool {
-        return lhs.currentAudioMode == rhs.currentAudioMode
+    public static func == (lhs: AudioLocationModel, rhs: AudioLocationModel) -> Bool {
+        return lhs.currentAudioLocation == rhs.currentAudioLocation
     }
 }
 public extension Notification.Name {
-    static let audioModeChange = Notification.Name ("audioModeChange")
+    static let audioLocationChange = Notification.Name ("audioLocationChange")
 }

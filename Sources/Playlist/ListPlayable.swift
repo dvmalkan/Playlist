@@ -70,12 +70,15 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> (Double, Double) {
         let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
         
-        var playCountWeight: Double = playlistSettings.sortPlayCountWeight
-        let playCountProperty = self.playable.playableItem.getProperty (property: .PlayCount)
-        if let playCountProperty {
-            let playCount = Double (playCountProperty)
-            if let playCount {
-                playCountWeight = playlistSettings.sortPlayCountWeight / (playCount + 1)
+        var playCountWeight = 0.0
+        if playlistSettings.prioritizePlayHistory {
+            playCountWeight = playlistSettings.sortPlayCountWeight
+            let playCountProperty = self.playable.playableItem.getProperty (property: .PlayCount)
+            if let playCountProperty {
+                let playCount = Double (playCountProperty)
+                if let playCount {
+                    playCountWeight = playlistSettings.sortPlayCountWeight / (playCount + 1)
+                }
             }
         }
         

@@ -447,11 +447,11 @@ public class PlayablesManager: ObservableObject {
             previousListPlayable!.playable.stop ()
         }
         
-        let audioMode = self.settings.audioModeModel.currentAudioMode
+        let audioLocation = self.settings.audioLocationModel.currentAudioLocation
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
         let audioBoostScale = self.settings.audioBoostScale
         let groupListening = self.settings.audioGroupListening
-        let audioSettings = AudioSettings (audioMode: audioMode, audioOutput: audioOutput, groupListening: groupListening, boostScale: audioBoostScale)
+        let audioSettings = AudioSettings (audioLocation: audioLocation, audioOutput: audioOutput, groupListening: groupListening, boostScale: audioBoostScale)
         if fromStart {
             selectedListPlayable.playable.playAt (atTime: 0.0, audioSettings: audioSettings)
         }
@@ -505,11 +505,11 @@ public class PlayablesManager: ObservableObject {
     public func playAt (atTime: Double) {
         guard let selectedListPlayable else { return }
         
-        let audioMode = self.settings.audioModeModel.currentAudioMode
+        let audioLocation = self.settings.audioLocationModel.currentAudioLocation
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
         let boostScale = self.settings.audioBoostScale
         let groupListening = self.settings.audioGroupListening
-        let audioSettings = AudioSettings (audioMode: audioMode, audioOutput: audioOutput, groupListening: groupListening, boostScale: boostScale)
+        let audioSettings = AudioSettings (audioLocation: audioLocation, audioOutput: audioOutput, groupListening: groupListening, boostScale: boostScale)
         selectedListPlayable.playable.playAt (atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
