@@ -176,12 +176,12 @@ public class FileURLPlayableItem: PlayableItem {
         metadata.printData ()
     }
     
-    override public func play (playSettings: PlaySettings? = nil) {
+    override public func play (audioSettings: AudioSettings? = nil) {
         self.playerManager.play ()
     }
     
-    override public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
-        self.playerManager.playAt (atTime: atTime, playSettings: playSettings)
+    override public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
+        self.playerManager.playAt (atTime: atTime, audioSettings: audioSettings)
     }
     
     override public func isPlaying () -> Bool {

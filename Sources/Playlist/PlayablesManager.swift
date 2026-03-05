@@ -450,12 +450,12 @@ public class PlayablesManager: ObservableObject {
         let audioMode = self.settings.audioModeModel.currentAudioMode
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
         let audioBoostScale = self.settings.audioBoostScale
-        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: audioBoostScale)
+        let audioSettings = AudioSettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: audioBoostScale)
         if fromStart {
-            selectedListPlayable.playable.playAt (atTime: 0.0, playSettings: playSettings)
+            selectedListPlayable.playable.playAt (atTime: 0.0, audioSettings: audioSettings)
         }
             
-        selectedListPlayable.playable.play (playSettings: playSettings)
+        selectedListPlayable.playable.play (audioSettings: audioSettings)
         updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable || fromStart {
@@ -507,8 +507,8 @@ public class PlayablesManager: ObservableObject {
         let audioMode = self.settings.audioModeModel.currentAudioMode
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
         let boostScale = self.settings.audioBoostScale
-        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: boostScale)
-        selectedListPlayable.playable.playAt (atTime: atTime, playSettings: playSettings)
+        let audioSettings = AudioSettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: boostScale)
+        selectedListPlayable.playable.playAt (atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
         self.updateNowPlayingInfo ()

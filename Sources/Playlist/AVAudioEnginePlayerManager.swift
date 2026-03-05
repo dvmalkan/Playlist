@@ -281,10 +281,10 @@ private func initializeEQUnit (frequencies: [Float], to eqUnit: AVAudioUnitEQ) {
 }
 
 @available(iOS 15.0, *)
-private func applyPlaySettings (playSettings: PlaySettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
+private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
     
-    let audioMode = playSettings.audioMode
-    let audioOutput = playSettings.audioOutput
+    let audioMode = audioSettings.audioMode
+    let audioOutput = audioSettings.audioOutput
     
     AppLog.info ("Applying mode: \(audioMode) for output: \(audioOutput)")
     
@@ -299,7 +299,7 @@ private func applyPlaySettings (playSettings: PlaySettings, reverbUnit: AVAudioU
     // ---- Final EQ (Additive) ----
     for i in 0...4 {
         // eqUnit.bands[i].gain = eqGains[i] + eqOffsets[i]
-        eqUnit.bands[i].gain = eqGains[i] * playSettings.audioBoostScale
+        eqUnit.bands[i].gain = eqGains[i] * audioSettings.audioBoostScale
     }
     
     var (reverbPreset, reverbWetDryMix) = audioMode.getReverbUnitFactors ()
@@ -324,7 +324,7 @@ public class AVAudioEnginePlayerManager {
     private var delayUnit: AVAudioUnitDelay?
     
     private var audioFile: AVAudioFile?
-    private var playSettings: PlaySettings
+    private var audioSettings: AudioSettings
     
     private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
@@ -333,7 +333,7 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.playSettings = PlaySettings (audioMode: .Original, audioOutput: .BuiltInSpeaker, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioMode: .Original, audioOutput: .BuiltInSpeaker, boostScale: 1.0)
     }
     
     deinit {
@@ -349,7 +349,7 @@ public class AVAudioEnginePlayerManager {
             return
         }
         // Update local play settings
-        self.playSettings.audioMode = audioMode
+        self.audioSettings.audioMode = audioMode
         
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
@@ -357,7 +357,7 @@ public class AVAudioEnginePlayerManager {
             return
         }
         
-        applyPlaySettings (playSettings: self.playSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
     @objc func audioOutputChange (notification: NSNotification) {
@@ -367,7 +367,7 @@ public class AVAudioEnginePlayerManager {
             return
         }
         // Update local play settings
-        self.playSettings.audioOutput = audioOutput
+        self.audioSettings.audioOutput = audioOutput
         
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
@@ -379,7 +379,7 @@ public class AVAudioEnginePlayerManager {
         let frequencies = audioOutput.getEQFrequencies ()
         initializeEQUnit (frequencies: frequencies, to: eqUnit)
         
-        applyPlaySettings (playSettings: self.playSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
     @objc func audioBoostScaleChange (notification: NSNotification) {
@@ -396,9 +396,9 @@ public class AVAudioEnginePlayerManager {
         }
         
         // Update local play settings
-        self.playSettings.audioBoostScale = audioBoostScale
+        self.audioSettings.audioBoostScale = audioBoostScale
         
-        applyPlaySettings (playSettings: self.playSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
     // Setup self.audioFile, if needed
@@ -460,7 +460,7 @@ public class AVAudioEnginePlayerManager {
         let newEQUnit = AVAudioUnitEQ (numberOfBands: 5)
         // configureEQBands (eqUnit: newEQUnit)
         
-        let audioOutput = playSettings.audioOutput
+        let audioOutput = audioSettings.audioOutput
         let frequencies = audioOutput.getEQFrequencies ()
         initializeEQUnit (frequencies: frequencies, to: newEQUnit)
 
@@ -500,7 +500,7 @@ public class AVAudioEnginePlayerManager {
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
         
-        applyPlaySettings (playSettings: playSettings, reverbUnit: newReverbUnit, delayUnit: newDelayUnit, eqUnit: newEQUnit)
+        applyAudioSettings (audioSettings: audioSettings, reverbUnit: newReverbUnit, delayUnit: newDelayUnit, eqUnit: newEQUnit)
         
         engine = newEngine
         playerNode = newPlayerNode
@@ -535,7 +535,7 @@ public class AVAudioEnginePlayerManager {
         }
     }
     
-    public func play (playSettings: PlaySettings? = nil) {
+    public func play (audioSettings: AudioSettings? = nil) {
         guard let playerNode else { return }
         if playerNode.isPlaying {
             return
@@ -543,13 +543,13 @@ public class AVAudioEnginePlayerManager {
         // Ensure audio file is ready
         setupAudioFile()
         
-        playAt (atFrame: currentFramePosition, playSettings: playSettings)
+        playAt (atFrame: currentFramePosition, audioSettings: audioSettings)
     }
     
     // PlayAt from given frame position
-    private func playAt (atFrame: AVAudioFramePosition, playSettings: PlaySettings? = nil) {
-        if let playSettings {
-            self.playSettings = playSettings
+    private func playAt (atFrame: AVAudioFramePosition, audioSettings: AudioSettings? = nil) {
+        if let audioSettings {
+            self.audioSettings = audioSettings
         }
         
         let newEngineSetup = setupEngine ()
@@ -591,14 +591,14 @@ public class AVAudioEnginePlayerManager {
     }
     
     // PlayAt from atTime in seconds
-    public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
+    public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
         setupAudioFile ()
         
         guard let audioFile else { return }
         let fileSampleRate = audioFile.processingFormat.sampleRate
         let playAtFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
         
-        playAt (atFrame: playAtFramePosition, playSettings: playSettings)
+        playAt (atFrame: playAtFramePosition, audioSettings: audioSettings)
     }
     
     public func isPlaying () -> Bool {

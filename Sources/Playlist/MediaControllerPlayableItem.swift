@@ -85,7 +85,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         print ("Got notification")
     }
     
-    override public func play (playSettings: PlaySettings? = nil) {
+    override public func play (audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
         musicPlayer.beginGeneratingPlaybackNotifications ()
@@ -107,7 +107,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         startPlaybackTimer ()
     }
     
-    override public func playAt (atTime: Double, playSettings: PlaySettings? = nil) {
+    override public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
         musicPlayer.currentPlaybackTime = atTime
