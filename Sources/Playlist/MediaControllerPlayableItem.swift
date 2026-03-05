@@ -25,6 +25,15 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     var itemState: MediaItemState = .stopped
     var playbackTimer: Timer?
     let middleTrack = 1
+    private var didRegisterNotifications = false
+
+    deinit {
+        if didRegisterNotifications {
+            let musicPlayer = getMusicPlayer ()
+            NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
+            musicPlayer.endGeneratingPlaybackNotifications()
+        }
+    }
     
     public init (name: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
         let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
@@ -88,8 +97,11 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     override public func play (audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
-        musicPlayer.beginGeneratingPlaybackNotifications ()
-        NotificationCenter.default.addObserver (self, selector: #selector(nowPlayingChanged), name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
+        if !didRegisterNotifications {
+            musicPlayer.beginGeneratingPlaybackNotifications ()
+            NotificationCenter.default.addObserver (self, selector: #selector(nowPlayingChanged), name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
+            didRegisterNotifications = true
+        }
 
         NotificationCenter.default.post (name: .mediaPlayer, object: nil)   // notification name defined in PlayerType
         if !inQueue {
@@ -128,6 +140,12 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         clearQueue ()
         stopPlaybackTimer ()
         itemState = .stopped
+        if didRegisterNotifications {
+            let musicPlayer = getMusicPlayer ()
+            NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
+            musicPlayer.endGeneratingPlaybackNotifications ()
+            didRegisterNotifications = false
+        }
     }
     
     override public func stop () {
@@ -196,3 +214,4 @@ public extension Notification.Name {
     static let playNext = Notification.Name ("playNext")
     static let playPrevious = Notification.Name ("playPrevious")
 }
+

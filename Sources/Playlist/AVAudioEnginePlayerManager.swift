@@ -352,6 +352,8 @@ public class AVAudioEnginePlayerManager {
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
     private var engineSampleRate: Double = 0.0
     private var isCountingFrames: Bool = false
+    
+    private var didRegisterObservers = false
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
@@ -359,9 +361,11 @@ public class AVAudioEnginePlayerManager {
     }
     
     deinit {
-        NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
+        if didRegisterObservers {
+            NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
+        }
     }
     
     @objc func audioLocationChange (notification: NSNotification) {
@@ -505,9 +509,12 @@ public class AVAudioEnginePlayerManager {
         newEngine.attach (newReverbUnit)
         newEngine.attach (newDelayUnit)
 
-        NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector(self.audioOutputChange(notification:)), name: .audioOutputChange, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector(self.audioBoostScaleChange(notification:)), name: .audioBoostScaleChange, object: nil)
+        if !didRegisterObservers {
+            NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.audioOutputChange(notification:)), name: .audioOutputChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.audioBoostScaleChange(notification:)), name: .audioBoostScaleChange, object: nil)
+            didRegisterObservers = true
+        }
 
         // First provide the raw music to the EQ unit, to shape the raw signal
         newEngine.connect (newPlayerNode, to: newEQUnit, format: nil)
@@ -634,6 +641,13 @@ public class AVAudioEnginePlayerManager {
     }
     
     public func stop () {
+        if didRegisterObservers {
+            NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
+            didRegisterObservers = false
+        }
+        
         guard let engine = engine, let playerNode = playerNode else { return }
         
         // Stop playback
@@ -661,10 +675,6 @@ public class AVAudioEnginePlayerManager {
         // Stop and nil engine
         engine.stop ()
         self.engine = nil
-        
-        NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
     }
 
     public func getCurrentTime  () -> TimeInterval {

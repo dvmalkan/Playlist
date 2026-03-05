@@ -37,6 +37,7 @@ public class PlayablesManager: ObservableObject {
     private var listPlayables: [ListPlayable]?
     private var listPlayableGroupDict: [String: ListPlayableGroup]
     private var listPlayableGroups: [ListPlayableGroup]?
+    private var didRegisterPlaybackObservers = false
     
     @Published public var selectedListPlayable: ListPlayable?
     @Published public var isPlaying: Bool
@@ -78,6 +79,15 @@ public class PlayablesManager: ObservableObject {
         self.set (basePlaylist: basePlaylist, propagateChange: false)
         
         NotificationCenter.default.addObserver (self, selector: #selector (self.groupByChange), name: .groupByChange, object: nil)
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .play, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .groupByChange, object: nil)
     }
     
     @discardableResult
@@ -314,7 +324,7 @@ public class PlayablesManager: ObservableObject {
         return secondaryValue
     }
 
-    // Update GroupByPropertyValues and Sort Priorities for listPlayable in listPlaybles1
+    // Update GroupByPropertyValues and Sort Priorities for listPlayable in listplaybles.
     private func updateGroupByPropertyValuesAndSortPriorities () {
         guard let listPlayables else { return }
         
@@ -467,10 +477,13 @@ public class PlayablesManager: ObservableObject {
         
         self.userInitiatedPause = false
         
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayNext), name: .playNext, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlayPrevious), name: .playPrevious, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePause), name: .pause, object: nil)
+        if !didRegisterPlaybackObservers {
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePlayNext), name: .playNext, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePlayPrevious), name: .playPrevious, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePause), name: .pause, object: nil)
+            didRegisterPlaybackObservers = true
+        }
     }
     
     @objc private func handleFinishedPlaying (notification: NSNotification) {
@@ -538,10 +551,7 @@ public class PlayablesManager: ObservableObject {
         }
         
         if newListPlayable != selectedListPlayable {
-            NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
+            // Observers are kept for the lifetime of playback session; no per-track removal.
 
             self.selectedListPlayable = newListPlayable
             play (fromStart: true)
@@ -781,6 +791,23 @@ public class PlayablesManager: ObservableObject {
         updateAll ()
     }
     
+    private func unregisterPlaybackObserversIfNeeded () {
+        if didRegisterPlaybackObservers {
+            NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .play, object: nil)
+            didRegisterPlaybackObservers = false
+        }
+    }
+    
+    // TBD - need to call stopPlaybackSession. There isn't a notion of a session yet.
+    public func stopPlaybackSession () {
+        selectedListPlayable?.playable.stop ()
+        updateIsPlaying ()
+        unregisterPlaybackObserversIfNeeded ()
+    }
 }
 
 public extension Notification.Name {
@@ -804,3 +831,4 @@ extension UIImage {
     }
 }
 #endif
+
