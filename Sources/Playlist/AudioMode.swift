@@ -18,32 +18,6 @@ public enum AudioMode: String, CaseIterable, Identifiable {
     case Outdoor = "Outdoor"
     case Car = "Car"
 
-    // Get EQ Gains to be applied to an EQ Unit with 5 Bands
-    public func getEQGains () -> [Float] {
-        
-        switch self {
-            
-        case .Original:
-            return [0, 0, 0, 0, 0]
-            
-        case .Indoor:
-            // Slight Warmth, Neutral, Neutral, Neutral, Slight Brightness]
-            return [1, 0, 0, 0, 1.2]
-            
-        case .IndoorNight:
-            // Warmth, Sligth Softening, Soften Presence, Reduce Harshness, Soften Highs
-            return [2, -1, -2.5, -3.5, -3]
-            
-        case .Outdoor:
-            // [Punch Bass, Reduce Mud, Presence, Clarity, Air / Brigthness
-            return [3, -1, 1, 1.8, 2.4]
-            
-        case .Car:
-            // [Bass Control, Reduce Mud, Clarity, Presence, Air]
-            return [1.5, -2, 1, 1.5, 1]
-        }
-    }
-    
     public func getReverbUnitFactors () -> (preset: AVAudioUnitReverbPreset, wetDryMix: Float) {
         
         var preset: AVAudioUnitReverbPreset

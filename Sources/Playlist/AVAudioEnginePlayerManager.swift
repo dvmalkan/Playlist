@@ -72,7 +72,7 @@ import MyUtilLib
 // * Listener Comfort: Outdoor settings may involve various listeners with different preferences.
 //      Aim for a balanced sound that appeals to a wider audience while avoiding harshness that can lead to listener fatigue.
 
-private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput) -> [Float] {
+private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput, groupListening: Bool) -> [Float] {
 
     switch audioMode {
         
@@ -90,36 +90,42 @@ private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput) ->
         // Consider base gain values of [3.0-5.0, 1.0-3.0, 2.0-4.0, 2.0-4.0, 1.0-3.0]
         switch audioOutput {
         case .PhoneSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass Range +1-2 dB = Slight boost for warmth, but avoid heaviness that can resonate in the hand.
-            // Low-Mid Range +1 dB = Minimal boost to prevent muddiness while maintaining clarity in vocals and instruments.
-            // Mid Range +3-5 dB =  Increased gain for clarity and intelligibility, essential for close listening.
-            // Upper-Mid +3 dB = Enhanced articulation, as sound perception can vary greatly when held.
-            // High Range +1-2 dB = Maintains brightness and detail without overwhelming brightness.
-            return [1.5, 1.0, 4.0, 3.0, 1.5]
-            
-            // TBD Group listening - assume distance of speaker to listeners is somewhat higher.
-            // Bass Range +2-3 dB = Boost for fullness in sound that may be lost in the greater room environment.
-            // Low-Mid +2 dB = Slight boost to enhance vocal clarity without muddiness in a reflective space.
-            // Mid +2-4 dB = Maintains clarity, ensuring vocals and instruments are prominent amid reflections.
-            // Upper-Mid +2-3 dB = Ensures articulation remains clear, compensating for acoustic variations in the room.
-            // High +2-4 dB = Brightens the sound to cut through ambient noise and room reflections.
+            if groupListening {
+                // Group listening - assume distance of speaker to listeners is somewhat higher.
+                // Bass Range +2-3 dB = Boost for fullness in sound that may be lost in the greater room environment.
+                // Low-Mid +2 dB = Slight boost to enhance vocal clarity without muddiness in a reflective space.
+                // Mid +2-4 dB = Maintains clarity, ensuring vocals and instruments are prominent amid reflections.
+                // Upper-Mid +2-3 dB = Ensures articulation remains clear, compensating for acoustic variations in the room.
+                // High +2-4 dB = Brightens the sound to cut through ambient noise and room reflections.
+                return [2.5, 2.0, 3.0, 2.5, 3.0]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass Range +1-2 dB = Slight boost for warmth, but avoid heaviness that can resonate in the hand.
+                // Low-Mid Range +1 dB = Minimal boost to prevent muddiness while maintaining clarity in vocals and instruments.
+                // Mid Range +3-5 dB =  Increased gain for clarity and intelligibility, essential for close listening.
+                // Upper-Mid +3 dB = Enhanced articulation, as sound perception can vary greatly when held.
+                // High Range +1-2 dB = Maintains brightness and detail without overwhelming brightness.
+                return [1.5, 1.0, 4.0, 3.0, 1.5]
+            }
             
         case .BuiltInSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass +1-3 dB = Subtle enhancement to add warmth without overwhelming the sound.
-            // Low-Mid +1-2 dB = Minimal boost to retain clarity in voices and instruments; avoid muddiness.
-            // Mid +3-5 dB = Increased gain for vocal clarity, making dialogue and lyrics more intelligible.
-            // Upper-Mid +3-4 dB = Enhances articulation; important for speech and lead instruments when close.
-            // High +2-4 dB = Maintains brightness and detail without causing fatigue or harshness.
-            return [2.0, 1.5, 3.5, 3.5, 3.0]
-            
-            // TBD Group listening - assume distance of speaker to listeners is somewhat higher.
-            // Bass +3-5 dB = Enhances the fullness and impact of sound; ensures bass can be felt across the room.
-            // Low-Mid +2-3 dB = Maintains clarity in voices and instruments; prevents muddiness while ensuring warmth.
-            // Mid +4-5 dB = Increases presence and intelligibility, crucial for dialogue and lead sounds in group settings.
-            // Upper-Mid +3-4 dB = Enhances articulation, ensuring vocals are clear even at a distance.
-            // High +3-5 dB = Adds brightness and detail; helps cut through ambient noise, ensuring clarity for all listeners.
+            if groupListening {
+                // Group listening - assume distance of speaker to listeners is somewhat higher.
+                // Bass +3-5 dB = Enhances the fullness and impact of sound; ensures bass can be felt across the room.
+                // Low-Mid +2-3 dB = Maintains clarity in voices and instruments; prevents muddiness while ensuring warmth.
+                // Mid +4-5 dB = Increases presence and intelligibility, crucial for dialogue and lead sounds in group settings.
+                // Upper-Mid +3-4 dB = Enhances articulation, ensuring vocals are clear even at a distance.
+                // High +3-5 dB = Adds brightness and detail; helps cut through ambient noise, ensuring clarity for all listeners.
+                return [4.0, 2.5, 4.5, 3.5, 4.0]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass +1-3 dB = Subtle enhancement to add warmth without overwhelming the sound.
+                // Low-Mid +1-2 dB = Minimal boost to retain clarity in voices and instruments; avoid muddiness.
+                // Mid +3-5 dB = Increased gain for vocal clarity, making dialogue and lyrics more intelligible.
+                // Upper-Mid +3-4 dB = Enhances articulation; important for speech and lead instruments when close.
+                // High +2-4 dB = Maintains brightness and detail without causing fatigue or harshness.
+                return [2.0, 1.5, 3.5, 3.5, 3.0]
+            }
             
         case .Headphone:
             // Still less aggressive. Headphones are expected to be full-range
@@ -137,36 +143,42 @@ private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput) ->
     case .IndoorNight:
         switch audioOutput {
         case .PhoneSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass -3-1 dB = Reducing bass significantly helps eliminate any overpowering sounds, creating a gentle warmth.
-            // Low-Mid -2-1 dB = Moderate reduction prevents muddiness while ensuring clarity in vocals and instruments.
-            // Mid +0-1 dB = Light boost for clarity, ensuring soothing sounds without harshness.
-            // Upper-Mid -2-1 dB = Reduces any sharpness, maintaining articulation while ensuring a softer listening experience.
-            // High -3-2 dB = Significant reduction to minimize brightness and provide a more relaxing sound environment.
-            return [-2.0, -1.5, 0, -1.5, -2.5]
-            
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -1-0 dB = Slight reduction to avoid overpowering bass that may detract from clarity in a group setting.
-            // Low-Mid +0+1 dB = Maintain clarity in vocals and prevent muddiness.
-            // Mid +3-5 dB = Increased gain essential for clear communication and intelligibility among group listeners.
-            // Upper-Mid +1-3 dB = Boost for articulation, ensuring sound clarity across the room.
-            // High -1-0 dB = Slight reduction to soften brightness and avoid harshness, ensuring a comfortable listening experience.
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -1-0 dB = Slight reduction to avoid overpowering bass that may detract from clarity in a group setting.
+                // Low-Mid +0+1 dB = Maintain clarity in vocals and prevent muddiness.
+                // Mid +3-5 dB = Increased gain essential for clear communication and intelligibility among group listeners.
+                // Upper-Mid +1-3 dB = Boost for articulation, ensuring sound clarity across the room.
+                // High -1-0 dB = Slight reduction to soften brightness and avoid harshness, ensuring a comfortable listening experience.
+                return [-0.5, 0.5, 4.0, -2.0, -0.5]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass -3-1 dB = Reducing bass significantly helps eliminate any overpowering sounds, creating a gentle warmth.
+                // Low-Mid -2-1 dB = Moderate reduction prevents muddiness while ensuring clarity in vocals and instruments.
+                // Mid +0-1 dB = Light boost for clarity, ensuring soothing sounds without harshness.
+                // Upper-Mid -2-1 dB = Reduces any sharpness, maintaining articulation while ensuring a softer listening experience.
+                // High -3-2 dB = Significant reduction to minimize brightness and provide a more relaxing sound environment.
+                return [-2.0, -1.5, 0, -1.5, -2.5]
+            }
             
         case .BuiltInSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass -1-0 dB = Reducing bass slightly to ensure it remains subtle and does not distract or overwhelm.
-            // Low-Mid +0+1 dB = Maintain clarity and warmth, avoiding muddiness in vocals and instruments.
-            // Mid +1-2 dB = Light boost for clarity, supporting dialogue while keeping it soothing.
-            // Upper-Mid 0-1 dB  =   Minimal boost to ensure articulation without introducing sharpness.
-            // High -3-1 dB = More significant reduction to soften brightness and create a gentle listening environment.
-            return [-0.5, 0.5, 1.5, 0.5, -2]
-            
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -2-0 dB = Slight reduction to keep bass subtle, avoiding distractions and enhancing warmth.
-            // Low-Mid -1-0 dB = Minimal reduction to maintain clarity in vocals and avoid muddiness while providing warmth.
-            // Mid +2-4 dB = Increased gain for vocal clarity, ensuring that dialogue and soft sounds are easily heard.
-            // Upper-Mid +1-2 dB = Light boost for articulation, making it easier for the group to understand speech.
-            // High -2-1 dB = Reducing the high frequencies to ensure a relaxed listening environment without harshness.
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -2-0 dB = Slight reduction to keep bass subtle, avoiding distractions and enhancing warmth.
+                // Low-Mid -1-0 dB = Minimal reduction to maintain clarity in vocals and avoid muddiness while providing warmth.
+                // Mid +2-4 dB = Increased gain for vocal clarity, ensuring that dialogue and soft sounds are easily heard.
+                // Upper-Mid +1-2 dB = Light boost for articulation, making it easier for the group to understand speech.
+                // High -2-1 dB = Reducing the high frequencies to ensure a relaxed listening environment without harshness.
+                return [-1.0, -0.5, 3.0, 1.5, -1.5]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass -1-0 dB = Reducing bass slightly to ensure it remains subtle and does not distract or overwhelm.
+                // Low-Mid +0+1 dB = Maintain clarity and warmth, avoiding muddiness in vocals and instruments.
+                // Mid +1-2 dB = Light boost for clarity, supporting dialogue while keeping it soothing.
+                // Upper-Mid 0-1 dB  =   Minimal boost to ensure articulation without introducing sharpness.
+                // High -3-1 dB = More significant reduction to soften brightness and create a gentle listening environment.
+                return [-0.5, 0.5, 1.5, 0.5, -2]
+            }
             
         case .Headphone: return [1,0.5,0,-1,-1.5]
         case .BluetoothSpeaker: return [0.5,0,0,-1,-1]
@@ -176,36 +188,42 @@ private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput) ->
     case .Outdoor:
         switch audioOutput {
         case .PhoneSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass -2-0 dB = Slight reduction to prevent distortion and keep bass from overwhelming the sound; focuses on clarity.
-            // Low-Mid 0-1 dB = A small boost to maintain vocal warmth without muddiness, ensuring dialogue is clear.
-            // Mid +3-5 dB = Increased gain for clarity and intelligibility, crucial for cutting through background noise.
-            // Upper-Mid +2-4 dB = Boost to enhance articulation, making it easier for listeners to hear speech and details.
-            // High 0-1 dB = Keeping treble frequencies balanced to maintain brightness without causing fatigue.
-            return [-1.0, 0.5, 4.0, 3.0, 0.5]
-            
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -2-0 dB = Slight reduction to avoid distortion; keeps bass subtle and focused on maintaining clarity.
-            // Low-Mid 0-1 dB = Minimal boost to retain warmth in vocals and instruments without muddiness.
-            // Mid +4-6 dB = Increased gain for vocal clarity, making it easier for the group to understand dialogue and lyrics.
-            // Upper-Mid +2-4 dB = Boost to enhance articulation, ensuring detail is heard despite background noise.
-            // High 0-1 dB = Maintaining brightness and detail without overwhelming the listener.
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -2-0 dB = Slight reduction to avoid distortion; keeps bass subtle and focused on maintaining clarity.
+                // Low-Mid 0-1 dB = Minimal boost to retain warmth in vocals and instruments without muddiness.
+                // Mid +4-6 dB = Increased gain for vocal clarity, making it easier for the group to understand dialogue and lyrics.
+                // Upper-Mid +2-4 dB = Boost to enhance articulation, ensuring detail is heard despite background noise.
+                // High 0-1 dB = Maintaining brightness and detail without overwhelming the listener.
+                return [-1.0, 0.5, 5.0, 3.0, 0.5]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass -2-0 dB = Slight reduction to prevent distortion and keep bass from overwhelming the sound; focuses on clarity.
+                // Low-Mid 0-1 dB = A small boost to maintain vocal warmth without muddiness, ensuring dialogue is clear.
+                // Mid +3-5 dB = Increased gain for clarity and intelligibility, crucial for cutting through background noise.
+                // Upper-Mid +2-4 dB = Boost to enhance articulation, making it easier for listeners to hear speech and details.
+                // High 0-1 dB = Keeping treble frequencies balanced to maintain brightness without causing fatigue.
+                return [-1.0, 0.5, 4.0, 3.0, 0.5]
+            }
             
         case .BuiltInSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass -2-0 dB = Reduction to avoid distortion and overpowering sound, keeping it warm but not overwhelming.
-            // Low-Mid 0-1 dB = Minimal boost to retain vocal warmth without muddiness; adds clarity for soft sounds.
-            // Mid +3-5 dB = Increased gain for clarity and intelligibility, important for vocals and dialogue.
-            // Upper-Mid +1-3 dB = Light boost to enhance articulation, ensuring important details are not lost outdoors.
-            // High -1-0 dB = Slight reduction to soften brightness, creating a more comfortable listening experience.
-            return [-1.0, -0.5, 4.0, 2.0, -0.5]
-            
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -3-1 dB = Further reduction to prevent distortion and overpowering bass, focusing on clarity for all listeners.
-            // Low-Mid 0-1 dB = Maintain warmth without muddiness, keeping responses neutral.
-            // Mid +4-6 dB = Increased gain for vocal clarity, ensuring everyone can understand speech and dialogue regardless of background noise.
-            // Upper-Mid +3-5 dB = Boost to enhance articulation, critical for making sounds distinct in a group setting.
-            // High -2-0 dB = Slight reduction to soften brightness, ensuring the sound is comfortable for extended listening.
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -3-1 dB = Further reduction to prevent distortion and overpowering bass, focusing on clarity for all listeners.
+                // Low-Mid 0-1 dB = Maintain warmth without muddiness, keeping responses neutral.
+                // Mid +4-6 dB = Increased gain for vocal clarity, ensuring everyone can understand speech and dialogue regardless of background noise.
+                // Upper-Mid +3-5 dB = Boost to enhance articulation, critical for making sounds distinct in a group setting.
+                // High -2-0 dB = Slight reduction to soften brightness, ensuring the sound is comfortable for extended listening.
+                return [-2.0, 0.5, 5.0, 4.0, -1.0]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass -2-0 dB = Reduction to avoid distortion and overpowering sound, keeping it warm but not overwhelming.
+                // Low-Mid 0-1 dB = Minimal boost to retain vocal warmth without muddiness; adds clarity for soft sounds.
+                // Mid +3-5 dB = Increased gain for clarity and intelligibility, important for vocals and dialogue.
+                // Upper-Mid +1-3 dB = Light boost to enhance articulation, ensuring important details are not lost outdoors.
+                // High -1-0 dB = Slight reduction to soften brightness, creating a more comfortable listening experience.
+                return [-1.0, -0.5, 4.0, 2.0, -0.5]
+            }
             
         case .Headphone: return [0.5,-0.5,0,1.5,1.5]
         case .BluetoothSpeaker: return [0,-1,0,2,1.5]
@@ -216,36 +234,44 @@ private func getEQGainValues (audioMode: AudioMode, audioOutput: AudioOutput) ->
         switch audioOutput {
             
         case .PhoneSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass +1-3 dB = Slight boost to add warmth and fullness, compensating for low-end loss due to road noise.
-            // Low-Mid 0-1 dB = Minimal boost to maintain warmth and clarity in vocals, preventing muddiness.
-            // Mid +3-5 dB = Increased gain for clarity and intelligibility, crucial for dialogues and important sounds.
-            // Upper-Mid +2-4 dB = Boost to enhance articulation and ensure details are perceivable despite ambient noise.
-            // High 0-1 dB = Keeping treble frequencies balanced to maintain brightness without fatigue.
-            return [2.0, 0.5, 4.0, 3.0, 0.5]
-            
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -1- 0 dB = Slight reduction to prevent distortion and maintain clarity for all listeners.
-            // Low-Mid 0-1 dB = Minimal boost to retain vocal warmth and avoid muddiness, ensuring clarity.
-            // Mid +4-5 dB = Increased gain for vocal clarity, making dialogue and important sounds intelligible.
-            // Upper-Mid +2-4 dB = Boost to enhance articulation, ensuring everyone in the group can hear details clearly.
-            // High -1-0 dB = Slight reduction to soften brightness, preventing listener fatigue while maintaining detail.
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -1-0 dB = Slight reduction to prevent distortion and maintain clarity for all listeners.
+                // Low-Mid 0-1 dB = Minimal boost to retain vocal warmth and avoid muddiness, ensuring clarity.
+                // Mid +4-5 dB = Increased gain for vocal clarity, making dialogue and important sounds intelligible.
+                // Upper-Mid +2-4 dB = Boost to enhance articulation, ensuring everyone in the group can hear details clearly.
+                // High -1-0 dB = Slight reduction to soften brightness, preventing listener fatigue while maintaining detail.
+                return [-0.5, 0.5, 4.5, 3.0, -0.5]
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass +1-3 dB = Slight boost to add warmth and fullness, compensating for low-end loss due to road noise.
+                // Low-Mid 0-1 dB = Minimal boost to maintain warmth and clarity in vocals, preventing muddiness.
+                // Mid +3-5 dB = Increased gain for clarity and intelligibility, crucial for dialogues and important sounds.
+                // Upper-Mid +2-4 dB = Boost to enhance articulation and ensure details are perceivable despite ambient noise.
+                // High 0-1 dB = Keeping treble frequencies balanced to maintain brightness without fatigue.
+                return [2.0, 0.5, 4.0, 3.0, 0.5]
+            }
             
         case .BuiltInSpeaker:
-            // Personal listening - assume distance of speaker to listener is low.
-            // Bass +1-2 dB = Slight boost to add warmth and fullness, enhancing personal enjoyment without distortion.
-            // Low-Mid 0-1 dB = Minimal boost to retain clarity in vocals, avoiding muddiness.
-            // Mid 3-5 dB = Increased gain for clarity and intelligibility, crucial for personal listening.
-            // Upper-Mid +2-3 dB = Boost to enhance articulation, ensuring details are clearly heard.
-            // High 0-1 dB = Keeping brightness balanced while avoiding listener fatigue.
-            return [1.5, 0.5, 4.0 , 2.5, 0.5]
+            if groupListening {
+                // Group listening - assume distance of speaker to listener is somewhat higher.
+                // Bass -1-0 dB = Slight reduction to keep bass subtle for clarity and avoid overpowering sound.
+                // Low-Mid 0-1 dB = Minimal boost to maintain warmth in vocals without muddiness.
+                // Mid +4-5 dB = Increased gain for vocal clarity, making it easier for everyone to hear dialogue.
+                // Upper-Mid +3-4 dB = Boost to enhance articulation, ensuring that all listeners can hear important details.
+                // High -1-0 dB = Slight reduction to soften brightness, providing a more comfortable experience.`
+                return [-0.5, 0.5, 4.5, 3.5, -0.5]
+
+            } else {
+                // Personal listening - assume distance of speaker to listener is low.
+                // Bass +1-2 dB = Slight boost to add warmth and fullness, enhancing personal enjoyment without distortion.
+                // Low-Mid 0-1 dB = Minimal boost to retain clarity in vocals, avoiding muddiness.
+                // Mid 3-5 dB = Increased gain for clarity and intelligibility, crucial for personal listening.
+                // Upper-Mid +2-3 dB = Boost to enhance articulation, ensuring details are clearly heard.
+                // High 0-1 dB = Keeping brightness balanced while avoiding listener fatigue.
+                return [1.5, 0.5, 4.0, 2.5, 0.5]
+            }
             
-            // TBD Group listening - assume distance of speaker to listener is somewhat higher.
-            // Bass -1-0 dB = Slight reduction to keep bass subtle for clarity and avoid overpowering sound.
-            // Low-Mid 0-1 dB = Minimal boost to maintain warmth in vocals without muddiness.
-            // Mid +4-5 dB = Increased gain for vocal clarity, making it easier for everyone to hear dialogue.
-            // Upper-Mid +3-4 dB = Boost to enhance articulation, ensuring that all listeners can hear important details.
-            // High -1- 0 dB = Slight reduction to soften brightness, providing a more comfortable experience.`
         case .Headphone: return [1,-1,0,1,0.5]
         case .BluetoothSpeaker: return [0,-2,0,1.5,0.5]
         case .CarSpeaker: return [2.5,-2.5,0,1,0.5]
@@ -288,11 +314,7 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
     
     AppLog.info ("Applying mode: \(audioMode) for output: \(audioOutput)")
     
-    // Audio Mode EQ Gains
-    // let eqGains = audioMode.getEQGains ()
-    // Audio utput EQ Offsets
-    // let eqOffsets = audioOutput.getEQGainOffsets ()
-    let eqGains = getEQGainValues (audioMode: audioMode, audioOutput: audioOutput)
+    let eqGains = getEQGainValues (audioMode: audioMode, audioOutput: audioOutput, groupListening: audioSettings.groupListening)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
@@ -333,7 +355,7 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.audioSettings = AudioSettings (audioMode: .Original, audioOutput: .BuiltInSpeaker, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioMode: .Original, audioOutput: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
     }
     
     deinit {

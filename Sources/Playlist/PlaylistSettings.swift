@@ -14,7 +14,8 @@ let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_MODE_KEY = "currentAudioMode"
 let CURRENT_AUDIO_OUTPUT_KEY = "currentAudioOutput"
-let AUDIO_BOOST_SCALE = "currentAudioBoostScale"
+let AUDIO_BOOST_SCALE_KEY = "audioBoostScale"
+let AUDIO_GROUP_LISTENING_KEY = "audioGroupListening"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
@@ -41,6 +42,7 @@ public class PlaylistSettings {
     public private(set) var audioOutputModel: AudioOutputModel
     private var currentAudioOutputString: String
     
+    public private(set) var audioGroupListening: Bool
     public private(set) var audioBoostScale: Float
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
@@ -102,7 +104,8 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current AudioOutput from UserDefaults: \(error). Using default.")
         }
         
-        self.audioBoostScale = UserDefaults.standard.float (forKey: AUDIO_BOOST_SCALE)
+        self.audioGroupListening = UserDefaults.standard.bool (forKey: AUDIO_GROUP_LISTENING_KEY) ?? false
+        self.audioBoostScale = UserDefaults.standard.float (forKey: AUDIO_BOOST_SCALE_KEY) ?? 1.0
         
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
@@ -152,7 +155,7 @@ public class PlaylistSettings {
         self.audioBoostScale = audioBoostScale
         
         do {
-            UserDefaults.standard.set (audioBoostScale, forKey: AUDIO_BOOST_SCALE)
+            UserDefaults.standard.set (audioBoostScale, forKey: AUDIO_BOOST_SCALE_KEY)
             if propagateChange {
                 NotificationCenter.default.post (name: .audioBoostScaleChange, object: audioBoostScale)
             }
@@ -161,6 +164,19 @@ public class PlaylistSettings {
         }
     }
     
+    public func set (audioGroupListening: Bool, propagateChange:Bool = false) {
+        self.audioGroupListening = audioGroupListening
+        
+        do {
+            UserDefaults.standard.set (audioGroupListening, forKey: AUDIO_GROUP_LISTENING_KEY)
+            if propagateChange {
+                NotificationCenter.default.post (name: .audioGroupListeningChange, object: audioGroupListening)
+            }
+        } catch {
+            logError ("Error setting audio group listening: \(error)")
+        }
+    }
+
     private func setSortShuffleLowerLimit (sortShuffleFactor: Double) {
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
     }
@@ -230,4 +246,5 @@ public class PlaylistSettings {
 
 public extension Notification.Name {
     static let audioBoostScaleChange = Notification.Name ("audioBoostScaleChange")
+    static let audioGroupListeningChange = Notification.Name ("audioGroupListeningChange")
 }

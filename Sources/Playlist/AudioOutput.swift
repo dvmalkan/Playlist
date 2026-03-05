@@ -93,31 +93,6 @@ public enum AudioOutput: String, CaseIterable, Identifiable {
         }
     }
 
-    // Get EQ Gain Offsets to be applied to an EQ Unit with 5 Bands.
-    // These offsets are added to the EQ Gains derived from AudioMode.
-    func getEQGainOffsets () -> [Float] {
-        switch self {
-            
-        case .PhoneSpeaker:
-            return [3.0, -2.0, 1.5, 3.0, 2.2]
-            
-        case .BuiltInSpeaker:
-            return [0.5, -0.5, 0, 0.5, 0.5]
-            
-        case .Headphone:
-            return [0, 0, 0, 0, 0]
-            
-        case .BluetoothSpeaker:
-            return [1.0, -0.5, 0.5, 1.0, 0.5]
-            
-        case .CarSpeaker:
-            return [1.5, -1.5, 1.0, 1.5, 1.0]
-            
-        case .AirPlayExternal:
-            return [0, 0, 0, 0.5, 0.5]
-        }
-    }
-    
     public func getReverbUnitScale () -> Float {
         
         switch self {
