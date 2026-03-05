@@ -19,40 +19,101 @@ public enum AudioOutput: String, CaseIterable, Identifiable {
     case CarSpeaker = "CarSpeaker"
     case AirPlayExternal = "AirPlayExternal"
     
+    // When can AVAudioSession report multiple outputs?
+    // ================================================
+    // (As per ChatGPT)
+    // AVAudioSession.currentRoute.outputs can, in some situations, contain more than one AVAudioSessionPortDescription.
+    // While many common routes have a single output, iOS and iPadOS can report multiple outputs during transitions or
+    // composite routes. Here are the primary conditions:
+    // * AirPlay with local mirroring fallback
+    // When streaming via AirPlay, the system may maintain a local output as a fallback during setup/teardown,
+    // briefly resulting in multiple outputs (e.g., .airPlay plus a built-in output).
+    // On some setups, AirPlay to an Apple TV while the device still plays system sounds locally can transiently
+    // report more than one output during route changes.
+    // * Route transitions and handoffs
+    // While switching outputs (e.g., unplugging headphones, moving from Bluetooth to built-in,
+    // accepting a car Bluetooth connection), the route can temporarily include both the old and new outputs during
+    // the transition window.
+    // Handoff-like behavior between Bluetooth profiles (A2DP vs. HFP) can also cause transient multi-output states.
+    // * Bluetooth multipoint and profile overlap
+    // Certain Bluetooth devices support multiple profiles or multipoint connections.
+    // While the system settles on the active audio route, you may briefly see both a Bluetooth output and
+    // a built-in/other output reported.
+    // * CarPlay / External accessories
+    // When connecting to car audio or certain external accessories, the system may momentarily report both
+    // the accessory route and a local route during negotiation.
+    // * System-managed composite routes
+    // In rare cases, the system creates composite routes for specific categories/modes
+    // (e.g., voice processing or telephony contexts) where output can be conceptually split
+    // (e.g., call audio to receiver while other audio routes exist).
+    // Most third-party apps won’t see stable multi-output routes in normal playback, but
+    // transitional multi-output states can occur.
+    // * Simulator and edge cases
+    // The iOS Simulator or atypical device states can sometimes produce unexpected route descriptions that
+    // include more than one output, especially during testing or when changing audio settings rapidly.
+    // * Why prioritization helps
+    // Because these multi-output scenarios are often transitional or composite, prioritizing by semantics
+    // (AirPlay > Car > Bluetooth > Headphones/Wired > Built-in) ensures you select the most user-meaningful output
+    // for your app’s behavior. Even if multiple outputs are reported, choosing the one that best represents
+    // the user’s intended device (e.g., AirPlay or Car) improves consistency.
+    
     public static func detect () -> AudioOutput {
-        
-        let session = AVAudioSession.sharedInstance ()
-        guard let output = session.currentRoute.outputs.first else {
-            return .PhoneSpeaker
-        }
-        
-        switch output.portType {
-            
-        case .builtInSpeaker:
-            
-            let idiom = UIDevice.current.userInterfaceIdiom
-            
-            if idiom == .phone {
-                return .PhoneSpeaker
-            } else {
-                return .BuiltInSpeaker
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs
+
+        // If there are multiple outputs (see discussion above), pick the most specific by priority.
+        // Priority: AirPlay > Car > Bluetooth > Headphones/Wired > Built-in
+        var candidate: AudioOutput?
+
+        for output in outputs {
+            switch output.portType {
+            case .airPlay:
+                return .AirPlayExternal
+
+            case .carAudio:
+                // Highest priority after AirPlay
+                candidate = candidate ?? .CarSpeaker
+
+            case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP:
+                if candidate != .CarSpeaker {
+                    candidate = .BluetoothSpeaker
+                }
+
+            case .headphones, .headsetMic:
+                if candidate != .CarSpeaker && candidate != .BluetoothSpeaker {
+                    candidate = .Headphone
+                }
+
+            case .builtInSpeaker:
+                if candidate == nil {
+                    let idiom = UIDevice.current.userInterfaceIdiom
+                    candidate = (idiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
+                }
+
+            case .builtInReceiver:
+                if candidate == nil {
+                    candidate = .PhoneSpeaker
+                }
+
+                /* TBD .. for later
+            case .lineOut, .hdmi, .displayPort, .avb, .fireWire, .usbAudio:
+                if candidate == nil {
+                    candidate = .BuiltInSpeaker
+                }
+                 */
+
+            default:
+                continue
             }
-            
-        case .headphones:
-            return .Headphone
-            
-        case .bluetoothA2DP, .bluetoothLE:
-            return .BluetoothSpeaker
-            
-        case .carAudio:
-            return .CarSpeaker
-            
-        case .airPlay:
-            return .AirPlayExternal
-            
-        default:
-            return .BuiltInSpeaker
         }
+
+        if let candidate {
+            return candidate
+        }
+
+        // No outputs reported; fallback by device type
+        let idiom = UIDevice.current.userInterfaceIdiom
+        return (idiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
     }
     
     // Components of Full Spectrum:
