@@ -14,7 +14,7 @@ public enum AudioMode: String, CaseIterable, Identifiable {
     
     case Original = "Original"
     case Indoor = "Indoor"
-    case IndoorSoft = "IndoorSoft"
+    case IndoorNight = "IndoorNight"
     case Outdoor = "Outdoor"
     case Car = "Car"
 
@@ -27,11 +27,11 @@ public enum AudioMode: String, CaseIterable, Identifiable {
             return [0, 0, 0, 0, 0]
             
         case .Indoor:
-            // Sligth Warmth, Neutral, Neutral, Neutral, Slight Brightness]
+            // Slight Warmth, Neutral, Neutral, Neutral, Slight Brightness]
             return [1, 0, 0, 0, 1.2]
             
-        case .IndoorSoft:
-            // Warmth, Sligth Softening, Soften Presence, Reduce Harschness, Soften Highs
+        case .IndoorNight:
+            // Warmth, Sligth Softening, Soften Presence, Reduce Harshness, Soften Highs
             return [2, -1, -2.5, -3.5, -3]
             
         case .Outdoor:
@@ -58,20 +58,24 @@ public enum AudioMode: String, CaseIterable, Identifiable {
             wetDryMix = 0
             
         case .Indoor:
+            // 20% to 30% for warmth and richness.
             preset = .mediumRoom
-            wetDryMix = 18
+            wetDryMix = 25
             
-        case .IndoorSoft:
+        case .IndoorNight:
+            // 10% to 20% for a calming experience.
             preset = .mediumRoom
             wetDryMix = 15
             
         case .Outdoor:
+            // 5% to 15% to maintain clarity against ambient noise.
             preset = .largeHall
-            wetDryMix = 30
+            wetDryMix = 20
             
         case .Car:
+            // 15% to 25% to enhance fullness while preserving intelligibility.
             preset = .smallRoom
-            wetDryMix = 5
+            wetDryMix = 20
         }
         
         return (preset: preset, wetDryMix: wetDryMix)
@@ -87,18 +91,35 @@ public enum AudioMode: String, CaseIterable, Identifiable {
             wetDryMix = 0
             
         case .Indoor:
-            wetDryMix = 10
-            delayTime = 0.18
+            // A delay can create a sense of space without overwhelming the direct sound, suitable for music or dialogue.
+            // a shorter delay of 50 to 100 ms helps maintain a sense of closeness and clarity.
+            // Wet/Dry Mix: 20% to 30%
+            // Delay Time: 50 ms to 100 ms
+            wetDryMix = 25
+            delayTime = 0.075
             
-        case .IndoorSoft:
-            wetDryMix = 0
-            
+        case .IndoorNight:
+            // A shorter delay time adds subtle enhancement without creating an echo effect, promoting a relaxing atmosphere.
+            // Slightly longer delays (80 to 160 ms) create a cozy ambiance without being overly echoing.
+            // Wet/Dry Mix: 10% to 20%
+            // Delay Time: 80 ms to 160 ms
+            wetDryMix = 15
+            delayTime = 0.12
+
         case .Outdoor:
-            wetDryMix = 18
-            delayTime = 0.22
+            // Slightly longer delays (100 to 200 ms) help simulate natural reverb caused by large spaces.
+            // Wet/Dry Mix: 5% to 15%
+            // Delay Time: 100 ms to 200 ms
+            wetDryMix = 10
+            delayTime = 0.15
             
         case .Car:
-            wetDryMix = 0
+            // Shorter delays (30 to 70 ms) are preferable to avoid causing confusion with car noises
+            // Thedelay adds a sense of depth without blurring the sound, enhancing the listening experience in a vehicle.
+            // Wet/Dry Mix: 15% to 25%
+            // Delay Time: 30 ms to 70 ms
+            wetDryMix = 20
+            delayTime = 0.05
         }
         
         return (wetDryMix: wetDryMix, delayTime: delayTime)

@@ -55,16 +55,24 @@ public enum AudioOutput: String, CaseIterable, Identifiable {
         }
     }
     
+    // Components of Full Spectrum:
+    // Low Frequencies (20 Hz - 250 Hz): Bass sounds, foundational in music genres like electronic and hip-hop.
+    // Mid Frequencies (250 Hz - 4 kHz): Contains most vocal sounds and many instruments, crucial for clarity in speech and music.
+    // High Frequencies (4 kHz - 20 kHz): Adds brightness and detail, enhancing experiences in music and film.
+    // We use five bands as follows:
+    // (a) One low frequency band for bass.
+    // (b) Three mid-range frequency bands - LowMid, Mid, and HighMid
+    // (c) One high frequency band for treble
     // Return an array of 5 floats representing Low, MidLow, Mid, MidHigh, High bands of an EQ Unit
     public func getEQFrequencies () -> [Float] {
         
         switch self {
             
         case .PhoneSpeaker:
-            // Doesn't have sub bass
+            // Shortest frequency range
             return [150, 400, 1200, 3500, 7500]
         case .BuiltInSpeaker:
-            // Has slight bass extension
+            // Somewhat short frequency range
             return [100, 300, 1000, 3200, 9000]
             
         case .Headphone:

@@ -14,6 +14,7 @@ let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_MODE_KEY = "currentAudioMode"
 let CURRENT_AUDIO_OUTPUT_KEY = "currentAudioOutput"
+let AUDIO_BOOST_SCALE = "currentAudioBoostScale"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
@@ -39,6 +40,8 @@ public class PlaylistSettings {
     
     public private(set) var audioOutputModel: AudioOutputModel
     private var currentAudioOutputString: String
+    
+    public private(set) var audioBoostScale: Float
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
     
@@ -99,6 +102,8 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current AudioOutput from UserDefaults: \(error). Using default.")
         }
         
+        self.audioBoostScale = UserDefaults.standard.float (forKey: AUDIO_BOOST_SCALE)
+        
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
@@ -140,6 +145,19 @@ public class PlaylistSettings {
             UserDefaults.standard.set (currentAudioOutputString, forKey: CURRENT_AUDIO_OUTPUT_KEY)
         } catch {
             logError ("Error setting current AudioOutput: \(error)")
+        }
+    }
+    
+    public func set (audioBoostScale: Float, propagateChange:Bool = false) {
+        self.audioBoostScale = audioBoostScale
+        
+        do {
+            UserDefaults.standard.set (audioBoostScale, forKey: AUDIO_BOOST_SCALE)
+            if propagateChange {
+                NotificationCenter.default.post (name: .audioBoostScaleChange, object: audioBoostScale)
+            }
+        } catch {
+            logError ("Error setting audio boost scale: \(error)")
         }
     }
     
@@ -208,4 +226,8 @@ public class PlaylistSettings {
     public static func shared () -> PlaylistSettings {
         return sharedInstance!
     }
+}
+
+public extension Notification.Name {
+    static let audioBoostScaleChange = Notification.Name ("audioBoostScaleChange")
 }

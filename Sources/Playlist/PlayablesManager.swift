@@ -449,7 +449,8 @@ public class PlayablesManager: ObservableObject {
         
         let audioMode = self.settings.audioModeModel.currentAudioMode
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
-        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput)
+        let audioBoostScale = self.settings.audioBoostScale
+        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: audioBoostScale)
         if fromStart {
             selectedListPlayable.playable.playAt (atTime: 0.0, playSettings: playSettings)
         }
@@ -505,7 +506,8 @@ public class PlayablesManager: ObservableObject {
         
         let audioMode = self.settings.audioModeModel.currentAudioMode
         let audioOutput = self.settings.audioOutputModel.currentAudioOutput
-        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput)
+        let boostScale = self.settings.audioBoostScale
+        let playSettings = PlaySettings (audioMode: audioMode, audioOutput: audioOutput, boostScale: boostScale)
         selectedListPlayable.playable.playAt (atTime: atTime, playSettings: playSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
