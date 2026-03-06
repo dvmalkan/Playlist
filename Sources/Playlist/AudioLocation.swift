@@ -17,6 +17,7 @@ public enum AudioLocation: String, CaseIterable, Identifiable {
     case IndoorNight = "IndoorNight"
     case Outdoor = "Outdoor"
     case Car = "Car"
+    case Plane = "Plane"
 
     public func getReverbUnitFactors () -> (preset: AVAudioUnitReverbPreset, wetDryMix: Float) {
         
@@ -49,6 +50,11 @@ public enum AudioLocation: String, CaseIterable, Identifiable {
         case .Car:
             // 15% to 25% to enhance fullness while preserving intelligibility.
             preset = .smallRoom
+            wetDryMix = 20
+            
+        case .Plane:
+            // 15% to 25% to enhance fullness while preserving intelligibility.
+            preset = .largeHall
             wetDryMix = 20
         }
         
@@ -89,6 +95,14 @@ public enum AudioLocation: String, CaseIterable, Identifiable {
             
         case .Car:
             // Shorter delays (30 to 70 ms) are preferable to avoid causing confusion with car noises
+            // Thedelay adds a sense of depth without blurring the sound, enhancing the listening experience in a vehicle.
+            // Wet/Dry Mix: 15% to 25%
+            // Delay Time: 30 ms to 70 ms
+            wetDryMix = 20
+            delayTime = 0.05
+            
+        case .Plane:
+            // Shorter delays (30 to 70 ms) are preferable to avoid causing confusion with plane noises
             // Thedelay adds a sense of depth without blurring the sound, enhancing the listening experience in a vehicle.
             // Wet/Dry Mix: 15% to 25%
             // Delay Time: 30 ms to 70 ms
