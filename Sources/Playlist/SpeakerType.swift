@@ -8,7 +8,7 @@ import AVFoundation
 import UIKit
 import MyUtilLib
 
-public enum AudioOutput: String, CaseIterable, Identifiable {
+public enum SpeakerType: String, CaseIterable, Identifiable {
     
     public var id: String { self.rawValue }
     
@@ -57,13 +57,13 @@ public enum AudioOutput: String, CaseIterable, Identifiable {
     // for your app’s behavior. Even if multiple outputs are reported, choosing the one that best represents
     // the user’s intended device (e.g., AirPlay or Car) improves consistency.
     
-    public static func detect () -> AudioOutput {
+    public static func detect () -> SpeakerType {
         let session = AVAudioSession.sharedInstance()
         let outputs = session.currentRoute.outputs
 
         // If there are multiple outputs (see discussion above), pick the most specific by priority.
         // Priority: AirPlay > Car > Bluetooth > Headphones/Wired > Built-in
-        var candidate: AudioOutput?
+        var candidate: SpeakerType?
 
         for output in outputs {
             switch output.portType {
@@ -385,15 +385,15 @@ public enum AudioOutput: String, CaseIterable, Identifiable {
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
 public class AudioOutputModel : Equatable, ObservableObject {
-    public private(set) var audioOutputList: [AudioOutput]
-    public private(set) var currentAudioOutput: AudioOutput
+    public private(set) var audioOutputList: [SpeakerType]
+    public private(set) var currentAudioOutput: SpeakerType
     
-    init (audioOutputList: [AudioOutput], currentAudioOutput: AudioOutput) {
+    init (audioOutputList: [SpeakerType], currentAudioOutput: SpeakerType) {
         self.audioOutputList = audioOutputList
         self.currentAudioOutput = currentAudioOutput
     }
     
-    private func setCurrentFrom (audioOutput: AudioOutput, propagateChange: Bool = false) {
+    private func setCurrentFrom (audioOutput: SpeakerType, propagateChange: Bool = false) {
         if self.currentAudioOutput == audioOutput { return }
         self.currentAudioOutput = audioOutput
         if propagateChange {
@@ -417,7 +417,7 @@ public class AudioOutputModel : Equatable, ObservableObject {
     
     // Return the list of stored AudioOutput's and the current AudioOutput
     public static func load () -> AudioOutputModel {
-        let audioOutputList = AudioOutput.allCases
+        let audioOutputList = SpeakerType.allCases
         let currentAudioOutput = audioOutputList[0]
         
         let audioOutputModel = AudioOutputModel (audioOutputList: audioOutputList, currentAudioOutput: currentAudioOutput)
