@@ -7,13 +7,13 @@
 
 public class AudioSettings {
     public var audioLocation: AudioLocation
-    public var audioOutput: AudioOutput
+    public var speakerType: SpeakerType
     public var groupListening: Bool
     public var audioBoostScale: Float
 
-    init (audioLocation: AudioLocation, audioOutput: AudioOutput, groupListening: Bool, boostScale: Float) {
+    init (audioLocation: AudioLocation, speakerType: SpeakerType, groupListening: Bool, boostScale: Float) {
         self.audioLocation = audioLocation
-        self.audioOutput = audioOutput
+        self.speakerType = speakerType
         self.groupListening = groupListening
         self.audioBoostScale = boostScale
     }

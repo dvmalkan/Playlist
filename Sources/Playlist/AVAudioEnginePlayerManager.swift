@@ -13,13 +13,13 @@ import MyUtilLib
 private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
     
     let audioLocation = audioSettings.audioLocation
-    let audioOutput = audioSettings.audioOutput
+    let speakerType = audioSettings.speakerType
     let boostFactor = audioSettings.audioBoostScale
 
-    AppLog.info ("Applying mode: \(audioLocation) for output: \(audioOutput), boost factor = \(boostFactor)")
+    AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factor = \(boostFactor)")
     
     var eqGains = EQGains ()
-    eqGains.compute (speakerType: audioOutput, audioLocation: audioLocation, groupListening: audioSettings.groupListening, boostFactor: boostFactor)
+    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, groupListening: audioSettings.groupListening, boostFactor: boostFactor)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
@@ -32,25 +32,12 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
     eqUnit.bands[6].gain = eqGains.brilliance
     eqUnit.bands[7].gain = eqGains.air
 
-    /*
-    var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
-    var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
-    
-    // ---- Reverb Scaling (gentle) ----
-    let reverbScale = audioOutput.getReverbUnitScale ()
-    let delayScale = audioOutput.getDelayUnitScale ()
-    
-    reverbUnit.wetDryMix = reverbWetDryMix * reverbScale
-    delayUnit.wetDryMix = delayWetDryMix * delayScale
-     */
-    
-    
     var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
     var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
 
     // ---- Speaker scaling ----
-    let reverbScale = audioOutput.getReverbUnitScale ()
-    let delayScale = audioOutput.getDelayUnitScale ()
+    let reverbScale = speakerType.getReverbUnitScale ()
+    let delayScale = speakerType.getDelayUnitScale ()
 
     // ---- Final values ----
     let finalReverbMix = reverbWetDryMix * reverbScale
@@ -98,13 +85,13 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.audioSettings = AudioSettings (audioLocation: .Default, audioOutput: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
     }
     
     deinit {
         if didRegisterObservers {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
         }
     }
@@ -127,18 +114,18 @@ public class AVAudioEnginePlayerManager {
         applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
-    @objc func audioOutputChange (notification: NSNotification) {
-        // Expect notification.object to be an AudioOutput value
-        guard let audioOutput = notification.object as? AudioOutput else {
-            AppLog.error ("audioOutputChange: missing or invalid audioOutput in userInfo")
+    @objc func speakerTypeChange (notification: NSNotification) {
+        // Expect notification.object to be an speakerType value
+        guard let speakerType = notification.object as? SpeakerType else {
+            AppLog.error ("speakerTypeChange: missing or invalid speakerType in userInfo")
             return
         }
         // Update local play settings
-        self.audioSettings.audioOutput = audioOutput
+        self.audioSettings.speakerType = speakerType
         
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("audioOutputChange: audio units not available to update")
+            AppLog.error ("speakerTypeChange: audio units not available to update")
             return
         }
         
@@ -155,7 +142,7 @@ public class AVAudioEnginePlayerManager {
             
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("audioOutputChange: audio units not available to update")
+            AppLog.error ("speakerTypeChange: audio units not available to update")
             return
         }
         
@@ -213,7 +200,24 @@ public class AVAudioEnginePlayerManager {
     }
     
     // Setup the engine, playerNode, eqUnit and reverbUnit if needed.
+    // The full engine pipeline targeted is as follows:
+    // Audio Source
+    //    ↓
+    // Pre-Gain / Volume Normalization
+    //    ↓
+    // Equalizer (EQ) [Done]
+    //   ↓
+    // Compressor (optional but powerful)
+    //    ↓
+    // Delay [Done]
+    //    ↓
+    // Reverb [Done]
+    //    ↓
+    // Limiter / Peak Protection
+    //    ↓
+    // Output Volume
     // Return True if new Engine setup, False if not
+    
     private func setupEngine () -> Bool {
         guard engine == nil, playerNode == nil else { return false }
         
@@ -244,7 +248,7 @@ public class AVAudioEnginePlayerManager {
 
         if !didRegisterObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.audioOutputChange(notification:)), name: .audioOutputChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.audioBoostScaleChange(notification:)), name: .audioBoostScaleChange, object: nil)
             didRegisterObservers = true
         }
@@ -376,7 +380,7 @@ public class AVAudioEnginePlayerManager {
     public func stop () {
         if didRegisterObservers {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .audioOutputChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
             didRegisterObservers = false
         }

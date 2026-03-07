@@ -458,10 +458,10 @@ public class PlayablesManager: ObservableObject {
         }
         
         let audioLocation = self.settings.audioLocationModel.currentAudioLocation
-        let audioOutput = self.settings.audioOutputModel.currentAudioOutput
+        let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let audioBoostScale = self.settings.audioBoostScale
         let groupListening = self.settings.audioGroupListening
-        let audioSettings = AudioSettings (audioLocation: audioLocation, audioOutput: audioOutput, groupListening: groupListening, boostScale: audioBoostScale)
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, groupListening: groupListening, boostScale: audioBoostScale)
         if fromStart {
             selectedListPlayable.playable.playAt (atTime: 0.0, audioSettings: audioSettings)
         }
@@ -519,10 +519,10 @@ public class PlayablesManager: ObservableObject {
         guard let selectedListPlayable else { return }
         
         let audioLocation = self.settings.audioLocationModel.currentAudioLocation
-        let audioOutput = self.settings.audioOutputModel.currentAudioOutput
+        let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let boostScale = self.settings.audioBoostScale
         let groupListening = self.settings.audioGroupListening
-        let audioSettings = AudioSettings (audioLocation: audioLocation, audioOutput: audioOutput, groupListening: groupListening, boostScale: boostScale)
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, groupListening: groupListening, boostScale: boostScale)
         selectedListPlayable.playable.playAt (atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated

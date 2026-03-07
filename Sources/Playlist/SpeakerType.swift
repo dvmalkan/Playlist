@@ -1,5 +1,5 @@
 //
-//  AudioOutput.swift
+//  SpeakerType.swift
 //  Playlist
 //
 //  Created by Deepak Malkan on 2/27/26.
@@ -380,57 +380,57 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
             return 1.0
         }
     }
-} // AudioOutput
+} // SpeakerType
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
-public class AudioOutputModel : Equatable, ObservableObject {
-    public private(set) var audioOutputList: [SpeakerType]
-    public private(set) var currentAudioOutput: SpeakerType
+public class SpeakerTypeModel : Equatable, ObservableObject {
+    public private(set) var speakerTypeList: [SpeakerType]
+    public private(set) var currentSpeakerType: SpeakerType
     
-    init (audioOutputList: [SpeakerType], currentAudioOutput: SpeakerType) {
-        self.audioOutputList = audioOutputList
-        self.currentAudioOutput = currentAudioOutput
+    init (speakerTypeList: [SpeakerType], currentSpeakerType: SpeakerType) {
+        self.speakerTypeList = speakerTypeList
+        self.currentSpeakerType = currentSpeakerType
     }
     
-    private func setCurrentFrom (audioOutput: SpeakerType, propagateChange: Bool = false) {
-        if self.currentAudioOutput == audioOutput { return }
-        self.currentAudioOutput = audioOutput
+    private func setCurrentFrom (speakerType: SpeakerType, propagateChange: Bool = false) {
+        if self.currentSpeakerType == speakerType { return }
+        self.currentSpeakerType = speakerType
         if propagateChange {
             self.objectWillChange.send ()
-            NotificationCenter.default.post (name: .audioOutputChange, object: audioOutput)
+            NotificationCenter.default.post (name: .speakerTypeChange, object: speakerType)
         }
     }
     
-    // This function is internal by design. Use the PlaylistSettings to set current AudioOutput for public access.
+    // This function is internal by design. Use the PlaylistSettings to set current SpeakerType for public access.
     func setCurrentFrom (rawValue: String, propagateChange: Bool = false) throws {
-        for audioOutput in self.audioOutputList {
-            if audioOutput.rawValue != rawValue { continue }
+        for speakerType in self.speakerTypeList {
+            if speakerType.rawValue != rawValue { continue }
             
-            setCurrentFrom (audioOutput: audioOutput, propagateChange: propagateChange)
+            setCurrentFrom (speakerType: speakerType, propagateChange: propagateChange)
             return
         }
         
         // If rawValue cannot be matched then default to .BuiltInSpeaker
-        setCurrentFrom (audioOutput: .BuiltInSpeaker, propagateChange: propagateChange)
+        setCurrentFrom (speakerType: .BuiltInSpeaker, propagateChange: propagateChange)
     }
     
-    // Return the list of stored AudioOutput's and the current AudioOutput
-    public static func load () -> AudioOutputModel {
-        let audioOutputList = SpeakerType.allCases
-        let currentAudioOutput = audioOutputList[0]
+    // Return the list of stored SpeakerType's and the current SpeakerType
+    public static func load () -> SpeakerTypeModel {
+        let speakerTypeList = SpeakerType.allCases
+        let currentSpeakerType = speakerTypeList[0]
         
-        let audioOutputModel = AudioOutputModel (audioOutputList: audioOutputList, currentAudioOutput: currentAudioOutput)
-        return audioOutputModel
+        let speakerTypeModel = SpeakerTypeModel (speakerTypeList: speakerTypeList, currentSpeakerType: currentSpeakerType)
+        return speakerTypeModel
     }
     
     // Conform to Equatable
-    public static func == (lhs: AudioOutputModel, rhs: AudioOutputModel) -> Bool {
-        return lhs.currentAudioOutput == rhs.currentAudioOutput
+    public static func == (lhs: SpeakerTypeModel, rhs: SpeakerTypeModel) -> Bool {
+        return lhs.currentSpeakerType == rhs.currentSpeakerType
     }
-} // AudioOutputMdel
+} // SpeakerTypeMdel
 
 public extension Notification.Name {
-    static let audioOutputChange = Notification.Name ("audioOutputChange")
+    static let speakerTypeChange = Notification.Name ("speakerTypeChange")
 }
 

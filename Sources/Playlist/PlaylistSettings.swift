@@ -14,7 +14,7 @@ let PRIORITIZE_PLAY_HISTORY_KEY = "prioritizePlayHistory"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_LOCATION_KEY = "currentAudioLocation"
-let CURRENT_AUDIO_OUTPUT_KEY = "currentAudioOutput"
+let CURRENT_SPEAKER_TYPE_KEY = "currentSpeakerType"
 let AUDIO_BOOST_SCALE_KEY = "audioBoostScale"
 let AUDIO_GROUP_LISTENING_KEY = "audioGroupListening"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
@@ -40,8 +40,8 @@ public class PlaylistSettings {
     public private(set) var audioLocationModel: AudioLocationModel
     private var currentAudioLocationString: String
     
-    public private(set) var audioOutputModel: AudioOutputModel
-    private var currentAudioOutputString: String
+    public private(set) var speakerTypeModel: SpeakerTypeModel
+    private var currentSpeakerTypeString: String
     
     public private(set) var audioGroupListening: Bool
     public private(set) var audioBoostScale: Float
@@ -97,13 +97,13 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current AudioLocation from UserDefaults: \(error). Using default.")
         }
         
-        self.audioOutputModel = AudioOutputModel.load ()
-        self.currentAudioOutputString = UserDefaults.standard.string (forKey: CURRENT_AUDIO_OUTPUT_KEY) ?? self.audioOutputModel.currentAudioOutput.rawValue
+        self.speakerTypeModel = SpeakerTypeModel.load ()
+        self.currentSpeakerTypeString = UserDefaults.standard.string (forKey: CURRENT_SPEAKER_TYPE_KEY) ?? self.speakerTypeModel.currentSpeakerType.rawValue
         do {
-            try self.audioOutputModel.setCurrentFrom (rawValue: currentAudioOutputString, propagateChange: false)
+            try self.speakerTypeModel.setCurrentFrom (rawValue: currentSpeakerTypeString, propagateChange: false)
         } catch {
             // Cannot call self.errorLog here.
-            AppLog.error ("Error setting current AudioOutput from UserDefaults: \(error). Using default.")
+            AppLog.error ("Error setting current SpeakerType from UserDefaults: \(error). Using default.")
         }
         
         self.audioGroupListening = UserDefaults.standard.bool (forKey: AUDIO_GROUP_LISTENING_KEY) ?? false
@@ -143,14 +143,14 @@ public class PlaylistSettings {
         }
     }
     
-    public func set (currentAudioOutputString: String, propagateChange: Bool = false) {
-        self.currentAudioOutputString = currentAudioOutputString
+    public func set (currentSpeakerTypeString: String, propagateChange: Bool = false) {
+        self.currentSpeakerTypeString = currentSpeakerTypeString
         
         do {
-            try self.audioOutputModel.setCurrentFrom (rawValue: currentAudioOutputString, propagateChange: propagateChange)
-            UserDefaults.standard.set (currentAudioOutputString, forKey: CURRENT_AUDIO_OUTPUT_KEY)
+            try self.speakerTypeModel.setCurrentFrom (rawValue: currentSpeakerTypeString, propagateChange: propagateChange)
+            UserDefaults.standard.set (currentSpeakerTypeString, forKey: CURRENT_SPEAKER_TYPE_KEY)
         } catch {
-            logError ("Error setting current AudioOutput: \(error)")
+            logError ("Error setting current SpeakerType: \(error)")
         }
     }
     

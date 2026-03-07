@@ -458,7 +458,7 @@ public struct EQGains {
     }
     
     // Compute and store in 'self' eqGain values given speakerType, audioLocation and other factors
-    public mutating func compute (speakerType: AudioOutput, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) {
+    public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) {
         if audioLocation == .Default { return }
         
         self = audioLocation.getEQGains ()
@@ -477,7 +477,7 @@ public struct EQGains {
 
 /*
 // This is based on an older iteraton
-func adjustEQGainsOld (speakerType: AudioOutput, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) -> [String: Float] {
+func adjustEQGainsOld (speakerType: SpeakerType, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) -> [String: Float] {
     var eqGains: [String: Float] = [
         SUB_BASS: 0.0, BASS: 0.0,
         LOW_MID: 0.0, MID: 0.0, HIGH_MID: 0.0,
