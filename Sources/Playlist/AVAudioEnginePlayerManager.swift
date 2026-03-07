@@ -9,54 +9,30 @@ import AVFoundation
 import UIKit
 import MyUtilLib
 
-
-@available(iOS 15.0, *)
-private func initializeEQUnit (frequencies: [Float], to eqUnit: AVAudioUnitEQ) {
-    guard frequencies.count == eqUnit.bands.count else { return }
-    
-    AppLog.info ("applying frequencies: \(frequencies)")
-
-    for i in 0..<eqUnit.bands.count {
-
-        let band = eqUnit.bands[i]
-
-        if i == 0 {
-            band.filterType = .lowShelf
-        } else if i == eqUnit.bands.count - 1 {
-            band.filterType = .highShelf
-        } else {
-            band.filterType = .parametric
-        }
-
-        band.frequency = frequencies[i]
-        band.bandwidth = 1.0
-        band.bypass = false
-
-       band.gain = 0
-    }
-}
 @available(iOS 15.0, *)
 private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
     
     let audioLocation = audioSettings.audioLocation
     let audioOutput = audioSettings.audioOutput
-    
-    AppLog.info ("Applying mode: \(audioLocation) for output: \(audioOutput)")
-    
     let boostFactor = audioSettings.audioBoostScale
-    let eqGains = adjustEQGains (speakerType: audioOutput, audioLocation: audioLocation, groupListening: audioSettings.groupListening, boostFactor: boostFactor)
+
+    AppLog.info ("Applying mode: \(audioLocation) for output: \(audioOutput), boost factor = \(boostFactor)")
+    
+    var eqGains = EQGains ()
+    eqGains.compute (speakerType: audioOutput, audioLocation: audioLocation, groupListening: audioSettings.groupListening, boostFactor: boostFactor)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
-    eqUnit.bands[0].gain = eqGains[SUB_BASS]!
-    eqUnit.bands[1].gain = eqGains[BASS]!
-    eqUnit.bands[2].gain = eqGains[LOW_MID]!
-    eqUnit.bands[3].gain = eqGains[MID]!
-    eqUnit.bands[4].gain = eqGains[HIGH_MID]!
-    eqUnit.bands[5].gain = eqGains[PRESENCE]!
-    eqUnit.bands[6].gain = eqGains[BRILLIANCE]!
-    eqUnit.bands[7].gain = eqGains[AIR]!
+    eqUnit.bands[0].gain = eqGains.subBass
+    eqUnit.bands[1].gain = eqGains.bass
+    eqUnit.bands[2].gain = eqGains.lowMid
+    eqUnit.bands[3].gain = eqGains.mid
+    eqUnit.bands[4].gain = eqGains.air
+    eqUnit.bands[5].gain = eqGains.presence
+    eqUnit.bands[6].gain = eqGains.brilliance
+    eqUnit.bands[7].gain = eqGains.air
 
+    /*
     var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
     var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
     
@@ -66,6 +42,38 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
     
     reverbUnit.wetDryMix = reverbWetDryMix * reverbScale
     delayUnit.wetDryMix = delayWetDryMix * delayScale
+     */
+    
+    
+    var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
+    var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
+
+    // ---- Speaker scaling ----
+    let reverbScale = audioOutput.getReverbUnitScale ()
+    let delayScale = audioOutput.getDelayUnitScale ()
+
+    // ---- Final values ----
+    let finalReverbMix = reverbWetDryMix * reverbScale
+    let finalDelayMix = delayWetDryMix * delayScale
+
+    // Recommended practical limits:
+    // Effect    Recommended Max
+    // Reverb wet/dry    40
+    // Delay wet/dry    35
+    // Delay time    0.03 – 0.20 s
+    // Above these values: sound becomes echoey, clarity drops, music loses punch
+    
+    // ---- Apply reverb ----
+    reverbUnit.loadFactoryPreset (reverbPreset)
+    reverbUnit.wetDryMix = min (40, max (0, finalReverbMix))
+
+    // ---- Apply delay ----
+    delayUnit.wetDryMix = min (35, max (0, finalDelayMix))
+
+    if let delayTime = delayTime {
+        let clampedDelayTime = min(0.20, max(0.03, delayTime))
+        delayUnit.delayTime = TimeInterval(clampedDelayTime)
+    }
 }
 
 @available(iOS 15.0, *)
@@ -135,10 +143,6 @@ public class AVAudioEnginePlayerManager {
         }
         
         // Apply output-specific EQ profile before mode adjustments
-        // let frequencies = audioOutput.getEQFrequencies ()
-        let frequencies = getEQBandFrequences ()
-        initializeEQUnit (frequencies: frequencies, to: eqUnit)
-        
         applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
@@ -218,12 +222,6 @@ public class AVAudioEnginePlayerManager {
         let newPlayerNode = AVAudioPlayerNode ()
         
         let newEQUnit = getAVAudioUnitEQ ()
-        // configureEQBands (eqUnit: newEQUnit)
-        
-        // let audioOutput = audioSettings.audioOutput
-        // let frequencies = audioOutput.getEQFrequencies ()
-        let frequencies = getEQBandFrequences ()
-        initializeEQUnit (frequencies: frequencies, to: newEQUnit)
 
         let newReverbUnit = AVAudioUnitReverb ()
         logAudioUnit (audioUnit: newReverbUnit)

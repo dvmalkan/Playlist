@@ -6,24 +6,244 @@
 //
 
 import AVFoundation
+import MyUtilLib
 
+// Nature of the problem to be solved:
+// ==================================
+// In a digitally mastered song, the digital file itself does not degrade — a 16-bit/24-bit file will always reproduce the same sound.
+// What changes dramatically is the perceived output quality depending on the playback environment.
+// The degradation can be large. It is estimated that environment and playback system account for 60–90% of the perceived sound difference.
+//
+// ## 1. Listening Environment (Room Acoustics)
+// Sound interacts with walls, ceilings, and objects.
+// Typical issues:
+// * Reflections smear stereo imaging
+// * Standing waves exaggerate certain bass notes
+// * Room modes create peaks/dips of ±10–20 dB
+// * Echo/reverb reduces clarity
+//
+// Examples:
+// * Studio control room: ±2–3 dB variation
+// * Typical living room: ±10 dB
+// * Car interior: ±15 dB or more
+// That means **the tonal balance can change dramatically**, especially in bass.
+//
+// ## 2. Playback Hardware
+// Different speakers reproduce frequency ranges differently.
+// Typical frequency response:
+//
+// | Device          | Effective Range                  |
+// | --------------- | -------------------------------- |
+// | Studio monitors | 40 Hz – 20 kHz (fairly flat)     |
+// | Good headphones | 20 Hz – 20 kHz                   |
+// | Phone speaker   | ~300 Hz – 10 kHz                 |
+// | Laptop speakers | ~200 Hz – 12 kHz                 |
+// | Car speakers    | Depends heavily on car acoustics |
+//
+// Phone speakers lose almost all bass, so the mix balance changes.
+//
+// ## 3. Background Noise
+// Typical ambient noise levels:
+//
+// | Environment | Noise Level |
+// | ----------- | ----------- |
+// | Studio      | 20–30 dB    |
+// | Quiet home  | 35–45 dB    |
+// | Office      | 50–60 dB    |
+// | Car highway | 70–80 dB    |
+// | Airplane    | 80–90 dB    |
+// At 80 dB background noise, much of the dynamic range disappears.
+//
+// ## 4. Psychoacoustic Effects (Human Hearing)
+// Ears themselves change perception.
+//
+// ### Fletcher–Munson Curves
+// Humans hear **bass and treble differently at different volumes**.
+// At low volume:
+// * bass disappears
+// * midrange dominates
+// At high volume:
+// * bass and treble appear stronger.
+//
+// ### Listener Position
+// Move **30 cm in a room** and bass response can change **10 dB**.
+//
+// ## 5. Audio Processing by Devices
+// Many playback systems modify the signal:
+// Examples:
+// * Car loudness compensation
+// * Phone dynamic compression
+// * Streaming normalization
+// * Bluetooth codec loss (AAC/SBC)
+//
+// This can reduce:
+// * transient punch
+// * stereo width
+// * dynamic range.
+//
+// ## Practical Estimate of Perceived Degradation
+// Approximate effect compared to a studio reference:
+//
+// | Environment                     | Perceived Fidelity |
+// | ------------------------------- | ------------------ |
+// | Studio monitors in treated room | 100%               |
+// | Good headphones                 | 85–95%             |
+// | Good home speakers              | 70–85%             |
+// | Car system                      | 60–80%             |
+// | Laptop speakers                 | 40–60%             |
+// | Phone speaker                   | 20–40%             |
+//
+// So the same song may sound 3–5× worse on poor playback systems*
+//
+// Solving the Audio degradation problem
+// ======================================
+// The goal is not to “remaster” the song but to apply small psychoacoustic corrections so the mix translates better across
+// playback devices and playing environments.
+//
+// Considerations:
+// * Car → boost mid clarity
+// * Phone → add harmonic bass
+// * Headphones → widen stereo
+// This is similar to what Dolby, Apple Spatial Audio, and Spotify normalization do.
+//
+// # 1. Phone Speakers (Tiny Drivers)
+// Phones cannot reproduce bass below ~250–300 Hz.
+//
+// **Typical correction**
+// Bass instruments become audible via harmonics instead of fundamentals.
+// | Adjustment        | Amount                   |
+// | ----------------- | ------------------------ |
+// | High-pass         | 120–180 Hz               |
+// | Mid boost         | +2 to +4 dB (1–3 kHz)    |
+// | Add harmonic bass | saturation at 150–250 Hz |
+// | Stereo            | Collapse slightly        |
+//
+// Example:
+// * Kick drum → heard through "click + harmonics"
+// * Bass guitar → audible through upper harmonics.
+//
+// # 2. Laptop / Tablet Speakers
+// * Weak bass
+// * Boxy midrange
+// * Limited stereo separation
+//
+// **Typical correction**
+// | Adjustment                | Amount                    |
+// | ------------------------- | ------------------------- |
+// | Bass harmonic enhancement | subtle                    |
+// | Cut muddy mids            | −2 to −3 dB at 250–400 Hz |
+// | Presence boost            | +2 dB at 3–5 kHz          |
+// | Stereo width              | slight widen              |
+// | ------------------------- | ------------------------- |
+//
+// # 3. Car Audio Systems
+// Car cabins create:
+// * strong bass resonance
+// * comb filtering
+// * road noise masking mids
+//
+// **Typical correction**
+// Boostg the 2–4 kHz region to improve vocal intelligibility over road noise.
+// | Adjustment          | Amount                  |
+// | ------------------- | ----------------------- |
+// | Low-bass cut        | −2 to −4 dB below 60 Hz |
+// | Low-mid cut         | −2 dB at 200–300 Hz     |
+// | Presence boost      | +2 dB at 2–4 kHz        |
+// | Dynamic compression | mild                    |
+// | ------------------- | ----------------------- |
+//
+// # 4. Headphones / Earbuds
+// Headphones lack **tural room crossfeed.
+// This causes:
+// * exaggerated stereo width
+// * fatigue
+// * unnatural separation.
+//
+// **Typical correction**
+// Simulate natural speaker listening.
+// | Adjustment | Amount                  |
+// | ---------- | ----------------------- |
+// | Crossfeed  | 5–10% L↔R blend         |
+// | Low shelf  | −1 to −2 dB below 80 Hz |
+// | High shelf | −1 dB above 10 kHz      |
+// | ---------- | ----------------------- |
+//
+// # 5. Living Room Speakers
+// Rooms exaggerate standing wave bass.
+//
+// Typical peaks:
+// * 60 Hz
+// * 80 Hz
+// * 120 Hz
+//
+// **Typical correction**
+// | Adjustment      | Amount             |
+// | --------------- | ------------------ |
+// | Bass tightening | −2 dB at 80–120 Hz |
+// | High air boost  | +1 dB at 10–12 kHz |
+// | Dynamic range   | leave intact       |
+// | --------------- | ------------------ |
+//
+// # 6. Noisy Environments (Planes, Public Spaces)
+// Noise masks:
+// * bass
+// * quiet details.
+//
+// Typical correction
+// | Adjustment          | Amount           |
+// | ------------------- | ---------------- |
+// | Dynamic compression | medium           |
+// | Mid boost           | +2 dB at 1–3 kHz |
+// | Transient boost     | subtle           |
+// | ------------------- | ---------------- |
+//
+// # Adaptive Matrix (Concept) to consider:
+// Units roughly **dB adjustments**.
+// | Output        | Bass | Low-Mid | Presence | Stereo    | Compression |
+// | ------------- | ---- | ------- | -------- | --------- | ----------- |
+// | Phone         | −3   | +1      | +3       | −10%      | Medium      |
+// | Laptop        | −1   | −2      | +2       | +5%       | Light       |
+// | Car           | −3   | −2      | +2       | 0         | Medium      |
+// | Headphones    | −1   | 0       | 0        | crossfeed | None        |
+// | Home speakers | −1   | −1      | +1       | 0         | None        |
+// | Noisy env     | −1   | +1      | +3       | 0         | Medium      |
+// | ------------- | ---- | ------- | -------- | --------- | ----------- |
+//
+// # Correction considerations: Make small corrections to Professional mastering:
+// Typical mastering moves: ±0.5 to ±3 dB. Rarely more.
+// Large EQ changes sound artificial.
+//
+// # Rather than static EQ, the best systems use: Psychoacoustic enhancement
+// Examples:
+// * harmonic bass synthesis
+// * transient enhancement
+// * crossfeed
+// * loudness-dependent EQ.
+// These maintain the **artist intent while improving translation**.
+
+
+// Breaking down the Full Spectrum Frequency range
+// ===============================================
 // We consider breaking down a full spectrum frequency range into 8 bands as follows:
 // * Low Frequencies (20 Hz - 250 Hz): Bass sounds, foundational in music genres like electronic and hip-hop.
 // Within this we consider two ranges - the Sub-bass range & the Bass range as follows:
 //      ** Sub-bass (20-60 Hz):
 //      Higher gains to emphasize deep bass, which adds warmth and fullness, particularly effective indoors and in cars.
-//      This range is critical for genres like hip-hop and electronic music.
+//      This range provides the deep thump felt in music, often used in genres like hip-hop and electronic music.
 //      ** Bass (60-250 Hz):
-//      Substantial boost to enhance the presence of kick drums and bass guitars, giving a solid foundation to the track.
+//      This range adds fullness to sound. A substantial boost here enhances the presence of kick drums and bass guitars.
 //      It's important to balance the bass without causing muddiness.
 // * Mid Frequencies (250 Hz - 4 kHz): Contains most vocal sounds and many instruments, crucial for clarity in speech and music.
 // Within this we consider three ranges, cumulatively called the Vocal range - The Low-mid range, Mid range and High-Mid range as follows:
 //      ** Low Mid Frequencies (250-1000 Hz):
-//      Moderate boosts ensure fullness in the sound, enhancing lower vocal resonance and instrument richness without overwhelming
-//      the overall mix. It is crucial for clarity & so its essential to avoid excessive boosts that can create resonance or harshness.
+//      The range is crucial for warmth and clarity in vocals and instruments.
+//      It is essential to avoid excessive boosts that can create resonance or harshness.
+//      Moderate boosts ensure fullness in the sound, enhances lower vocal resonance and instrument richness without overwhelming
+//      the overall mix.
 //      ** Mid Frequencies (1000-2000 Hz):
-//      This range is critical for vocal clarity and instrument articulation. A balanced boost ensures that speech and melodies
-//      can be easily understood. It is also crucial for clarity & so its essential to avoid excessive boosts.
+//      This range is also critical for vocal clarity and instrument articulation, forming the core of many audio elements.
+//      A balanced boost ensures that speech and melodies can be easily understood
+//      It is also crucial for clarity & so its essential to avoid excessive boosts.
 //      ** High Mid Frequencies (2000-4000 Hz):
 //      Slight boosts here maintain intelligibility and provide presence. This range is essential for clarifying speech in
 //      group settings or noisy environments.
@@ -52,6 +272,63 @@ import AVFoundation
 // (b) Three mid-range frequency bands for vocal - Low-mid, Mid, and High-mid
 // (c) Three high frequency band for treble - Presence, Brilliance and Air
 
+// Key Components of Vocal and Instrumental Frequencies
+// ====================================================
+// INSTRUMENT/ELEMENT   FUNDAMENTAL FREQUENCY RANGE (HZ)        RELEVANT MIDRANGE BAND
+// Vocals               85 - 255 (male), 165 - 255 (female)     LowMid and Mid
+// Piano                27.5 - 4186 (across octaves)            LowMid to HighMid
+// Guitar               82 - 1200 (across octaves)              Mid and HighMid
+// Strings              196 - 4000                              LowMid to HighMid
+
+// Harmonic Structure in Instruments
+// =================================
+// Vocals:
+//      The harmonics of the human voice contribute to its unique timbre. Depending on the singer and the technique,
+//      the higher frequencies created by harmonics can enhance the expressiveness of the performance.
+// Piano:
+//      The harmonics in piano sound contribute significantly to its character. When played, each note generates
+//      a complex harmonic spectrum that fills the frequency range, especially the higher frequencies, allowing for a rich sound.
+// Strings and Other Instruments:
+//      Instruments like violins and guitars also create intricate harmonic structures.
+//      These harmonics can enhance both depth and brilliance, particularly in the extreme high-frequency ranges.
+
+// How to handle boosting of the midrange frequencies:
+// ==================================================
+// Boosting the midrange, which corresponds to the fundamental frequencies, can enhance the core qualities of vocals and instruments.
+// However, careful consideration is needed when deciding how much to boost the harmonics also present in the higher frequencies.
+// Here are some guidelines:
+// ## Guidelines for Boosting Midrange and Harmonics
+// ### Understanding the Relationship
+// 1. **Complementary Boosting**: When you boost the midrange:
+//      - It’s often beneficial to **adjust the higher frequencies (harmonics)** in a complementary manner.
+//        This helps maintain balance and prevents the mix from sounding overly thick or dull.
+// 2. **Avoiding Frequency Masking**: Boosting the midrange can sometimes mask the clarity of the higher harmonics,
+//    making it necessary to address those higher frequencies appropriately.
+//
+// ### Recommended Boosting Techniques
+//
+// | **Action**                    | **Description**                                                 | **Recommended Frequency Range** |
+// |-------------------------------|-----------------------------------------------------------------|---------------------------------|
+// | **Midrange Boost**            | Enhance core frequencies for warmth and clarity.                | **250 Hz - 2 kHz**              |
+// | **Harmonic Presence Boost**   | Subtly enhance the presence of harmonics for clarity.           | **3 kHz - 5 kHz**               |
+// | **Brilliance Boost**          | Add airiness and brightness while maintaining balance.           | **8 kHz - 12 kHz**             |
+// |-------------------------------|-----------------------------------------------------------------|---------------------------------|
+//
+//
+// ### Specific Boosting Recommendations
+//
+// 1. **Midrange Boosting**:
+//    - **Amount**: A boost of **2 to 4 dB** is often sufficient to enhance warmth without overwhelming the mix.
+//
+// 2. **Harmonic Presence Boost**:
+//   - After boosting the midrange, consider a gentle boost in the **3 kHz - 5 kHz** range.
+//     A boost of **1 to 3 dB** here can enhance clarity and ensure that higher harmonics remain prominent.
+//
+// 3. **Brilliance Boost**:
+//   - If required, follow up with a subtle boost in the treble frequencies (**8 kHz - 12 kHz**) to add sparkle,
+//     typically in the range of **1 to 3 dB**. Be cautious, as too much can lead to a harsh sound.
+//
+
 let NUM_EQ_BANDS = 8
 let SUB_BASS = "sub-bass`"
 let BASS = "bass"
@@ -62,114 +339,145 @@ let PRESENCE = "presence"
 let BRILLIANCE = "brilliance"
 let AIR = "air"
 
+@available(iOS 15.0, *)
 public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
-    return AVAudioUnitEQ (numberOfBands: NUM_EQ_BANDS)
+    let eqUnit = AVAudioUnitEQ (numberOfBands: NUM_EQ_BANDS)
+    
+    let frequencies = getEQBandFrequencies ()
+    let qValues = getEQBandQValues ()
+    
+    guard frequencies.count == eqUnit.bands.count else {
+        AppLog.error ("error in eqband count")
+        return eqUnit
+    }
+    guard qValues.count == eqUnit.bands.count else {
+        AppLog.error ("error in eqband count")
+        return eqUnit
+    }
+
+    for i in 0..<eqUnit.bands.count {
+
+        let band = eqUnit.bands[i]
+
+        if i == 0 {
+            band.filterType = .lowShelf
+        } else if i == eqUnit.bands.count - 1 {
+            band.filterType = .highShelf
+        } else {
+            band.filterType = .parametric
+        }
+
+        band.frequency = frequencies[i]
+        band.bandwidth = qValues[i]
+        band.bypass = false
+
+       band.gain = 0
+    }
+    
+    return eqUnit
 }
 
 // Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands of an EQ Unit
-public func getEQBandFrequences () -> [Float] {
+private func getEQBandFrequencies () -> [Float] {
     
-    // Return the bands frequencies at the center of its lower and upper frequency values
+    // Return the bands frequencies at the geometric mean of its lower and upper frequency values.
+    // We use geometric mean, since the frequency value increases multiplicatively.
     return [
-        (20.0 + 60.0) / 2.0,        // Sub-bass
-        (60.0 + 250.0) / 2.0,       // Bass
-        (250.0 + 1000.0) / 2.0,     // Low-mid
-        (1000.0 + 2000.0) / 2.0,    // Mid
-        (2000.0 + 4000.0) / 2.0,    // High-mid
-        (4000.0 + 6000.0) / 2.0,    // Presence
-        (6000.0 + 12000.0) / 2.0,   // Brilliance
-        (12000.0 + 20000.0) / 2.0   // Air
+        sqrtf (20.0 + 60.0),        // Sub-bass
+        sqrtf (60.0 + 250.0),       // Bass
+        sqrtf (250.0 + 1000.0),     // Low-mid
+        sqrtf (1000.0 + 2000.0),    // Mid
+        sqrtf (2000.0 + 4000.0),    // High-mid
+        sqrtf (4000.0 + 6000.0),    // Presence
+        sqrtf (6000.0 + 12000.0),   // Brilliance
+        sqrtf (12000.0 + 20000.0)   // Air
         ]
 }
 
-// Considerations for Speaker Type
-// ===============================
-// iPhone: Slight boosts in sub-bass and high frequencies help compensate for the limited physical space of the device
-//         while maintaining vocal clarity.
-// Built-in (iPad/MacBook): A balanced adjustment, with minimal boosts to maintain fidelity in a variety of listening contexts.
-// Headphones: Enhanced low and high frequencies allow for a more immersive and detailed experience,
-//          catering to personal listening preferences.
-// Bluetooth: General boosts in low frequencies help compensate for potential compression in audio transmission,
-//          while keeping mids balanced.
-// Car Speakers: Increased bass helps overcome road noise and offers a more robust sound, along with slight boosts
-//          in the midrange for clarity.
-// AirPlay External: Similar to iPhone settings but with increased presence and brilliance since these speakers
-//          often have better acoustic properties, enhancing detailed listening.
-//
-// Considerations for Indoor Room Acoustics
-// ========================================
-// Furniture and Soft Materials: Soft furnishings can absorb sound, resulting in a loss of bass.
-//     Assuming a fair amount of soft furnishings, increase bass gain.
-// Room Shape and Size: Smaller rooms with hard walls may create standing waves and resonances.
-//      It might be beneficial to cut certain low and mid frequencies to reduce boominess.
-// Speaker Positioning: Placement of speakers in the room affects how sound waves interact.
-//      Adjusting gain can help compensate for distance from walls or corners that may amplify certain frequencies.
-// Listening Position: We consider two situations
-//  (a) Personal listening - here we consider that the listener is close to the speaker.
-//  (b) Group listenining - here we consider a group of listeners who are somewhat farther away from the listener.
-//      If the listener is further away, slightly stronger mid and high frequencies can improve clarity.
-// Considerations for Indoor Night time Acoustics
-// ==============================================
-// The basic room conditions do not change, but assumption is that user is getting ready to sleep and wants soothing music conditions.
-// Considerations for Outdoor Acoustics
-// ====================================
-// Outdoor listening requires careful consideration of ambient noise, distance, sound projection, weather conditions, content type,
-// and listener comfort.
-// Tailoring EQ settings to enhance clarity and adjust for environmental challenges is essential for an enjoyable listening experience.
-// * Ambient Noise: Outdoor environments often have varying levels of background noise (traffic, wind, people).
-//     Boost frequencies that help the sound cut through this noise, particularly mid and upper frequencies.
-// Strategies to Manage Ambient Sound
-// Managing ambient sound involves adjusting EQ settings (boosting mids/highs and reducing bass), positioning speakers effectively,
-//      increasing volume judiciously, and potentially using physical barriers or adaptive software features.
-//      These strategies will help ensure a more enjoyable listening experience outdoors.
-// ** Adjusting EQ Settings
-//      Boost Mid and High Frequencies: Enhancing mid (500 Hz - 2 kHz) and upper-mid (2 kHz - 4 kHz) frequencies
-//         helps audio cut through background noise, making dialogue and details more prominent.
-//      Reduce Bass Frequencies: Lowering bass frequencies (60 Hz - 250 Hz) can prevent distortion and allow
-//         the clarity of vocals and instruments to shine through without becoming overwhelming.
-// ** Sound Source Positioning
-//      Direct the Speaker Towards the Listener: Positioning the device so that the speaker faces towards the listener can
-//          enhance sound projection and make it easier to hear against ambient noise.
-//      Minimize Distance from Listener: Keeping the device close will ensure sound reaches the listener effectively
-//          without significant loss.
-// ** Volume Control
-//      Increase Overall Volume: Raising the volume sufficiently can help overcome ambient sounds but be cautious to
-//          avoid distortion, especially from smaller speakers.
-// ** Use of Sound Isolation Techniques
-//      Physical Barriers: Sitting against a wall or using objects (like blankets) to help reduce ambient noise can create
-//          a more controlled listening environment.
-// ** Windbreaks: If wind noise is an issue, position yourself where natural obstacles can provide a barrier
-// ** Use of Software Enhancements
-//      Apps/Equalizers: Some audio apps offer specific features for outdoor listening or noise cancellation that can help refine sound
-//          to better suit the environment.
-// ** Adaptive Sound Algorithms: Certain devices have built-in sound adjustment features that analyze the ambient environment and
-//      adjust EQ settings accordingly.
-// ** Content Selection
-//      Choose Content Wisely: Select music or audio that is rich in mid and high frequencies, as they tend to cut through ambient
-//          noise more effectively. Genres with clear vocals or soft melodies can be more enjoyable in noisy settings.
-// * Distance from Source: Listeners may be further away from the speaker compared to indoor settings.
-//     Increase the overall volume and enhance clarity in crucial frequencies to ensure sound travels effectively.
-// * Sound Projection: Sound dissipates quickly outdoors, making it harder for listeners positioned further away to hear clearly.
-//     Adjust EQ settings to ensure that sound is well-distributed, particularly enhancing frequencies that carry well, like mids and highs.
-// * Temperature and Humidity: Weather conditions can affect sound quality (e.g., humidity may absorb higher frequencies).
-//     Consider enhancing treble frequencies to compensate for any loss due to atmospheric conditions.
-// * Type of Content: Different types of audio content (music, dialogue, podcasts) may require tailored EQ settings.
-//     Tailor settings based on whether the focus is on music (more bass) or spoken word (more mid frequencies).
-// * Listener Comfort: Outdoor settings may involve various listeners with different preferences.
-//      Aim for a balanced sound that appeals to a wider audience while avoiding harshness that can lead to listener fatigue.
+private func getEQBandQValues () -> [Float] {
+    // Return the Q Values - based on the geometric mean value above. A Q Value is applied to the band's width.
+    // Q is defined as:
+    //  Q = f_c / (f_2 - f_1)
+    //      Where: f_c = center frequency, f_1 & f_2 are the two edges of the range
+    return [
+    0.7,    // Sub-bass
+    0.9,    // Bass
+    1.0,    // Low-mid
+    1.1,    // Mid
+    1.1,    // High-mid
+    1.0,    // Presence
+    0.9,    // Brilliance
+    0.8     // Air
+    ]
+    
+}
 
-// Summary:
-// Indoor: Slightly enhanced low mid-bass frequencies help create warmth without overwhelming the mix,
-//      while a boost in air and presence adds clarity.
-// Indoor Night: A more subdued adjustment reduces potential fatigue in quieter settings, focusing on softer presence.
-// Outdoor: In an outdoor setting, enhancing lower and mid frequencies compensates for ambient noise.
-//      This ensures a fuller sound experience.
-// Car: Car interiors are typically bass-heavy due to close walls and noise; hence, boosting bass and low mid frequencies
-//      helps overcome that. Presence adjustments maintain vocal clarity.
-// Plane: Noise cancellation is crucial here; sub-bass and bass boosts help compensate for engine noise, while reducing
-//      brilliance removes harshness from high frequencies.
+// EQGains is used to store a set of gains for given eq-bands in Decibels
+public struct EQGains {
+    var subBass: Float
+    var bass: Float
+    var lowMid: Float
+    var mid: Float
+    var highMid: Float
+    var presence: Float
+    var brilliance: Float
+    var air: Float
+    
+    public init (subBass: Float = 0.0 , bass: Float = 0.0, lowMid: Float = 0.0, mid: Float = 0.0, highMid: Float = 0.0, presence: Float = 0.0, brilliance: Float = 0.0, air: Float = 0.0) {
+        self.subBass = subBass
+        self.bass = bass
+        self.lowMid = lowMid
+        self.mid = mid
+        self.highMid = highMid
+        self.presence = presence
+        self.brilliance = brilliance
+        self.air = air
+    }
+    
+    public mutating func combine (eqGains: EQGains) {
+        self.subBass = self.subBass + eqGains.subBass
+        self.bass = self.bass + eqGains.bass
+        self.lowMid = self.lowMid + eqGains.lowMid
+        self.mid = self.mid + eqGains.mid
+        self.highMid = self.highMid + eqGains.highMid
+        self.presence = self.presence + eqGains.presence
+        self.brilliance = self.brilliance + eqGains.brilliance
+        self.air = self.air + eqGains.air
+    }
+    
+    // Boost 'self' by given boostFactor.
+    public mutating func boost (boostFactor: Float) {
+        self.subBass = boostGain (self.subBass, boostFactor: boostFactor)
+        self.bass = boostGain (self.bass, boostFactor: boostFactor)
+        self.lowMid = boostGain (self.lowMid, boostFactor: boostFactor)
+        self.mid = boostGain (self.mid, boostFactor: boostFactor)
+        self.highMid = boostGain (self.highMid, boostFactor: boostFactor)
+        self.presence = boostGain (self.presence, boostFactor: boostFactor)
+        self.brilliance = boostGain (self.brilliance, boostFactor: boostFactor)
+        self.air = boostGain (self.air, boostFactor: boostFactor)
+    }
+    
+    // Compute and store in 'self' eqGain values given speakerType, audioLocation and other factors
+    public mutating func compute (speakerType: AudioOutput, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) {
+        if audioLocation == .Default { return }
+        
+        self = audioLocation.getEQGains ()
+        let speakerEQGains = speakerType.getEQGains ()
+        self.combine (eqGains: speakerEQGains)
+        
+        // Adjust gains for group listening. Needs more work
+        if groupListening {
+            self.lowMid = addDecibels (self.lowMid, 2.0)
+            self.mid = addDecibels (self.mid, 2.0)
+        }
+        
+        self.boost (boostFactor: boostFactor)
+    }
+}
 
-func adjustEQGains (speakerType: AudioOutput, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) -> [String: Float] {
+/*
+// This is based on an older iteraton
+func adjustEQGainsOld (speakerType: AudioOutput, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) -> [String: Float] {
     var eqGains: [String: Float] = [
         SUB_BASS: 0.0, BASS: 0.0,
         LOW_MID: 0.0, MID: 0.0, HIGH_MID: 0.0,
@@ -289,6 +597,7 @@ func adjustEQGains (speakerType: AudioOutput, audioLocation: AudioLocation, grou
 
     return eqGains
 }
+*/
 
 let DELTA_FLOAT: Float = 0.000001
 
@@ -312,13 +621,13 @@ func boostGain (_ originalGain: Float?, boostFactor: Float) -> Float {
 }
 
 /// Converts decibel value to linear power
-private func decibelToLinear (_ dB: Float) -> Float {
+func decibelToLinear (_ dB: Float) -> Float {
     let linear = powf(Float(10.0), abs(dB) / Float(10.0))
     return dB >= 0 ? linear : -linear
 }
 
 /// Converts linear power to decibel value
-private func linearToDecibel (_ linear: Float) -> Float {
+func linearToDecibel (_ linear: Float) -> Float {
     // Treat very small magnitudes as zero to avoid -inf from log10(0)
     if fabsf(linear) <= DELTA_FLOAT { return 0.0 }
     
@@ -329,7 +638,7 @@ private func linearToDecibel (_ linear: Float) -> Float {
 }
 
 /// Adds two decibel values. If dB1 or dB2 is negative, then we consider it as a subtraction operation.
-private func addDecibels (_ dB1: Float?, _ dB2: Float) -> Float {
+func addDecibels (_ dB1: Float?, _ dB2: Float) -> Float {
     guard let dB1 else { return dB2 }
     
     let linear1 = decibelToLinear (dB1)
