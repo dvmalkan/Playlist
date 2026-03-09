@@ -413,6 +413,7 @@ private func getEQBandQValues () -> [Float] {
 }
 
 // EQGains is used to store a set of gains for given eq-bands in Decibels
+
 public struct EQGains {
     var subBass: Float
     var bass: Float
@@ -446,7 +447,7 @@ public struct EQGains {
     }
     
     // Boost 'self' by given boostFactor.
-    public mutating func boost (boostFactor: Float) {
+    public mutating func boostOld (boostFactor: Float) {
         self.subBass = boostGain (self.subBass, boostFactor: boostFactor)
         self.bass = boostGain (self.bass, boostFactor: boostFactor)
         self.lowMid = boostGain (self.lowMid, boostFactor: boostFactor)
@@ -457,17 +458,107 @@ public struct EQGains {
         self.air = boostGain (self.air, boostFactor: boostFactor)
     }
     
+    public mutating func boostOld (eqBoosts: EQBoosts) {
+        self.subBass = boostGain (self.subBass, boostFactor: eqBoosts.bass)
+        self.bass = boostGain (self.bass, boostFactor: eqBoosts.bass)
+        
+        self.lowMid = boostGain (self.lowMid, boostFactor: eqBoosts.vocal)
+        self.mid = boostGain (self.mid, boostFactor: eqBoosts.vocal)
+        self.highMid = boostGain (self.highMid, boostFactor: eqBoosts.vocal)
+        
+        self.presence = boostGain (self.presence, boostFactor: eqBoosts.treble)
+        self.brilliance = boostGain (self.brilliance, boostFactor: eqBoosts.treble)
+        self.air = boostGain (self.air, boostFactor: eqBoosts.treble)
+    }
+
     // Compute and store in 'self' eqGain values given speakerType, audioLocation and other factors
-    public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, boostFactor: Float) {
+    public mutating func computeOld (speakerType: SpeakerType, audioLocation: AudioLocation, boostFactor: Float) {
         if audioLocation == .Default { return }
         
         self = audioLocation.getEQGains ()
         let speakerEQGains = speakerType.getEQGains ()
         self.combine (eqGains: speakerEQGains)
         
-        self.boost (boostFactor: boostFactor)
+        self.boostOld (boostFactor: boostFactor)
+    }
+    
+    public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, eqBoosts: EQBoosts) {
+        if audioLocation == .Default { return }
+        
+        self = audioLocation.getEQGains()
+        let speakerEQGains = speakerType.getEQGains()
+        self.combine(eqGains: speakerEQGains)
+        
+        self.applyEQBoosts(eqBoosts: eqBoosts)
+    }
+    
+    public mutating func applyEQBoosts (eqBoosts: EQBoosts) {
+        
+        // Each EQ band receives influence from all three controls, but with different strengths depending on its frequency.
+        // The final gain becomes:
+        // G_final = G_environment + (W_b * B + W_m * M + W_t * T)
+        // Where:
+        // G_environment = gain from location/speaker matrix
+        // B = EQBoosts.bass
+        // M = EQBoosts.vocal/mid
+        // T = EQBoosts.treble
+        
+        // Wb, Wm, Wt = weights for that band
+        
+        struct EQWeights {
+            let bass: Float
+            let vocal: Float
+            let treble: Float
+        }
+
+        let weights: [EQWeights] = [
+            .init (bass:1.0, vocal:0.0, treble:0.0),
+            .init (bass:0.8, vocal:0.2, treble:0.0),
+            .init (bass:0.3, vocal:0.7, treble:0.0),
+            .init (bass:0.1, vocal:1.0, treble:0.0),
+            .init (bass:0.0, vocal:1.2, treble:0.2),
+            .init (bass:0.0, vocal:0.5, treble:0.5),
+            .init (bass:0.0, vocal:0.2, treble:0.8),
+            .init (bass:0.0, vocal:0.0, treble:1.0)
+        ]
+
+        let bassBoost = eqBoosts.bass * 6
+        let vocalBoost = eqBoosts.vocal * 6
+        let trebleBoost = eqBoosts.treble * 6
+
+        self.subBass += weights[0].bass * bassBoost + weights[0].vocal * vocalBoost + weights[0].treble * trebleBoost
+        self.bass += weights[1].bass * bassBoost + weights[1].vocal * vocalBoost + weights[1].treble * trebleBoost
+        self.lowMid += weights[2].bass * bassBoost + weights[2].vocal * vocalBoost + weights[2].treble * trebleBoost
+        self.mid += weights[3].bass * bassBoost + weights[3].vocal * vocalBoost + weights[3].treble * trebleBoost
+        self.highMid += weights[4].bass * bassBoost + weights[4].vocal * vocalBoost + weights[4].treble * trebleBoost
+        self.presence += weights[5].bass * bassBoost + weights[5].vocal * vocalBoost + weights[5].treble * trebleBoost
+        self.brilliance += weights[6].bass * bassBoost + weights[6].vocal * vocalBoost + weights[6].treble * trebleBoost
+        self.air += weights[7].bass * bassBoost + weights[7].vocal * vocalBoost + weights[7].treble * trebleBoost
+    }
+} // EQGains
+
+/**
+ Boost EQ gains separately for bass, vocal, and treble frequency ranges.
+ 
+ - Parameters:
+    - bassBoost: Boost factor for bass frequencies (subBass and bass bands).
+    - vocalBoost: Boost factor for vocal frequencies (lowMid, mid, and highMid bands).
+    - trebleBoost: Boost factor for treble frequencies (presence, brilliance, and air bands).
+ 
+ Each boost factor is a multiplier where values greater than 1.0 will increase the gain, and values between 0 and 1.0 will attenuate the gain.
+ */
+public struct EQBoosts {
+    public var bass: Float
+    public var vocal: Float
+    public var treble: Float
+    
+    public init (bass: Float = 1.0, vocal: Float = 1.0, treble: Float = 1.0) {
+        self.bass = bass
+        self.vocal = vocal
+        self.treble = treble
     }
 }
+
 
 /*
 // This is based on an older iteraton
@@ -596,7 +687,7 @@ func adjustEQGainsOld (speakerType: SpeakerType, audioLocation: AudioLocation, g
 let DELTA_FLOAT: Float = 0.000001
 
 // It is important to note that Decibels is a logarithmic scale.
-func boostGain (_ originalGain: Float?, boostFactor: Float) -> Float {
+private func boostGain (_ originalGain: Float?, boostFactor: Float) -> Float {
     guard let originalGain else { return 0.0 }
     
     // If the originalGain is 0, then return 0. Do not apply boostFactor.
@@ -615,13 +706,13 @@ func boostGain (_ originalGain: Float?, boostFactor: Float) -> Float {
 }
 
 /// Converts decibel value to linear power
-func decibelToLinear (_ dB: Float) -> Float {
+private func decibelToLinear (_ dB: Float) -> Float {
     let linear = powf(Float(10.0), abs(dB) / Float(10.0))
     return dB >= 0 ? linear : -linear
 }
 
 /// Converts linear power to decibel value
-func linearToDecibel (_ linear: Float) -> Float {
+private func linearToDecibel (_ linear: Float) -> Float {
     // Treat very small magnitudes as zero to avoid -inf from log10(0)
     if fabsf(linear) <= DELTA_FLOAT { return 0.0 }
     
@@ -632,7 +723,7 @@ func linearToDecibel (_ linear: Float) -> Float {
 }
 
 /// Adds two decibel values. If dB1 or dB2 is negative, then we consider it as a subtraction operation.
-func addDecibels (_ dB1: Float?, _ dB2: Float) -> Float {
+private func addDecibels (_ dB1: Float?, _ dB2: Float) -> Float {
     guard let dB1 else { return dB2 }
     
     let linear1 = decibelToLinear (dB1)

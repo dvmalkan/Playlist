@@ -14,12 +14,12 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
     
     let audioLocation = audioSettings.audioLocation
     let speakerType = audioSettings.speakerType
-    let boostFactor = audioSettings.audioBoostScale
+    let eqBoosts = audioSettings.eqBoosts
 
-    AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factor = \(boostFactor)")
+    AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
     
     var eqGains = EQGains ()
-    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, boostFactor: boostFactor)
+    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
@@ -85,14 +85,14 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts ())
     }
     
     deinit {
         if didRegisterObservers {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
         }
     }
     
@@ -133,10 +133,10 @@ public class AVAudioEnginePlayerManager {
         applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
     
-    @objc func audioBoostScaleChange (notification: NSNotification) {
-        // Expect notification.object to be a Float value
-        guard let audioBoostScale = notification.object as? Float else {
-            AppLog.error ("audioBoostScaleChange: missing or invalid boost scale change value in userInfo")
+    @objc func eqBoostsChange (notification: NSNotification) {
+        // Expect notification.object to be a EQBoosts struct value
+        guard let eqBoosts = notification.object as? EQBoosts else {
+            AppLog.error ("eqBoostsChange: missing or invalid eqBoosts value in userInfo")
             return
         }
             
@@ -147,7 +147,7 @@ public class AVAudioEnginePlayerManager {
         }
         
         // Update local play settings
-        self.audioSettings.audioBoostScale = audioBoostScale
+        self.audioSettings.eqBoosts = eqBoosts
         
         applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
     }
@@ -259,7 +259,7 @@ public class AVAudioEnginePlayerManager {
         if !didRegisterObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.audioBoostScaleChange(notification:)), name: .audioBoostScaleChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
             didRegisterObservers = true
         }
 
@@ -391,7 +391,7 @@ public class AVAudioEnginePlayerManager {
         if didRegisterObservers {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .audioBoostScaleChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
             didRegisterObservers = false
         }
         

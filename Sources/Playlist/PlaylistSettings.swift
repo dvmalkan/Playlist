@@ -15,7 +15,9 @@ let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
 let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_LOCATION_KEY = "currentAudioLocation"
 let CURRENT_SPEAKER_TYPE_KEY = "currentSpeakerType"
-let AUDIO_BOOST_SCALE_KEY = "audioBoostScale"
+let EQ_BASS_BOOST_SCALE_KEY = "eqBassBoostScale"
+let EQ_VOCAL_BOOST_SCALE_KEY = "eqVocalBoostScale"
+let EQ_TREBLE_BOOST_SCALE_KEY = "eqTrebleBoostScale"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
@@ -42,7 +44,7 @@ public class PlaylistSettings {
     public private(set) var speakerTypeModel: SpeakerTypeModel
     private var currentSpeakerTypeString: String
     
-    public private(set) var audioBoostScale: Float
+    public private(set) var eqBoosts: EQBoosts
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
     
@@ -104,8 +106,11 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current SpeakerType from UserDefaults: \(error). Using default.")
         }
         
-        self.audioBoostScale = UserDefaults.standard.float (forKey: AUDIO_BOOST_SCALE_KEY) ?? 1.0
-        
+        self.eqBoosts = EQBoosts ()
+        self.eqBoosts.bass = UserDefaults.standard.float (forKey: EQ_BASS_BOOST_SCALE_KEY) ?? 1.0
+        self.eqBoosts.vocal = UserDefaults.standard.float (forKey: EQ_VOCAL_BOOST_SCALE_KEY) ?? 1.0
+        self.eqBoosts.treble = UserDefaults.standard.float (forKey: EQ_TREBLE_BOOST_SCALE_KEY) ?? 1.0
+
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
         self.currentLoadAppleMusic = self.loadAppleMusic
@@ -151,16 +156,42 @@ public class PlaylistSettings {
         }
     }
     
-    public func set (audioBoostScale: Float, propagateChange:Bool = false) {
-        self.audioBoostScale = audioBoostScale
+    public func set (eqBassBoost: Float, propagateChange:Bool = false) {
+        self.eqBoosts.bass = eqBassBoost
         
         do {
-            UserDefaults.standard.set (audioBoostScale, forKey: AUDIO_BOOST_SCALE_KEY)
+            UserDefaults.standard.set (eqBoosts.bass, forKey: EQ_BASS_BOOST_SCALE_KEY)
             if propagateChange {
-                NotificationCenter.default.post (name: .audioBoostScaleChange, object: audioBoostScale)
+                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
             }
         } catch {
-            logError ("Error setting audio boost scale: \(error)")
+            logError ("Error setting eq bass boost scale: \(error)")
+        }
+    }
+    
+    public func set (eqVocalBoost: Float, propagateChange:Bool = false) {
+        self.eqBoosts.vocal = eqVocalBoost
+        
+        do {
+            UserDefaults.standard.set (eqBoosts.vocal, forKey: EQ_VOCAL_BOOST_SCALE_KEY)
+            if propagateChange {
+                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
+            }
+        } catch {
+            logError ("Error setting eq vocal boost scale: \(error)")
+        }
+    }
+    
+    public func set (eqTrebleBoost: Float, propagateChange:Bool = false) {
+        self.eqBoosts.treble = eqTrebleBoost
+        
+        do {
+            UserDefaults.standard.set (eqBoosts.treble, forKey: EQ_TREBLE_BOOST_SCALE_KEY)
+            if propagateChange {
+                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
+            }
+        } catch {
+            logError ("Error setting eq treble boost scale: \(error)")
         }
     }
     
@@ -251,6 +282,6 @@ public extension Notification.Name {
     static let sortShuffleFactorChange = Notification.Name ("sortShuffleFactorChange")
     static let prioritizeLikeDislikeChange = Notification.Name ("prioritizeLikeDislikeChange")
     static let prioritizePlayHistoryChange = Notification.Name ("prioritizePlayHistoryChange")
-    static let audioBoostScaleChange = Notification.Name ("audioBoostScaleChange")
+    static let eqBoostsChange = Notification.Name ("eqBoostsChange")
     static let audioGroupListeningChange = Notification.Name ("audioGroupListeningChange")
 }

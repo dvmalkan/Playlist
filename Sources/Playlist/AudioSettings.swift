@@ -8,11 +8,11 @@
 public class AudioSettings {
     public var audioLocation: AudioLocation
     public var speakerType: SpeakerType
-    public var audioBoostScale: Float
+    public var eqBoosts: EQBoosts
 
-    init (audioLocation: AudioLocation, speakerType: SpeakerType, boostScale: Float) {
+    init (audioLocation: AudioLocation, speakerType: SpeakerType, eqBoosts: EQBoosts) {
         self.audioLocation = audioLocation
         self.speakerType = speakerType
-        self.audioBoostScale = boostScale
+        self.eqBoosts = eqBoosts
     }
 }
