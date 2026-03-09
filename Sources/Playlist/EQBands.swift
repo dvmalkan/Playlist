@@ -329,28 +329,20 @@ import MyUtilLib
 //     typically in the range of **1 to 3 dB**. Be cautious, as too much can lead to a harsh sound.
 //
 
-let NUM_EQ_BANDS = 8
-let SUB_BASS = "sub-bass`"
-let BASS = "bass"
-let LOW_MID = "low-mid"
-let MID = "mid"
-let HIGH_MID = "high-mid"
-let PRESENCE = "presence"
-let BRILLIANCE = "brilliance"
-let AIR = "air"
+private let NUM_EQ_BANDS = 8
 
 @available(iOS 15.0, *)
 public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
     let eqUnit = AVAudioUnitEQ (numberOfBands: NUM_EQ_BANDS)
     
     let frequencies = getEQBandFrequencies ()
-    let qValues = getEQBandQValues ()
+    let widths = getEQBandWidthValues ()
     
     guard frequencies.count == eqUnit.bands.count else {
         AppLog.error ("error in eqband count")
         return eqUnit
     }
-    guard qValues.count == eqUnit.bands.count else {
+    guard widths.count == eqUnit.bands.count else {
         AppLog.error ("error in eqband count")
         return eqUnit
     }
@@ -358,17 +350,9 @@ public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
     for i in 0..<eqUnit.bands.count {
 
         let band = eqUnit.bands[i]
-
-        if i == 0 {
-            band.filterType = .lowShelf
-        } else if i == eqUnit.bands.count - 1 {
-            band.filterType = .highShelf
-        } else {
-            band.filterType = .parametric
-        }
-
+        band.filterType = .parametric
         band.frequency = frequencies[i]
-        band.bandwidth = qValues[i]
+        band.bandwidth = widths[i]
         band.bypass = false
 
        band.gain = 0
@@ -383,33 +367,51 @@ private func getEQBandFrequencies () -> [Float] {
     // Return the bands frequencies at the geometric mean of its lower and upper frequency values.
     // We use geometric mean, since the frequency value increases multiplicatively.
     return [
-        sqrtf (20.0 + 60.0),        // Sub-bass
-        sqrtf (60.0 + 250.0),       // Bass
-        sqrtf (250.0 + 1000.0),     // Low-mid
-        sqrtf (1000.0 + 2000.0),    // Mid
-        sqrtf (2000.0 + 4000.0),    // High-mid
-        sqrtf (4000.0 + 6000.0),    // Presence
-        sqrtf (6000.0 + 12000.0),   // Brilliance
-        sqrtf (12000.0 + 20000.0)   // Air
+        sqrtf (20.0 * 60.0),        // Sub-bass
+        sqrtf (60.0 * 250.0),       // Bass
+        sqrtf (250.0 * 1000.0),     // Low-mid
+        sqrtf (1000.0 * 2000.0),    // Mid
+        sqrtf (2000.0 * 4000.0),    // High-mid
+        sqrtf (4000.0 * 6000.0),    // Presence
+        sqrtf (6000.0 * 12000.0),   // Brilliance
+        sqrtf (12000.0 * 20000.0)   // Air
         ]
 }
 
-private func getEQBandQValues () -> [Float] {
-    // Return the Q Values - based on the geometric mean value above. A Q Value is applied to the band's width.
-    // Q is defined as:
-    //  Q = f_c / (f_2 - f_1)
-    //      Where: f_c = center frequency, f_1 & f_2 are the two edges of the range
+
+// Returns the per-band bandwidths in octaves for use with AVAudioUnitEQ parametric filters.
+//
+// AVAudioUnitEQFilterParameters.bandwidth is specified in octaves and controls how wide
+// each parametric EQ band is around its center frequency (see getEQBandFrequencies()).
+// Larger values affect a wider frequency region; smaller values target a narrower band.
+//
+// The returned array corresponds to the eight conceptual bands:
+// [Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance, Air].
+//
+// Notes:
+// - These are octave bandwidths, not Q values. If you need Q, convert to octaves before assigning:
+//   bandwidth_octaves = log2(f2 / f1), whereas Q = fc / (f2 - f1).
+// - Shelving filters ignore bandwidth, but this EQ uses `.parametric` for all bands.
+//
+// The chosen widths represent a progression:
+//   * Sub-bass 0.7, Bass 0.9: Slightly narrower to avoid muddying the low end. Good for keeping bass tight.
+//   * Low-mid 1.0, Mid 1.1, High-mid 1.1: Moderately broad in the vocal/intelligibility region,
+//          which helps gentle tonal shaping without harshness.
+//   * Presence 1.0: Balanced — presence benefits from clarity without being too narrow or too broad.
+//   * Brilliance 0.9, Air 0.8: Slightly narrower so you can add “sparkle/air” without over-brightening a wide band.
+//
+// - Returns: An array of 8 Float values representing bandwidths in octaves.
+private func getEQBandWidthValues() -> [Float] {
     return [
-    0.7,    // Sub-bass
-    0.9,    // Bass
-    1.0,    // Low-mid
-    1.1,    // Mid
-    1.1,    // High-mid
-    1.0,    // Presence
-    0.9,    // Brilliance
-    0.8     // Air
+        0.7,  // Sub-bass
+        0.9,  // Bass
+        1.0,  // Low-mid
+        1.1,  // Mid
+        1.1,  // High-mid
+        1.0,  // Presence
+        0.9,  // Brilliance
+        0.8   // Air
     ]
-    
 }
 
 // EQGains is used to store a set of gains for given eq-bands in Decibels
@@ -446,42 +448,6 @@ public struct EQGains {
         self.air = self.air + eqGains.air
     }
     
-    // Boost 'self' by given boostFactor.
-    public mutating func boostOld (boostFactor: Float) {
-        self.subBass = boostGain (self.subBass, boostFactor: boostFactor)
-        self.bass = boostGain (self.bass, boostFactor: boostFactor)
-        self.lowMid = boostGain (self.lowMid, boostFactor: boostFactor)
-        self.mid = boostGain (self.mid, boostFactor: boostFactor)
-        self.highMid = boostGain (self.highMid, boostFactor: boostFactor)
-        self.presence = boostGain (self.presence, boostFactor: boostFactor)
-        self.brilliance = boostGain (self.brilliance, boostFactor: boostFactor)
-        self.air = boostGain (self.air, boostFactor: boostFactor)
-    }
-    
-    public mutating func boostOld (eqBoosts: EQBoosts) {
-        self.subBass = boostGain (self.subBass, boostFactor: eqBoosts.bass)
-        self.bass = boostGain (self.bass, boostFactor: eqBoosts.bass)
-        
-        self.lowMid = boostGain (self.lowMid, boostFactor: eqBoosts.vocal)
-        self.mid = boostGain (self.mid, boostFactor: eqBoosts.vocal)
-        self.highMid = boostGain (self.highMid, boostFactor: eqBoosts.vocal)
-        
-        self.presence = boostGain (self.presence, boostFactor: eqBoosts.treble)
-        self.brilliance = boostGain (self.brilliance, boostFactor: eqBoosts.treble)
-        self.air = boostGain (self.air, boostFactor: eqBoosts.treble)
-    }
-
-    // Compute and store in 'self' eqGain values given speakerType, audioLocation and other factors
-    public mutating func computeOld (speakerType: SpeakerType, audioLocation: AudioLocation, boostFactor: Float) {
-        if audioLocation == .Default { return }
-        
-        self = audioLocation.getEQGains ()
-        let speakerEQGains = speakerType.getEQGains ()
-        self.combine (eqGains: speakerEQGains)
-        
-        self.boostOld (boostFactor: boostFactor)
-    }
-    
     public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, eqBoosts: EQBoosts) {
         if audioLocation == .Default { return }
         
@@ -513,11 +479,11 @@ public struct EQGains {
 
         let weights: [EQWeights] = [
             .init (bass:1.0, vocal:0.0, treble:0.0),
-            .init (bass:0.8, vocal:0.2, treble:0.0),
+            .init (bass:0.9, vocal:0.1, treble:0.0),
             .init (bass:0.3, vocal:0.7, treble:0.0),
             .init (bass:0.1, vocal:1.0, treble:0.0),
-            .init (bass:0.0, vocal:1.2, treble:0.2),
-            .init (bass:0.0, vocal:0.5, treble:0.5),
+            .init (bass:0.0, vocal:1.2, treble:0.0),
+            .init (bass:0.0, vocal:0.6, treble:0.4),
             .init (bass:0.0, vocal:0.2, treble:0.8),
             .init (bass:0.0, vocal:0.0, treble:1.0)
         ]
@@ -562,6 +528,14 @@ public struct EQBoosts {
 
 /*
 // This is based on an older iteraton
+ private let SUB_BASS = "sub-bass"
+ private let BASS = "bass"
+ private let LOW_MID = "low-mid"
+ private let MID = "mid"
+ private let HIGH_MID = "high-mid"
+ private let PRESENCE = "presence"
+ private let BRILLIANCE = "brilliance"
+ private let AIR = "air"
 func adjustEQGainsOld (speakerType: SpeakerType, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) -> [String: Float] {
     var eqGains: [String: Float] = [
         SUB_BASS: 0.0, BASS: 0.0,
