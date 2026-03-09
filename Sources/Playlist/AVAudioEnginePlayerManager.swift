@@ -79,9 +79,9 @@ public class AVAudioEnginePlayerManager {
     private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
     private var engineSampleRate: Double = 0.0
-    private var isCountingFrames: Bool = false
     
     private var didRegisterObservers = false
+    private var trackingTapInstalled = false
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
@@ -167,6 +167,7 @@ public class AVAudioEnginePlayerManager {
     }
     
     private func installTrackingTap () {
+        if trackingTapInstalled { return }
         guard let engine else { return }
         
         let mixerNode = engine.mainMixerNode
@@ -176,12 +177,21 @@ public class AVAudioEnginePlayerManager {
         // the playerNode which could at the same time be accessed on the main thread. So access only local 'self' variables.
         mixerNode.installTap (onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, time in
             guard let self = self else { return }
-            guard self.isCountingFrames else { return }
 
             // Count rendered frames
             let frameLength = AVAudioFramePosition (buffer.frameLength)
             self.currentFramePosition += frameLength
         }
+        trackingTapInstalled = true
+    }
+    
+    private func uninstallTrackingTap () {
+        trackingTapInstalled = false
+        
+        guard let engine else { return }
+        
+        let mixerNode = engine.mainMixerNode
+        mixerNode.removeTap (onBus: 0)
     }
     
     private func logAudioUnit (audioUnit: AVAudioUnit) {
@@ -274,8 +284,6 @@ public class AVAudioEnginePlayerManager {
         reverbUnit = newReverbUnit
         delayUnit = newDelayUnit
         
-        installTrackingTap ()
-        
         return true
     }
     
@@ -296,7 +304,7 @@ public class AVAudioEnginePlayerManager {
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
             
         } else {
-            print ("currentFramePosition = \(currentFramePosition), fileLength = \(fileLength)")
+            print ("currentFramePosition = \(currentFramePosition), fileLength = \(fileLength), tolerance = \(tolerance)")
             AppLog.info ("⚠️ Interrupted or stopped early")
         }
     }
@@ -318,8 +326,9 @@ public class AVAudioEnginePlayerManager {
             self.audioSettings = audioSettings
         }
         
-        let newEngineSetup = setupEngine ()
-        
+        let wasNewEngineSetup = setupEngine ()
+        installTrackingTap ()
+
         guard let engine = engine, let playerNode = playerNode else { return }
         
         if !engine.isRunning {
@@ -337,7 +346,7 @@ public class AVAudioEnginePlayerManager {
             startingFrame = audioFile.length - 1
         }
 
-        if !newEngineSetup {        // If a new engine was setup, then we do not need to stop/reset the playerNode.
+        if !wasNewEngineSetup {        // If a new engine was setup, then we do not need to stop/reset the playerNode.
             playerNode.stop ()
             playerNode.reset ()
         }
@@ -353,7 +362,6 @@ public class AVAudioEnginePlayerManager {
         
         self.playAtFromFrame = startingFrame
         self.currentFramePosition = startingFrame
-        self.isCountingFrames = true
     }
     
     // PlayAt from atTime in seconds
@@ -374,7 +382,9 @@ public class AVAudioEnginePlayerManager {
     public func pause () {
         guard let playerNode else { return }
         playerNode.pause ()
-        self.isCountingFrames = false
+        
+        self.engine?.stop ()
+        uninstallTrackingTap ()
     }
     
     public func stop () {

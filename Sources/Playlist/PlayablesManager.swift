@@ -467,7 +467,7 @@ public class PlayablesManager: ObservableObject {
         }
             
         selectedListPlayable.playable.play (audioSettings: audioSettings)
-        updateIsPlaying ()
+        self.updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable || fromStart {
             self.updateNowPlayingInfo ()
@@ -534,7 +534,8 @@ public class PlayablesManager: ObservableObject {
         if !isPlaying { return }                // If already paused, then there is noting to do
         
         selectedListPlayable.playable.pause ()
-        updateIsPlaying ()
+        self.updateIsPlaying ()
+        self.updateNowPlayingInfo ()
         self.userInitiatedPause = userInitiated
     }
     
@@ -686,26 +687,39 @@ public class PlayablesManager: ObservableObject {
     // TBD: Move code into PlayableItem & then let each Item type decide to update accordingly.
     public func updateNowPlayingInfo () {
         guard let selectedListPlayable else { return }
-        var nowPlayingInfo = [String : Any]()
+
+        // Merge with existing info so we don't lose fields (e.g., artwork) set previously
+        var nowPlayingInfo = MPNowPlayingInfoCenter.default ().nowPlayingInfo ?? [String: Any]()
+
+        // Static metadata
         nowPlayingInfo[MPMediaItemPropertyTitle] = selectedListPlayable.playable.name
-        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty (property: .Album)
-        nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty (property: .Artist)
-        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = selectedListPlayable.playable.getDuration ()
-        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = selectedListPlayable.playable.getCurrentTime ()
+        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty(property: .Album)
+        nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty(property: .Artist)
+
+        // Duration and timing
+        let duration = selectedListPlayable.playable.getDuration ()
+        let currentTime = selectedListPlayable.playable.getCurrentTime ()
+        nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = duration
+        nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+
+        // Playback state (critical for OS play/pause button state)
+        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = self.isPlaying ? 1.0 : 0.0
+        nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter
-        let uiImage = selectedListPlayable.playable.playableItem.getUIImage ()
-        if uiImage != nil {
-            nowPlayingInfo[MPMediaItemPropertyArtwork] =
-            MPMediaItemArtwork (boundsSize: uiImage!.size) { size in
+        if let uiImage = selectedListPlayable.playable.playableItem.getUIImage () {
+            nowPlayingInfo[MPMediaItemPropertyArtwork] = MPMediaItemArtwork (boundsSize: uiImage.size) { size in
                 // Extension used here to return newly sized image
-                return uiImage!.imageWith (newSize: size)
+                uiImage.imageWith (newSize: size)
             }
         }
 #endif
-        
-        MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
+
+        // Assign on main thread for safety
+        DispatchQueue.main.async {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+        }
     }
     
     public func isSelectedLikedImageName () -> String {
