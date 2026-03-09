@@ -394,9 +394,11 @@ public class AVAudioEnginePlayerManager {
             NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
             didRegisterObservers = false
         }
-        
+
         guard let engine = engine, let playerNode = playerNode else { return }
         
+        uninstallTrackingTap ()
+
         // Stop playback
         playerNode.stop ()
         
