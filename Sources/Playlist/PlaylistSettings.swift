@@ -16,7 +16,6 @@ let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_LOCATION_KEY = "currentAudioLocation"
 let CURRENT_SPEAKER_TYPE_KEY = "currentSpeakerType"
 let AUDIO_BOOST_SCALE_KEY = "audioBoostScale"
-let AUDIO_GROUP_LISTENING_KEY = "audioGroupListening"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
@@ -43,7 +42,6 @@ public class PlaylistSettings {
     public private(set) var speakerTypeModel: SpeakerTypeModel
     private var currentSpeakerTypeString: String
     
-    public private(set) var audioGroupListening: Bool
     public private(set) var audioBoostScale: Float
     
     public private(set) var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
@@ -106,7 +104,6 @@ public class PlaylistSettings {
             AppLog.error ("Error setting current SpeakerType from UserDefaults: \(error). Using default.")
         }
         
-        self.audioGroupListening = UserDefaults.standard.bool (forKey: AUDIO_GROUP_LISTENING_KEY) ?? false
         self.audioBoostScale = UserDefaults.standard.float (forKey: AUDIO_BOOST_SCALE_KEY) ?? 1.0
         
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
@@ -167,19 +164,6 @@ public class PlaylistSettings {
         }
     }
     
-    public func set (audioGroupListening: Bool, propagateChange:Bool = false) {
-        self.audioGroupListening = audioGroupListening
-        
-        do {
-            UserDefaults.standard.set (audioGroupListening, forKey: AUDIO_GROUP_LISTENING_KEY)
-            if propagateChange {
-                NotificationCenter.default.post (name: .audioGroupListeningChange, object: audioGroupListening)
-            }
-        } catch {
-            logError ("Error setting audio group listening: \(error)")
-        }
-    }
-
     private func setSortShuffleLowerLimit (sortShuffleFactor: Double) {
         self.sortShuffleLowerLimit = 1.0 - sortShuffleFactor
     }

@@ -19,7 +19,7 @@ private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAud
     AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factor = \(boostFactor)")
     
     var eqGains = EQGains ()
-    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, groupListening: audioSettings.groupListening, boostFactor: boostFactor)
+    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, boostFactor: boostFactor)
     
     AppLog.info ("Got EQGain Values: \(eqGains)")
     
@@ -85,7 +85,7 @@ public class AVAudioEnginePlayerManager {
 
     public init (fileURL: URL) {
         self.fileURL = fileURL
-        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, groupListening: false, boostScale: 1.0)
+        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, boostScale: 1.0)
     }
     
     deinit {

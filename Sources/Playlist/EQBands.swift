@@ -458,18 +458,12 @@ public struct EQGains {
     }
     
     // Compute and store in 'self' eqGain values given speakerType, audioLocation and other factors
-    public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, groupListening: Bool, boostFactor: Float) {
+    public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, boostFactor: Float) {
         if audioLocation == .Default { return }
         
         self = audioLocation.getEQGains ()
         let speakerEQGains = speakerType.getEQGains ()
         self.combine (eqGains: speakerEQGains)
-        
-        // Adjust gains for group listening. Needs more work
-        if groupListening {
-            self.lowMid = addDecibels (self.lowMid, 2.0)
-            self.mid = addDecibels (self.mid, 2.0)
-        }
         
         self.boost (boostFactor: boostFactor)
     }
