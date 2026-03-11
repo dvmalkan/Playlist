@@ -4,6 +4,7 @@
 //
 //  Created by Deepak Malkan on 2/27/26.
 //
+import Foundation
 import AVFoundation
 import UIKit
 import MyUtilLib
@@ -428,7 +429,8 @@ public class SpeakerTypeModel : Equatable, ObservableObject {
     public static func == (lhs: SpeakerTypeModel, rhs: SpeakerTypeModel) -> Bool {
         return lhs.currentSpeakerType == rhs.currentSpeakerType
     }
-} // SpeakerTypeMdel
+} // SpeakerTypeModel
+
 
 public extension Notification.Name {
     static let speakerTypeChange = Notification.Name ("speakerTypeChange")

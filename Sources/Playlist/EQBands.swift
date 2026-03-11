@@ -336,13 +336,8 @@ public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
     let eqUnit = AVAudioUnitEQ (numberOfBands: NUM_EQ_BANDS)
     
     let frequencies = getEQBandFrequencies ()
-    let widths = getEQBandWidthValues ()
     
     guard frequencies.count == eqUnit.bands.count else {
-        AppLog.error ("error in eqband count")
-        return eqUnit
-    }
-    guard widths.count == eqUnit.bands.count else {
         AppLog.error ("error in eqband count")
         return eqUnit
     }
@@ -352,7 +347,7 @@ public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
         let band = eqUnit.bands[i]
         band.filterType = .parametric
         band.frequency = frequencies[i]
-        band.bandwidth = widths[i]
+        band.bandwidth = 1.0
         band.bypass = false
 
        band.gain = 0
@@ -362,7 +357,7 @@ public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
 }
 
 // Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands of an EQ Unit
-private func getEQBandFrequencies () -> [Float] {
+private func getEQBandFrequenciesOld () -> [Float] {
     
     // Return the bands frequencies at the geometric mean of its lower and upper frequency values.
     // We use geometric mean, since the frequency value increases multiplicatively.
@@ -375,6 +370,21 @@ private func getEQBandFrequencies () -> [Float] {
         sqrtf (4000.0 * 6000.0),    // Presence
         sqrtf (6000.0 * 12000.0),   // Brilliance
         sqrtf (12000.0 * 20000.0)   // Air
+        ]
+}
+
+// Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands of an EQ Unit
+private func getEQBandFrequencies () -> [Float] {
+    
+    return [
+        40,             // Sub-bass
+        80,             // Bass
+        160,            // Low-mid
+        400,            // Mid
+        1000,           // High-mid
+        2500,           // Presence
+        6000,           // Brilliance
+        14000           // Air
         ]
 }
 
@@ -401,7 +411,7 @@ private func getEQBandFrequencies () -> [Float] {
 //   * Brilliance 0.9, Air 0.8: Slightly narrower so you can add “sparkle/air” without over-brightening a wide band.
 //
 // - Returns: An array of 8 Float values representing bandwidths in octaves.
-private func getEQBandWidthValues() -> [Float] {
+private func getEQBandWidthValuesOld () -> [Float] {
     return [
         0.7,  // Sub-bass
         0.9,  // Bass
@@ -451,11 +461,11 @@ public struct EQGains {
     public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, eqBoosts: EQBoosts) {
         if audioLocation == .Default { return }
         
-        self = audioLocation.getEQGains()
-        let speakerEQGains = speakerType.getEQGains()
-        self.combine(eqGains: speakerEQGains)
+        self = audioLocation.getEQGains ()
+        let speakerEQGains = speakerType.getEQGains ()
+        self.combine (eqGains: speakerEQGains)
         
-        self.applyEQBoosts(eqBoosts: eqBoosts)
+        self.applyEQBoosts (eqBoosts: eqBoosts)
     }
     
     public mutating func applyEQBoosts (eqBoosts: EQBoosts) {
@@ -488,9 +498,9 @@ public struct EQGains {
             .init (bass:0.0, vocal:0.0, treble:1.0)
         ]
 
-        let bassBoost = eqBoosts.bass * 6
-        let vocalBoost = eqBoosts.vocal * 6
-        let trebleBoost = eqBoosts.treble * 6
+        let bassBoost = eqBoosts.bass * 10
+        let vocalBoost = eqBoosts.vocal * 10
+        let trebleBoost = eqBoosts.treble * 10
 
         self.subBass += weights[0].bass * bassBoost + weights[0].vocal * vocalBoost + weights[0].treble * trebleBoost
         self.bass += weights[1].bass * bassBoost + weights[1].vocal * vocalBoost + weights[1].treble * trebleBoost

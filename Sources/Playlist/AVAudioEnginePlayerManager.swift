@@ -6,62 +6,7 @@
 //
 
 import AVFoundation
-import UIKit
 import MyUtilLib
-
-@available(iOS 15.0, *)
-private func applyAudioSettings (audioSettings: AudioSettings, reverbUnit: AVAudioUnitReverb, delayUnit: AVAudioUnitDelay, eqUnit: AVAudioUnitEQ) {
-    
-    let audioLocation = audioSettings.audioLocation
-    let speakerType = audioSettings.speakerType
-    let eqBoosts = audioSettings.eqBoosts
-
-    AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
-    
-    var eqGains = EQGains ()
-    eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
-    
-    AppLog.info ("Got EQGain Values: \(eqGains)")
-    
-    eqUnit.bands[0].gain = eqGains.subBass
-    eqUnit.bands[1].gain = eqGains.bass
-    eqUnit.bands[2].gain = eqGains.lowMid
-    eqUnit.bands[3].gain = eqGains.mid
-    eqUnit.bands[4].gain = eqGains.air
-    eqUnit.bands[5].gain = eqGains.presence
-    eqUnit.bands[6].gain = eqGains.brilliance
-    eqUnit.bands[7].gain = eqGains.air
-
-    var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
-    var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
-
-    // ---- Speaker scaling ----
-    let reverbScale = speakerType.getReverbUnitScale ()
-    let delayScale = speakerType.getDelayUnitScale ()
-
-    // ---- Final values ----
-    let finalReverbMix = reverbWetDryMix * reverbScale
-    let finalDelayMix = delayWetDryMix * delayScale
-
-    // Recommended practical limits:
-    // Effect    Recommended Max
-    // Reverb wet/dry    40
-    // Delay wet/dry    35
-    // Delay time    0.03 – 0.20 s
-    // Above these values: sound becomes echoey, clarity drops, music loses punch
-    
-    // ---- Apply reverb ----
-    reverbUnit.loadFactoryPreset (reverbPreset)
-    reverbUnit.wetDryMix = min (40, max (0, finalReverbMix))
-
-    // ---- Apply delay ----
-    delayUnit.wetDryMix = min (35, max (0, finalDelayMix))
-
-    if let delayTime = delayTime {
-        let clampedDelayTime = min(0.20, max(0.03, delayTime))
-        delayUnit.delayTime = TimeInterval(clampedDelayTime)
-    }
-}
 
 @available(iOS 15.0, *)
 public class AVAudioEnginePlayerManager {
@@ -72,12 +17,14 @@ public class AVAudioEnginePlayerManager {
     private var eqUnit: AVAudioUnitEQ?
     private var reverbUnit: AVAudioUnitReverb?
     private var delayUnit: AVAudioUnitDelay?
-    
+    private var virtualBassUnit: AVAudioUnit?
+
     private var audioFile: AVAudioFile?
     private var audioSettings: AudioSettings
     
     private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
     private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
+    
     private var engineSampleRate: Double = 0.0
     
     private var didRegisterObservers = false
@@ -96,6 +43,70 @@ public class AVAudioEnginePlayerManager {
         }
     }
     
+    private func applyAudioSettings (audioSettings: AudioSettings) {
+        
+        // Apply to currently installed units if available
+        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
+            AppLog.error ("applyAudioSettings: audio units not available to update")
+            return
+        }
+        
+        let audioLocation = audioSettings.audioLocation
+        let speakerType = audioSettings.speakerType
+        let eqBoosts = audioSettings.eqBoosts
+
+        AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
+        
+        var eqGains = EQGains ()
+        eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
+        
+        AppLog.info ("Got EQGain Values: \(eqGains)")
+        
+        eqUnit.bands[0].gain = eqGains.subBass
+        eqUnit.bands[1].gain = eqGains.bass
+        eqUnit.bands[2].gain = eqGains.lowMid
+        eqUnit.bands[3].gain = eqGains.mid
+        eqUnit.bands[4].gain = eqGains.air
+        eqUnit.bands[5].gain = eqGains.presence
+        eqUnit.bands[6].gain = eqGains.brilliance
+        eqUnit.bands[7].gain = eqGains.air
+
+        var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
+        var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
+
+        // ---- Speaker scaling ----
+        let reverbScale = speakerType.getReverbUnitScale ()
+        let delayScale = speakerType.getDelayUnitScale ()
+
+        // ---- Final values ----
+        let finalReverbMix = reverbWetDryMix * reverbScale
+        let finalDelayMix = delayWetDryMix * delayScale
+
+        // Recommended practical limits:
+        // Effect    Recommended Max
+        // Reverb wet/dry    40
+        // Delay wet/dry    35
+        // Delay time    0.03 – 0.20 s
+        // Above these values: sound becomes echoey, clarity drops, music loses punch
+        
+        // ---- Apply reverb ----
+        reverbUnit.loadFactoryPreset (reverbPreset)
+        reverbUnit.wetDryMix = min (40, max (0, finalReverbMix))
+
+        // ---- Apply delay ----
+        delayUnit.wetDryMix = min (35, max (0, finalDelayMix))
+
+        if let delayTime = delayTime {
+            let clampedDelayTime = min(0.20, max(0.03, delayTime))
+            delayUnit.delayTime = TimeInterval(clampedDelayTime)
+        }
+        
+        let auVirtualBassUnit = virtualBassUnit?.auAudioUnit as? VirtualBassAudioUnit
+        if let auVirtualBassUnit {
+            auVirtualBassUnit.isActive = speakerType == .PhoneSpeaker || speakerType == .BuiltInSpeaker
+        }
+    }
+
     @objc func audioLocationChange (notification: NSNotification) {
         // Expect notification.object to be an AudioLocation value
         guard let audioLocation = notification.object as? AudioLocation else {
@@ -104,14 +115,7 @@ public class AVAudioEnginePlayerManager {
         }
         // Update local play settings
         self.audioSettings.audioLocation = audioLocation
-        
-        // Apply to currently installed units if available
-        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("audioLocationChange: audio units not available to update")
-            return
-        }
-        
-        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings)
     }
     
     @objc func speakerTypeChange (notification: NSNotification) {
@@ -122,15 +126,7 @@ public class AVAudioEnginePlayerManager {
         }
         // Update local play settings
         self.audioSettings.speakerType = speakerType
-        
-        // Apply to currently installed units if available
-        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("speakerTypeChange: audio units not available to update")
-            return
-        }
-        
-        // Apply output-specific EQ profile before mode adjustments
-        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings)
     }
     
     @objc func eqBoostsChange (notification: NSNotification) {
@@ -140,16 +136,8 @@ public class AVAudioEnginePlayerManager {
             return
         }
             
-        // Apply to currently installed units if available
-        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
-            AppLog.error ("speakerTypeChange: audio units not available to update")
-            return
-        }
-        
-        // Update local play settings
         self.audioSettings.eqBoosts = eqBoosts
-        
-        applyAudioSettings (audioSettings: self.audioSettings, reverbUnit: reverbUnit, delayUnit: delayUnit, eqUnit: eqUnit)
+        applyAudioSettings (audioSettings: self.audioSettings)
     }
     
     // Setup self.audioFile, if needed
@@ -182,6 +170,7 @@ public class AVAudioEnginePlayerManager {
             let frameLength = AVAudioFramePosition (buffer.frameLength)
             self.currentFramePosition += frameLength
         }
+
         trackingTapInstalled = true
     }
     
@@ -217,6 +206,8 @@ public class AVAudioEnginePlayerManager {
     //    ↓
     // Equalizer (EQ) [Done]
     //   ↓
+    // Virtual Bass (EQ) (for small speakes) [Done]
+    //   ↓
     // Compressor (optional but powerful)
     //    ↓
     // Delay [Done]
@@ -227,7 +218,6 @@ public class AVAudioEnginePlayerManager {
     //    ↓
     // Output Volume
     // Return True if new Engine setup, False if not
-    
     private func setupEngine () -> Bool {
         guard engine == nil, playerNode == nil else { return false }
         
@@ -250,11 +240,23 @@ public class AVAudioEnginePlayerManager {
         newDelayUnit.delayTime = 0.02       // 200 ms
         newDelayUnit.wetDryMix = 15         // mostly dry
         newDelayUnit.feedback = 10          // minimal echo
+        
+        VirtualBassAudioUnit.registerAudioUnit ()
+        var newVirtualBassUnit: AVAudioUnit?
+        AVAudioUnit.instantiate (with: VirtualBassAudioUnit.componentDescription, options: [] ) { avUnit, error in
+            if let error {
+                AppLog.error ("Instantiation error: \(error)")
+            }
+            newVirtualBassUnit = avUnit
+        }
 
         newEngine.attach (newPlayerNode)
         newEngine.attach (newEQUnit)
         newEngine.attach (newReverbUnit)
         newEngine.attach (newDelayUnit)
+        if let newVirtualBassUnit {
+            newEngine.attach (newVirtualBassUnit)
+        }
 
         if !didRegisterObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
@@ -268,21 +270,26 @@ public class AVAudioEnginePlayerManager {
         
         // Delay before reverb
         newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
-        newEngine.connect (newDelayUnit, to: newReverbUnit, format: nil)
-        
+        if let newVirtualBassUnit {
+            newEngine.connect (newEQUnit, to: newVirtualBassUnit, format: nil)
+            newEngine.connect(newVirtualBassUnit, to: newReverbUnit, format: nil)
+        } else {
+            newEngine.connect (newDelayUnit, to: newReverbUnit, format: nil)
+        }
         newEngine.connect (newReverbUnit, to: newEngine.mainMixerNode, format: nil)
 
         newEngine.prepare ()
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
+
+        self.engine = newEngine
+        self.playerNode = newPlayerNode
+        self.eqUnit = newEQUnit
+        self.reverbUnit = newReverbUnit
+        self.delayUnit = newDelayUnit
+        self.virtualBassUnit = newVirtualBassUnit
         
-        applyAudioSettings (audioSettings: audioSettings, reverbUnit: newReverbUnit, delayUnit: newDelayUnit, eqUnit: newEQUnit)
-        
-        engine = newEngine
-        playerNode = newPlayerNode
-        eqUnit = newEQUnit
-        reverbUnit = newReverbUnit
-        delayUnit = newDelayUnit
+        applyAudioSettings (audioSettings: audioSettings)
         
         return true
     }
@@ -327,14 +334,14 @@ public class AVAudioEnginePlayerManager {
         }
         
         let wasNewEngineSetup = setupEngine ()
-        installTrackingTap ()
 
         guard let engine = engine, let playerNode = playerNode else { return }
         
         if !engine.isRunning {
             try? engine.start ()
         }
-        
+        installTrackingTap ()
+
         guard let audioFile else { return }
         
         var startingFrame = atFrame
@@ -417,7 +424,7 @@ public class AVAudioEnginePlayerManager {
             engine.detach (delayUnit)
         }
         self.delayUnit = nil
-
+        
         engine.detach (playerNode)
         self.playerNode = nil
         
@@ -430,5 +437,5 @@ public class AVAudioEnginePlayerManager {
         let currentTime = Double (currentFramePosition) / engineSampleRate
         return currentTime > 0.0 ? currentTime : 0.0
     }
-}
+} // AudioEnginePlayerManager
 
