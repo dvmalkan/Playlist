@@ -11,6 +11,10 @@ final class HarmonicBassDSP {
     
     private var lowL: Float = 0
     private var lowR: Float = 0
+    private var bassEnvL: Float = 0
+    private var bassEnvR: Float = 0
+    private var hpL: Float = 0
+    private var hpR: Float = 0
     
     // alpha is bass extraction filter
     // * Increase alpha
@@ -44,8 +48,58 @@ final class HarmonicBassDSP {
     // 0.7    strong but clean
     // 1.0    very strong
     // 1.5    risk of distortion
-
+    
+    // Idea: Bass-Energy Tracking
+    // Instead of always adding the same harmonic level, compute a bass envelope from the extracted bass.
+    // Example envelope detector:
+    // bassEnv += envAlpha * (abs(low) - bassEnv)
+    // This produces a smooth bass energy estimate.
+    // The envelope detector uses the same one-pole structure:
+    // e[n] = e[n-1] + \beta (|x[n]| - e[n-1])
+    // Where:
+    // β is a slow smoothing coefficient.
     func process (left inputL: Float, right inputR: Float) -> (Float, Float) {
+
+        // --- Tunable parameters ---
+        let alpha: Float = 0.008      // tighter bass extraction (~40–60 Hz) .. see discussion above
+        let mix: Float = 1.5          // final blend .. see discussion above
+        let drive: Float = 6.0        // nonlinear drive
+        let harmonicGain: Float = 2.0 // harmonic boost
+
+        let hpAlpha: Float = 0.05      // harmonic high-pass
+        let envAlpha: Float = 0.01     // bass envelope smoothing
+
+        // --- Step 1: Extract deep bass ---
+        lowL += alpha * (inputL - lowL)
+        lowR += alpha * (inputR - lowR)
+
+        // --- Step 2: Track bass energy ---
+        bassEnvL += envAlpha * (abs(lowL) - bassEnvL)
+        bassEnvR += envAlpha * (abs(lowR) - bassEnvR)
+
+        // --- Step 3: Harmonic generator ---
+        var harmL = (tanhf(lowL * drive) - lowL) * harmonicGain
+        var harmR = (tanhf(lowR * drive) - lowR) * harmonicGain
+
+        // --- Step 4: High-pass harmonics ---
+        hpL += hpAlpha * (harmL - hpL)
+        hpR += hpAlpha * (harmR - hpR)
+
+        harmL -= hpL
+        harmR -= hpR
+
+        // --- Step 5: Dynamic harmonic scaling ---
+        harmL *= bassEnvL * 4.0
+        harmR *= bassEnvR * 4.0
+
+        // --- Step 6: Mix with original ---
+        let outL = inputL + mix * harmL
+        let outR = inputR + mix * harmR
+
+        return (outL, outR)
+    }
+    
+    func processOld (left inputL: Float, right inputR: Float) -> (Float, Float) {
 
         // --- Tunable parameters ---
         let alpha: Float = 0.008      // tighter bass extraction (~40–60 Hz) .. see discussion above
@@ -68,6 +122,7 @@ final class HarmonicBassDSP {
         return (outL, outR)
     }
 }
+
 
 // The VirtualBassAudioUnit is used to simulate bass for small speakers. Note that VirtualBassAudioUnit is an AUAudioUnit.
 // The underlying theory .. works by the sub-bass and bass frequency values over their higher octave harmonics
