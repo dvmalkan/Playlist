@@ -94,7 +94,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         print ("Got notification")
     }
     
-    override public func play (audioSettings: AudioSettings? = nil) {
+    override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
         if !didRegisterNotifications {
@@ -129,7 +129,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         return itemState == .playing
     }
     
-    override public func pause () {
+    override public func pause (userInitiated: Bool) {
         if !isNowPlayingItem () { return }
         let musicPlayer = getMusicPlayer ()
         musicPlayer.pause ()

@@ -22,8 +22,8 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
     }
     
-    override public func play (audioSettings: AudioSettings? = nil) {
-        self.audioPlayerManager.play (audioSettings: audioSettings)
+    override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
+        self.audioPlayerManager.play (userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
     override public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
@@ -34,8 +34,8 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         return self.audioPlayerManager.isPlaying ()
     }
     
-    override public func pause () {
-        self.audioPlayerManager.pause ()
+    override public func pause (userInitiated: Bool) {
+        self.audioPlayerManager.pause (userInitiated: userInitiated)
     }
     
     override public func stop () {

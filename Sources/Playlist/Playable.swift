@@ -43,8 +43,8 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func play (audioSettings: AudioSettings? = nil) {
-        self.playableItem.play (audioSettings: audioSettings)
+    public func play (userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
+        self.playableItem.play (userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
     public func playAt (atTime: Double, audioSettings: AudioSettings) {
@@ -55,8 +55,8 @@ public class Playable: SetElement, Hashable, Identifiable {
         return self.playableItem.isPlaying ()
     }
     
-    public func pause () {
-        self.playableItem.pause ()
+    public func pause (userInitiated: Bool = true) {
+        self.playableItem.pause (userInitiated: userInitiated)
     }
     
     public func stop () {

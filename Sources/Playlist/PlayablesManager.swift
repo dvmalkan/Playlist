@@ -465,7 +465,7 @@ public class PlayablesManager: ObservableObject {
             selectedListPlayable.playable.playAt (atTime: 0.0, audioSettings: audioSettings)
         }
             
-        selectedListPlayable.playable.play (audioSettings: audioSettings)
+        selectedListPlayable.playable.play (userInitiated: userInitiated, audioSettings: audioSettings)
         self.updateIsPlaying ()
         
         if self.previousListPlayable != self.selectedListPlayable || fromStart {
@@ -531,7 +531,7 @@ public class PlayablesManager: ObservableObject {
         guard let selectedListPlayable else { return }
         if !isPlaying { return }                // If already paused, then there is noting to do
         
-        selectedListPlayable.playable.pause ()
+        selectedListPlayable.playable.pause (userInitiated: userInitiated)
         self.updateIsPlaying ()
         self.updateNowPlayingInfo ()
         self.userInitiatedPause = userInitiated

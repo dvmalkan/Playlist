@@ -40,7 +40,7 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to overrride
-    public func play (audioSettings: AudioSettings? = nil) { }
+    public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) { }
     
     // Depend on sub-type to overrride
     public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) { }
@@ -49,7 +49,7 @@ public class PlayableItem {
     public func isPlaying () -> Bool { return false }
     
     // Depend on sub-type to overrride
-    public func pause () { }
+    public func pause (userInitiated: Bool) { }
     
     // Depend on sub-type to overrride
     public func stop () { }

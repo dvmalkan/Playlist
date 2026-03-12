@@ -29,7 +29,13 @@ public class AVAudioEnginePlayerManager {
     
     private var didRegisterObservers = false
     private var trackingTapInstalled = false
+    private var stoppingPlayerNode = false
 
+    // True while we still expect the currently scheduled segment to end naturally.
+    // Set to true right before scheduleSegment, and set to false whenever we cancel,
+    // stop/reset, or handle non-user pauses that we won’t resume.
+    private var isScheduledCompletionExpected = true
+    
     public init (fileURL: URL) {
         self.fileURL = fileURL
         self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts ())
@@ -294,56 +300,46 @@ public class AVAudioEnginePlayerManager {
         return true
     }
     
-    private func completionHandler () {
+    private func stopPlayerNode () {
         guard let playerNode else { return }
-        guard let audioFile else { return }
-        
-        let sampleRate = audioFile.processingFormat.sampleRate
-        let framesFor20ms = AVAudioFramePosition (sampleRate * 0.02)
-        let tolerance = max (2048, framesFor20ms)
-        
-        let fileLength = audioFile.length
-        if currentFramePosition >= fileLength - tolerance {
-            AppLog.info ("✅ Natural completion")
-            self.stop ()
-            
-            // Notification declared in AVAudioPlayerHandler
-            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
-            
-        } else {
-            print ("currentFramePosition = \(currentFramePosition), fileLength = \(fileLength), tolerance = \(tolerance)")
-            AppLog.info ("⚠️ Interrupted or stopped early")
-        }
+        self.stoppingPlayerNode = true
+        playerNode.stop ()
+        playerNode.reset ()
     }
     
-    public func play (audioSettings: AudioSettings? = nil) {
+    private func completionHandler () {
+        AppLog.info ("✅ Natural completion")
+        
+        // Notification declared in AVAudioPlayerHandler
+        NotificationCenter.default.post (name: .finishedPlaying, object: nil)
+    }
+    
+    public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
         guard let playerNode else { return }
         if playerNode.isPlaying {
             return
         }
         // Ensure audio file is ready
-        setupAudioFile()
+        setupAudioFile ()
         
-        playAt (atFrame: currentFramePosition, audioSettings: audioSettings)
+        playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
     // PlayAt from given frame position
-    private func playAt (atFrame: AVAudioFramePosition, audioSettings: AudioSettings? = nil) {
+    private func playAt (atFrame: AVAudioFramePosition, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
         if let audioSettings {
             self.audioSettings = audioSettings
         }
         
         let wasNewEngineSetup = setupEngine ()
-
-        guard let engine = engine, let playerNode = playerNode else { return }
+        
+        guard let engine, let playerNode, let audioFile else { return }
         
         if !engine.isRunning {
             try? engine.start ()
         }
         installTrackingTap ()
 
-        guard let audioFile else { return }
-        
         var startingFrame = atFrame
         var remainingFrames = audioFile.length - startingFrame
         
@@ -352,16 +348,26 @@ public class AVAudioEnginePlayerManager {
             remainingFrames = 1
             startingFrame = audioFile.length - 1
         }
-
+        
         if !wasNewEngineSetup {        // If a new engine was setup, then we do not need to stop/reset the playerNode.
-            playerNode.stop ()
-            playerNode.reset ()
+            stopPlayerNode ()
         }
         
+        self.isScheduledCompletionExpected = true
         playerNode.scheduleSegment (audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount (remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) { _ in
-            DispatchQueue.main.async {
-                self.completionHandler ()
+            if self.stoppingPlayerNode {
+                self.stoppingPlayerNode = false
+                return
             }
+            
+            DispatchQueue.main.async {
+                  if self.isScheduledCompletionExpected {
+                      self.completionHandler()
+                      self.isScheduledCompletionExpected = false
+                  } else {
+                      AppLog.info("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
+                  }
+              }
         }
         
         playerNode.play ()
@@ -372,43 +378,49 @@ public class AVAudioEnginePlayerManager {
     }
     
     // PlayAt from atTime in seconds
-    public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
+    public func playAt (atTime: Double, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
         setupAudioFile ()
         
         guard let audioFile else { return }
         let fileSampleRate = audioFile.processingFormat.sampleRate
         let playAtFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
         
-        playAt (atFrame: playAtFramePosition, audioSettings: audioSettings)
+        playAt (atFrame: playAtFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
     public func isPlaying () -> Bool {
         return playerNode?.isPlaying ?? false
     }
     
-    public func pause () {
+    public func pause (userInitiated: Bool) {
         guard let playerNode else { return }
         playerNode.pause ()
         
         self.engine?.stop ()
         uninstallTrackingTap ()
+        
+        if !userInitiated {
+            // We don’t consider a later completion as natural
+            self.isScheduledCompletionExpected = false
+        }
     }
     
     public func stop () {
+        self.isScheduledCompletionExpected = false
+        
         if didRegisterObservers {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
             didRegisterObservers = false
         }
-
         guard let engine = engine, let playerNode = playerNode else { return }
         
         uninstallTrackingTap ()
 
         // Stop playback
-        playerNode.stop ()
-        
+        stopPlayerNode ()
+
         // Detach and nil out audio engine components
         if let eqUnit {
             engine.detach (eqUnit)
