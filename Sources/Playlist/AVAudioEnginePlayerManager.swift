@@ -29,11 +29,19 @@ public class AVAudioEnginePlayerManager {
     
     private var didRegisterObservers = false
     private var trackingTapInstalled = false
-    private var stoppingPlayerNode = false
+    
+    // Monotonically increasing generation token for scheduled playback.
+    // Any call that cancels the current schedule (stop/reset) must increment this token
+    // to invalidate completions from the prior generation. A completion is only honored
+    // if the token captured at schedule time matches the current token.
+    private var scheduleStopToken: Int = 0
 
-    // True while we still expect the currently scheduled segment to end naturally.
-    // Set to true right before scheduleSegment, and set to false whenever we cancel,
-    // stop/reset, or handle non-user pauses that we won’t resume.
+    // Expectation for a natural end of the currently scheduled segment.
+    // - Set to true immediately before scheduleSegment (same generation as the captured token).
+    // - Set to false whenever we cancel the schedule (stop/reset) or handle a non-user pause
+    //   that we will not resume.
+    // All reads/writes occur on the main queue, and completion classification first validates
+    // the captured token against `scheduleStopToken` before consulting this flag.
     private var isScheduledCompletionExpected = true
     
     public init (fileURL: URL) {
@@ -300,11 +308,13 @@ public class AVAudioEnginePlayerManager {
         return true
     }
     
+    // Invalidate current schedule generation and cancel playback; completions from the prior
+    // generation will be ignored by the token check in the completion handler.
     private func stopPlayerNode () {
         guard let playerNode else { return }
-        self.stoppingPlayerNode = true
-        playerNode.stop ()
-        playerNode.reset ()
+        scheduleStopToken &+= 1
+        playerNode.stop()
+        playerNode.reset()
     }
     
     private func completionHandler () {
@@ -353,21 +363,22 @@ public class AVAudioEnginePlayerManager {
             stopPlayerNode ()
         }
         
+        // Capture the current generation token; the completion will only be honored if this matches
+        // the token at completion time (i.e., no intervening stop/reset occurred).
+        let stopToken = scheduleStopToken
+        
         self.isScheduledCompletionExpected = true
         playerNode.scheduleSegment (audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount (remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) { _ in
-            if self.stoppingPlayerNode {
-                self.stoppingPlayerNode = false
-                return
-            }
-            
             DispatchQueue.main.async {
-                  if self.isScheduledCompletionExpected {
-                      self.completionHandler()
-                      self.isScheduledCompletionExpected = false
-                  } else {
-                      AppLog.info("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
-                  }
-              }
+                // Main-thread classification: ignore completions from canceled generations, then consult expectation.
+                guard stopToken == self.scheduleStopToken else { return }
+                if self.isScheduledCompletionExpected {
+                    self.completionHandler()
+                    self.isScheduledCompletionExpected = false
+                } else {
+                    AppLog.info("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
+                }
+            }
         }
         
         playerNode.play ()
@@ -450,4 +461,6 @@ public class AVAudioEnginePlayerManager {
         return currentTime > 0.0 ? currentTime : 0.0
     }
 } // AudioEnginePlayerManager
+
+
 
