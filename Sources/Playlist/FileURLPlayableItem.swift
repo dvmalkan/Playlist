@@ -29,7 +29,7 @@ public class FileURLPlayableItem: PlayableItem {
         self.fileURL = fileURL
         // self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
         self.playerManager = AVAudioEnginePlayerManager (fileURL: fileURL)
-        super.init (name: name, itemType: "file", playlistDb: playlistDb)
+        super.init (name: name, itemType: "Local", playlistDb: playlistDb)
         
         loadMetadata ()
     }
@@ -70,9 +70,12 @@ public class FileURLPlayableItem: PlayableItem {
     }
 
     override public func getProperty (property: PlayableProperty) -> String? {
-        if property == .Name {
+        switch property {
+        case .Name:
             return self.name
-        } else {
+        case .ItemType:
+            return self.itemType
+        default:
             if let value = getMetadataProperty (property: property) {
                 return value
             } else {
@@ -216,54 +219,4 @@ public class FileURLPlayableItem: PlayableItem {
     override public func getCurrentTime () -> TimeInterval {
         return self.playerManager.getCurrentTime ()
     }
-    
 }
-
-@available(iOS 15.0, *)
-@available(macOS 12, *)
-private func extractMusicItemsFromPath (path: String, playlistDb: PlaylistDb?) -> StaticPlaylist {
-    var playableList = [Playable] ()
-    let suffixList = ["m4a", "mp3"]
-    
-    
-    do {
-        let pathURL = URL (fileURLWithPath: path)
-        let fileManager = FileManager.default
-        if let enumerator = fileManager.enumerator (at: pathURL,
-            includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
-            for case let fileURL as URL in enumerator {
-                let fileString = fileURL.absoluteString
-                do {
-                    let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
-                    if fileAttributes.isRegularFile! {
-                        for suffix in suffixList {
-                            if (fileString.hasSuffix (suffix)) {
-                                let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
-                                                                           
-                                let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL, playlistDb: playlistDb)
-                                // let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb)
-                                let playable = Playable (playableItem: playableItem)
-                                playableList.append (playable)
-                                break   // item with one of the suffix in suffixList found. Break out of the suffix loop. Go to next item
-                            }
-                        }
-                    }
-                } catch {
-                    print (error, fileURL)
-                }
-            }
-        }
-    }
-    
-    return try! StaticPlaylist (name: ALL_EMBEDDED_PLAYLIST_NAME, description: ALL_EMBEDDED_PLAYLIST_DESCRIPTION, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, playables: playableList)
-}
-
-@available(iOS 15.0, *)
-@available(macOS 12, *)
-public func loadAllFileURLPlaylistFromPath (path: String, playlistDb: PlaylistDb? = nil) -> StaticPlaylist {
-    let allPlaylist = extractMusicItemsFromPath (path: path, playlistDb: playlistDb)
-    return allPlaylist
-}
-
-
- 

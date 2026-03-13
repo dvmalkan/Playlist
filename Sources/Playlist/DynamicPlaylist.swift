@@ -47,7 +47,6 @@ public class DynamicPlaylist: Playlist {
     }
     
     public override func getPlayables () -> [Playable]? {
-        print ("Getting Playables for \(self.name)")
         let basePlaylist = self.basePlaylist
         let baseTimeStamp = basePlaylist?.playablesTimeStamp
         if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp! || refreshRequiredDueToChangeInMatchProperty) {
