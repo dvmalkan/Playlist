@@ -88,12 +88,15 @@ public func loadAllMediaPlaylistFromUserLibrary (playlistDb: PlaylistDb? = nil, 
 #if os(macOS)
             playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
 #else
-            if loadAppleMusic {
-                playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
-            } else if !MediaControllerPlayableItem.isDRM (mediaItem: item) {
-                playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
+            let isDRM = MediaControllerPlayableItem.isDRM (mediaItem: item)
+            if isDRM {
+                if loadAppleMusic {
+                    playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb, mediaItem: item)
+                } else {
+                    AppLog.info ("Did not load item with DRM: \(name)")
+                }
             } else {
-                AppLog.info ("Did not load item with DRM: \(name)")
+                playableItem = MediaAudioPlayableItem (name:name, mediaItem: item, playlistDb: playlistDb)
             }
 #endif
             if let playableItem {

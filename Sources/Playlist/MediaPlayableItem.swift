@@ -20,7 +20,7 @@ import SwiftUI
 public class MediaPlayableItem: PlayableItem {
     var mediaItem: MPMediaItem
 
-    override var url: URL? {
+    override public var url: URL? {
         return mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     

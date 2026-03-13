@@ -25,7 +25,7 @@ public class PlayableItem {
     private var likeOrDislike: PlayableLikeOrDislike?
 
     // URL is a readonly computed property, that sub-types are expected to implement
-    var url: URL? {
+    public var url: URL? {
        return nil
     }
 

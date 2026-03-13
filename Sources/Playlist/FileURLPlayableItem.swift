@@ -34,7 +34,7 @@ public class FileURLPlayableItem: PlayableItem {
         loadMetadata ()
     }
     
-    override var url: URL? {
+    override public var url: URL? {
         return fileURL
     }
     
