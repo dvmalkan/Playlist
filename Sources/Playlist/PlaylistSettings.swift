@@ -21,8 +21,6 @@ let EQ_TREBLE_BOOST_SCALE_KEY = "eqTrebleBoostScale"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
-let PERSISTENT_LOG_FILE_NAME = "appLog.txt"
-
 // Singleton class to manage Application Settings
 @available(macOS 10.15, *)
 @available(iOS 15.0, *)
@@ -58,7 +56,6 @@ public class PlaylistSettings {
     public private(set) var loadDuplicatePlayables = false
     // If true, the log debugging related diagnostics.
     public private(set) var logDiagnostics: Bool
-    public private(set) var persistentLog: PersistentLog
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
@@ -84,7 +81,6 @@ public class PlaylistSettings {
         do {
             try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: false)
         } catch {
-            // Cannot call self.errorLog here.
             AppLog.error ("Error setting current GroupBy from UserDefaults: \(error). Using default.")
         }
         
@@ -93,7 +89,6 @@ public class PlaylistSettings {
         do {
             try self.audioLocationModel.setCurrentFrom (rawValue: currentAudioLocationString, propagateChange: false)
         } catch {
-            // Cannot call self.errorLog here.
             AppLog.error ("Error setting current AudioLocation from UserDefaults: \(error). Using default.")
         }
         
@@ -102,7 +97,6 @@ public class PlaylistSettings {
         do {
             try self.speakerTypeModel.setCurrentFrom (rawValue: currentSpeakerTypeString, propagateChange: false)
         } catch {
-            // Cannot call self.errorLog here.
             AppLog.error ("Error setting current SpeakerType from UserDefaults: \(error). Using default.")
         }
         
@@ -118,8 +112,8 @@ public class PlaylistSettings {
         self.prioritizePlayHistory = UserDefaults.standard.bool (forKey: PRIORITIZE_PLAY_HISTORY_KEY) ?? true
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
-        self.persistentLog = PersistentLog (logFileName: PERSISTENT_LOG_FILE_NAME, enable: self.logDiagnostics)
-        
+        AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
+
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
     }
     
@@ -130,7 +124,7 @@ public class PlaylistSettings {
             try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: propagateChange)
             UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
         } catch {
-            logError ("Error setting current GroupBy: \(error)")
+            AppLog.error ("Error setting current GroupBy: \(error)")
         }
     }
     
@@ -141,7 +135,7 @@ public class PlaylistSettings {
             try self.audioLocationModel.setCurrentFrom (rawValue: currentAudioLocationString, propagateChange: propagateChange)
             UserDefaults.standard.set (currentAudioLocationString, forKey: CURRENT_AUDIO_LOCATION_KEY)
         } catch {
-            logError ("Error setting current AudioLocation: \(error)")
+            AppLog.error ("Error setting current AudioLocation: \(error)")
         }
     }
     
@@ -152,7 +146,7 @@ public class PlaylistSettings {
             try self.speakerTypeModel.setCurrentFrom (rawValue: currentSpeakerTypeString, propagateChange: propagateChange)
             UserDefaults.standard.set (currentSpeakerTypeString, forKey: CURRENT_SPEAKER_TYPE_KEY)
         } catch {
-            logError ("Error setting current SpeakerType: \(error)")
+            AppLog.error ("Error setting current SpeakerType: \(error)")
         }
     }
     
@@ -165,7 +159,7 @@ public class PlaylistSettings {
                 NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
             }
         } catch {
-            logError ("Error setting eq bass boost scale: \(error)")
+            AppLog.error ("Error setting eq bass boost scale: \(error)")
         }
     }
     
@@ -178,7 +172,7 @@ public class PlaylistSettings {
                 NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
             }
         } catch {
-            logError ("Error setting eq vocal boost scale: \(error)")
+            AppLog.error ("Error setting eq vocal boost scale: \(error)")
         }
     }
     
@@ -191,7 +185,7 @@ public class PlaylistSettings {
                 NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
             }
         } catch {
-            logError ("Error setting eq treble boost scale: \(error)")
+            AppLog.error ("Error setting eq treble boost scale: \(error)")
         }
     }
     
@@ -201,7 +195,7 @@ public class PlaylistSettings {
     
     public func set (sortShuffleFactor: Double, propagateChange: Bool = false) {
         guard sortShuffleFactor >= 0.0 && sortShuffleFactor <= 1.0 else {
-            logError ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
+            AppLog.error ("Invalid sortShuffleFactor: \(sortShuffleFactor). It should be between 0.0 and 1.0")
             return
         }
         
@@ -250,19 +244,7 @@ public class PlaylistSettings {
     public func set (logDiagnostics: Bool) {
         self.logDiagnostics = logDiagnostics
         UserDefaults.standard.set (logDiagnostics, forKey: LOG_DIAGNOSTICS_KEY)
-        if logDiagnostics {
-            persistentLog.enable ()
-        } else {
-            persistentLog.disable ()
-        }
-    }
-    
-    public func logInfo (_ message: String) {
-        AppLog.info (message, persistentLog: persistentLog)
-    }
-    
-    public func logError (_ message: String) {
-        AppLog.error (message, persistentLog: persistentLog)
+        AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
     }
     
     public static func sharedInit () -> PlaylistSettings {
