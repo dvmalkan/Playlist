@@ -36,12 +36,12 @@ public class DynamicPlaylist: Playlist {
     }
     
     // TBD: Check for circular dependency
-    public func setBasePlaylist (basePlaylist: Playlist?) {
+    public func set (basePlaylist: Playlist?) {
         self.basePlaylist = basePlaylist
         self.playables = nil
     }
     
-    public func setFilterExpression (filterExpression: String?) {
+    public func set (filterExpression: String?) {
         self.filterExpression = filterExpression
         self.playables = nil
     }
@@ -107,7 +107,7 @@ public class DynamicPlaylist: Playlist {
         }
     }
     
-    func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
+    public func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
         if self.refreshRequiredDueToChangeInMatchProperty { return }
         
         outerLoop: for playableProperty in playableProperties {
@@ -119,10 +119,6 @@ public class DynamicPlaylist: Playlist {
             }
         }
         
-    }
-    
-    public func filter (playables: [Playable]?) -> [Playable]? {
-        return nil
     }
     
     // SetElement::evaluateAtomicOperand
@@ -191,8 +187,8 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         try playlistDb.renameLocalPlaylist (key: oldName, newName: newName)
     }
     
-    override public func setFilterExpression (filterExpression: String?) {
-        super.setFilterExpression (filterExpression: filterExpression)
+    override public func set (filterExpression: String?) {
+        super.set (filterExpression: filterExpression)
         
         let dbKey = self.getDbKey ()
         try! playlistDb.updateDynamicPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
@@ -200,11 +196,11 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
     
     // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.
     func setFilterExpressionOnLoad (filterExpression: String?) {
-        super.setFilterExpression (filterExpression: filterExpression)
+        super.set (filterExpression: filterExpression)
     }
         
     // Call super's setBasePlaylist rather than this one, to avoid saving the playlist back into the database.
     func setBasePlaylistOnLoad (basePlaylist: Playlist?) {
-        super.setBasePlaylist( basePlaylist: basePlaylist)
+        super.set( basePlaylist: basePlaylist)
     }
 }

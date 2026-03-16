@@ -13,6 +13,11 @@ public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
 public let AUTO_GENERATED_PLAYLIST_DESCRIPTION = "Auto Generated Playlist"
 public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "External Apple Music Playlist"
 
+public let ALL_USER_PLAYLIST_NAME = "All"
+public let ALL_USER_PLAYLIST_DESCRIPTION = "All Songs in User Library"
+public let ALL_EMBEDDED_PLAYLIST_NAME = "All"
+public let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "All Songs Embedded in App"
+
 // Common audio extensions
 public let SUPPORTED_AUDIO_EXTENSIONS: Set<String> = [
     // Natively supported by AVFoundation

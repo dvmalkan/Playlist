@@ -207,12 +207,12 @@ public class PlayablesManager: ObservableObject {
         
         self.inEditMode = inEditMode
         if basePlaylistIsStatic () {
-            self.currentPlaylist.setBasePlaylist (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
+            self.currentPlaylist.set (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
             self.listPlayables = nil
             self.listPlayableGroups = nil
         } else if self.basePlaylistIsDynamic () {
             let baseDynamicPlaylist = self.basePlaylist as? DynamicPlaylist
-            self.currentPlaylist.setBasePlaylist (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
+            self.currentPlaylist.set (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
             self.listPlayables = nil
             self.listPlayableGroups = nil
         }
@@ -391,7 +391,7 @@ public class PlayablesManager: ObservableObject {
     
     private func setfilterExpression (filterText:String) {
         if !filterText.isEqual (self.currentPlaylist.filterExpression) {
-            self.currentPlaylist.setFilterExpression (filterExpression: filterText)
+            self.currentPlaylist.set (filterExpression: filterText)
             self.listPlayables = nil
             self.listPlayableGroups = nil
         }

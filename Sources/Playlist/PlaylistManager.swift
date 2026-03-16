@@ -1,5 +1,5 @@
 //
-//  PlaylistData.swift
+//  PlaylistManager.swift
 //  my-music-app
 //
 //  Created by Deepak Malkan on 10/3/24.
@@ -7,11 +7,6 @@
 
 import Foundation
 import SetExpression
-
-public let ALL_USER_PLAYLIST_NAME = "All"
-public let ALL_USER_PLAYLIST_DESCRIPTION = "All Songs in User Library"
-public let ALL_EMBEDDED_PLAYLIST_NAME = "All"
-public let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "All Songs Embedded in App"
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
 @available(macOS 12.0, *)
