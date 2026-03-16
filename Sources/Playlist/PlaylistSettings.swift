@@ -22,7 +22,7 @@ let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 
 // Singleton class to manage Application Settings
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlaylistSettings {
     // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
@@ -101,16 +101,16 @@ public class PlaylistSettings {
         }
         
         self.eqBoosts = EQBoosts ()
-        self.eqBoosts.bass = UserDefaults.standard.float (forKey: EQ_BASS_BOOST_SCALE_KEY) ?? 1.0
-        self.eqBoosts.vocal = UserDefaults.standard.float (forKey: EQ_VOCAL_BOOST_SCALE_KEY) ?? 1.0
-        self.eqBoosts.treble = UserDefaults.standard.float (forKey: EQ_TREBLE_BOOST_SCALE_KEY) ?? 1.0
+        self.eqBoosts.bass = UserDefaults.standard.float (forKey: EQ_BASS_BOOST_SCALE_KEY)
+        self.eqBoosts.vocal = UserDefaults.standard.float (forKey: EQ_VOCAL_BOOST_SCALE_KEY)
+        self.eqBoosts.treble = UserDefaults.standard.float (forKey: EQ_TREBLE_BOOST_SCALE_KEY)
 
-        self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY) ?? false
-        self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY) ?? false
+        self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY)
+        self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY)
         self.currentLoadAppleMusic = self.loadAppleMusic
-        self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY) ?? true
-        self.prioritizePlayHistory = UserDefaults.standard.bool (forKey: PRIORITIZE_PLAY_HISTORY_KEY) ?? true
-        self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY) ?? 1.0
+        self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY)
+        self.prioritizePlayHistory = UserDefaults.standard.bool (forKey: PRIORITIZE_PLAY_HISTORY_KEY)
+        self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY)
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
         AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
 
@@ -153,39 +153,27 @@ public class PlaylistSettings {
     public func set (eqBassBoost: Float, propagateChange:Bool = false) {
         self.eqBoosts.bass = eqBassBoost
         
-        do {
-            UserDefaults.standard.set (eqBoosts.bass, forKey: EQ_BASS_BOOST_SCALE_KEY)
-            if propagateChange {
-                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
-            }
-        } catch {
-            AppLog.error ("Error setting eq bass boost scale: \(error)")
+        UserDefaults.standard.set (eqBoosts.bass, forKey: EQ_BASS_BOOST_SCALE_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
         }
     }
     
     public func set (eqVocalBoost: Float, propagateChange:Bool = false) {
         self.eqBoosts.vocal = eqVocalBoost
         
-        do {
-            UserDefaults.standard.set (eqBoosts.vocal, forKey: EQ_VOCAL_BOOST_SCALE_KEY)
-            if propagateChange {
-                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
-            }
-        } catch {
-            AppLog.error ("Error setting eq vocal boost scale: \(error)")
+        UserDefaults.standard.set (eqBoosts.vocal, forKey: EQ_VOCAL_BOOST_SCALE_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
         }
     }
     
     public func set (eqTrebleBoost: Float, propagateChange:Bool = false) {
         self.eqBoosts.treble = eqTrebleBoost
         
-        do {
-            UserDefaults.standard.set (eqBoosts.treble, forKey: EQ_TREBLE_BOOST_SCALE_KEY)
-            if propagateChange {
-                NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
-            }
-        } catch {
-            AppLog.error ("Error setting eq treble boost scale: \(error)")
+        UserDefaults.standard.set (eqBoosts.treble, forKey: EQ_TREBLE_BOOST_SCALE_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
         }
     }
     

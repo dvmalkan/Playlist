@@ -8,6 +8,7 @@
 import AVKit
 import MyUtilLib
 
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class AVAudioPlayerManager {
     private let fileURL: URL

@@ -6,7 +6,7 @@
 //
 
 protocol PlayableProvider {
-    @available(macOS 10.15, *)
+    @available(macOS 12.0, *)
     @available(iOS 15.0, *)
     func getPlayableFor (playableName: String) -> Playable?
 }

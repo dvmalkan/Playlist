@@ -331,6 +331,7 @@ import MyUtilLib
 
 private let NUM_EQ_BANDS = 8
 
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
     let eqUnit = AVAudioUnitEQ (numberOfBands: NUM_EQ_BANDS)

@@ -9,7 +9,7 @@ import SwiftUI
 import SetExpression
 
 /// A dynamic playlist that is based on a base playlist and a filter expression.
-@available(macOS 11.0, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class DynamicPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
@@ -155,7 +155,7 @@ public class DynamicPlaylist: Playlist {
 #endif
 }
 
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 class PersistentDynamicPlaylist: DynamicPlaylist {
     private var playlistDb: PlaylistDb

@@ -11,7 +11,7 @@ import MyUtilLib
 /// A base class that represents a music/audio item.
 /// A PlayableItem (together with its sub-types) has or provides the property data that in turn is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
 ///  The itemType is a convenience property that represents the PlayableItem's sub-type. There might be a better way to handle this, but for now it is adequate.
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlayableItem {
     let name: String
@@ -60,24 +60,20 @@ public class PlayableItem {
     // Depend on sub-type to overrride
     public func getCurrentTime () -> TimeInterval { return 0 }
     
-    @available(macOS 11.0, *)
     public static func getDefaultImage () -> Image {
         return Image (systemName: "waveform")
     }
     
 #if os(iOS)
-    @available(macOS 11.0, *)
     public static func getDefaultUIImage () -> UIImage? {
         return UIImage (systemName: "waveform")
     }
     
-    @available(macOS 11.0, *)
     public func getUIImage () -> UIImage? {
         return PlayableItem.getDefaultUIImage ()
     }
 #endif
     
-    @available(macOS 11.0, *)
     public func getImage () -> Image {
         return PlayableItem.getDefaultImage ()
     }

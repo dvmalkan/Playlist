@@ -1,0 +1,21 @@
+//
+//  Constants.swift
+//  Playlist
+//
+//  Created by Deepak Malkan on 3/15/26.
+//
+
+public let ALL_USER_PLAYLIST_ID = Int64(-2)
+public let NIL_PLAYLIST_ID = Int64(-1)
+
+public let STATIC_PLAYLIST_DESCRIPTION = "Handpicked Playlist"
+public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
+public let AUTO_GENERATED_PLAYLIST_DESCRIPTION = "Auto Generated Playlist"
+public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "External Apple Music Playlist"
+
+// Common audio extensions
+public let SUPPORTED_AUDIO_EXTENSIONS: Set<String> = [
+    // Natively supported by AVFoundation
+    "mp3", "m4a", "aac", "wav", "aif", "aiff", "caf"
+    ]
+

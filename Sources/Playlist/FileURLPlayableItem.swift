@@ -11,7 +11,7 @@ import AVKit
 /// A PlayableItem that represents music/audio file with a URL (such as a file embedded in the application target's resource bundle).
 /// It is currently used to test the Music Player in the simulator.
 /// It extracts its properties from the audio file's metadata.
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class FileURLPlayableItem: PlayableItem {
     var fileURL: URL
@@ -46,7 +46,6 @@ public class FileURLPlayableItem: PlayableItem {
     }
 #endif
     
-    @available(macOS 11.0, *)
     override public func getImage () -> Image {
 #if os(iOS)
         guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage () }

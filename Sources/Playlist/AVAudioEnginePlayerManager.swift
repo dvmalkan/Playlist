@@ -8,6 +8,7 @@
 import AVFoundation
 import MyUtilLib
 
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class AVAudioEnginePlayerManager {
     private let fileURL: URL
@@ -69,12 +70,12 @@ public class AVAudioEnginePlayerManager {
         let speakerType = audioSettings.speakerType
         let eqBoosts = audioSettings.eqBoosts
 
-        AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
+        // AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
         
         var eqGains = EQGains ()
         eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
         
-        AppLog.info ("Got EQGain Values: \(eqGains)")
+        // AppLog.info ("Got EQGain Values: \(eqGains)")
         
         eqUnit.bands[0].gain = eqGains.subBass
         eqUnit.bands[1].gain = eqGains.bass
@@ -85,8 +86,8 @@ public class AVAudioEnginePlayerManager {
         eqUnit.bands[6].gain = eqGains.brilliance
         eqUnit.bands[7].gain = eqGains.air
 
-        var (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
-        var (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
+        let (reverbPreset, reverbWetDryMix) = audioLocation.getReverbUnitFactors ()
+        let (delayWetDryMix, delayTime) = audioLocation.getDelayUnitFactors ()
 
         // ---- Speaker scaling ----
         let reverbScale = speakerType.getReverbUnitScale ()

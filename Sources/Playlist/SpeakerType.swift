@@ -6,7 +6,9 @@
 //
 import Foundation
 import AVFoundation
+#if os(iOS)
 import UIKit
+#endif
 import MyUtilLib
 
 public enum SpeakerType: String, CaseIterable, Identifiable {
@@ -59,6 +61,9 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
     // the user’s intended device (e.g., AirPlay or Car) improves consistency.
     
     public static func detect () -> SpeakerType {
+#if os(macOS)
+        return .BuiltInSpeaker
+#else
         let session = AVAudioSession.sharedInstance()
         let outputs = session.currentRoute.outputs
 
@@ -115,6 +120,7 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
         // No outputs reported; fallback by device type
         let idiom = UIDevice.current.userInterfaceIdiom
         return (idiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
+#endif
     }
     
     

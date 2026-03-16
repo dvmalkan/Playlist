@@ -11,16 +11,7 @@ import Foundation
 import SQLite3
 import MyUtilLib
 
-public let ALL_USER_PLAYLIST_ID = Int64(-2)
-public let NIL_PLAYLIST_ID = Int64(-1)
-
-public let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
-
-public let STATIC_PLAYLIST_DESCRIPTION = "Handpicked Playlist"
-public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
-public let AUTO_GENERATED_PLAYLIST_DESCRIPTION = "Auto Generated Playlist"
-public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "External Apple Music Playlist"
-
+fileprivate let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
 fileprivate let DATABASE_VERSION = 3
 
 public func getAppleMusicPlaylistKeyWithPrefix (keyWithoutPrefix: String) -> String {
@@ -36,6 +27,7 @@ public func getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: String) -> Str
     }
 }
 
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 private func enableSQLLogging (db: OpaquePointer?) {
     // Mask for SQL statements
@@ -48,9 +40,9 @@ private func enableSQLLogging (db: OpaquePointer?) {
             
             // The P argument is a pointer to the prepared statement.
             // The X argument is a pointer to a string which is the unexpanded SQL text
-            guard let pStmt = OpaquePointer (p), let cSql = x?.assumingMemoryBound (to: CChar.self) else { return 0 }
-            
-            let sql = String (cString: cSql) // The unexpanded SQL text
+            // guard let pStmt = OpaquePointer (p), let cSql = x?.assumingMemoryBound (to: CChar.self) else { return 0 }
+            // let sql = String (cString: cSql) // The unexpanded SQL text
+            guard let pStmt = OpaquePointer (p) else { return 0 }
             let expandedSql = String (cString: sqlite3_expanded_sql(pStmt)) // The expanded SQL text
             AppLog.info ("SQLITE_TRACE_STMT: \(expandedSql)")
         }
@@ -59,7 +51,7 @@ private func enableSQLLogging (db: OpaquePointer?) {
 }
 
 // Singleton Wrapper class to managing a sqlite db.
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlaylistDb {
     // Mark it as an unsafe shared instance, to avoid compilation error.
@@ -121,7 +113,7 @@ public class PlaylistDb {
                 throw ErrorPlaylistSQLite.CannotOpenOrCreateDb (errorMessage)
             }
 #if DEBUG
-            enableSQLLogging (db: db)
+            // enableSQLLogging (db: db)
 #endif
             
             // Create the necessary tables
@@ -132,7 +124,7 @@ public class PlaylistDb {
         }
         else {
 #if DEBUG
-            enableSQLLogging (db: db)
+            // enableSQLLogging (db: db)
 #endif
             // Database opened successfully, check the user version
             let userVersion = try getUserVersion ()

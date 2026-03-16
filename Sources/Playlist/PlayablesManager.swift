@@ -16,7 +16,7 @@ fileprivate let CURRENT_PLAYLIST_NAME = "current"
 // * The PlayableView is rather sensitive to change in listPlayable instances.
 //   I could figure out the cause of the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
 //   listPlayable instances were re-used.
-@available(macOS 10.15, *)
+@available(macOS 12.0, *)
 @available(iOS 17, *)
 public class PlayablesManager: ObservableObject {
     // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
