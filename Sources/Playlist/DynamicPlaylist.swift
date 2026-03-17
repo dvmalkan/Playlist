@@ -8,6 +8,8 @@
 import SwiftUI
 import SetExpression
 
+fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
+
 /// A dynamic playlist that is based on a base playlist and a filter expression.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
@@ -32,7 +34,7 @@ public class DynamicPlaylist: Playlist {
         self.expressionPropertyNames = []
         self.refreshRequiredDueToChangeInMatchProperty = false
         
-        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
+        try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
     }
     
     // TBD: Check for circular dependency
@@ -130,26 +132,16 @@ public class DynamicPlaylist: Playlist {
         return super.evaluateAtomicOperand (operand: operand)
     }
 
-    public static func getDynamicImage () -> Image {
-        return Image (systemName: "music.quarternote.3")
+    public static func getDefaultImage () -> Image {
+        return Image (systemName: DEFAULT_IMAGE_NAME)
     }
     
 #if os(iOS)
-    public static func getDynamicUIImage () -> UIImage? {
-        return UIImage (systemName: "music.quarternote.3")
+    public static func getDefaultUIImage () -> UIImage? {
+        return UIImage (systemName: DEFAULT_IMAGE_NAME)
     }
 #endif
-
-    public override func getDefaultImage () -> Image? {
-        return DynamicPlaylist.getDynamicImage ()
-    }
-
-#if os(iOS)
-    public override func getDefaultUIImage () -> UIImage? {
-        return DynamicPlaylist.getDynamicUIImage ()
-    }
-#endif
-}
+} // DynamicPlaylist
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
@@ -203,4 +195,4 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
     func setBasePlaylistOnLoad (basePlaylist: Playlist?) {
         super.set( basePlaylist: basePlaylist)
     }
-}
+} // PersistentDynamicPlaylist

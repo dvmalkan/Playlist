@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
+
 // A dynamic playlist represents a collection of child playlists. The playables returned a sum of the Playables of its individual playlists.
 // Initially, the compoundPlaylist is used to build AllPlaylist - as a collection of User Library Playlist and Shared Local Playlist. It is
 // helpful to keep these two playlists separate to be able to edit (add/remove) Shared Local Playlist and have AllPlaylist automatically
@@ -19,8 +21,7 @@ public class CompoundPlaylist: Playlist {
     
     public init (name: String, description: String, childPlaylists: [Playlist]? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
         self.childPlaylists = childPlaylists
-        
-        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
+        try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
     }
     
     // TBD: Check for circular dependency
@@ -44,23 +45,7 @@ public class CompoundPlaylist: Playlist {
         
         return self.playables
     }
-    
-#if os(iOS)
-    public static func getDynamicUIImage () -> UIImage? {
-        return UIImage (systemName: "music.quarternote.3")
-    }
-#endif
-
-    public override func getDefaultImage () -> Image? {
-        return DynamicPlaylist.getDynamicImage ()
-    }
-
-#if os(iOS)
-    public override func getDefaultUIImage () -> UIImage? {
-        return DynamicPlaylist.getDynamicUIImage ()
-    }
-#endif
-}
+} // CompoundPlaylist
 
 /*
  @available(macOS 12.0, *)

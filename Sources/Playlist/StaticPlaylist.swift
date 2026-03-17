@@ -7,38 +7,20 @@
 import Foundation
 import SwiftUI
 
-public let STATIC_PLAYLIST_DEFAULT_IMAGE_NAME = "hand.point.up"
+fileprivate let DEFAULT_IMAGE_NAME = "hand.point.up"
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class StaticPlaylist: Playlist {
     
-    private var imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME
-    
     public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true, playables: [Playable]? = nil) throws {
-        try super.init (name: name, description: description, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted, isLocal: isLocal)
+        try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted, isLocal: isLocal)
         
         self.playables = playables
     }
     
-    public func getPlayableFor (playableName: String) -> Playable? {
-        guard let playables else { return nil }
-        
-        for playable in playables {
-            if playable.name == playableName {
-                return playable
-            }
-        }
-        
-        return nil
-    }
-    
-    public func hasPlayable (playable: Playable) -> Bool {
-        return getPlayableFor (playableName: playable.name) != nil
-    }
-
     public func addPlayable (playable: Playable) {
-        if hasPlayable(playable: playable) { return }
+        if hasPlayable (playable: playable) { return }
         
         if self.playables == nil {
             self.playables = [Playable] ()
@@ -60,30 +42,10 @@ public class StaticPlaylist: Playlist {
         }
     }
     
-    public func set (imageName: String) {
-        self.imageName = imageName
+    public static func getDefaultImage () -> Image {
+        return Image (systemName: DEFAULT_IMAGE_NAME)
     }
-    
-    public static func getImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> Image {
-        return Image (systemName: imageName)
-    }
-    
-#if os(iOS)
-    public static func getUIImage (imageName: String = STATIC_PLAYLIST_DEFAULT_IMAGE_NAME) -> UIImage? {
-        return UIImage (systemName: imageName)
-    }
-#endif
-    
-    public override func getDefaultImage () -> Image? {
-        return StaticPlaylist.getImage (imageName: imageName)
-    }
-
-#if os(iOS)
-    public override func getDefaultUIImage () -> UIImage? {
-        return StaticPlaylist.getUIImage (imageName: imageName)
-    }
-#endif
-}
+} // StaticPlaylist
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)

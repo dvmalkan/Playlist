@@ -18,7 +18,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
     nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
     
-    public private(set) var allPlaylist: StaticPlaylist
+    public private(set) var allPlaylist: Playlist
     private let settings: PlaylistSettings
     private var playlistDb: PlaylistDb?
 
@@ -36,7 +36,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     @Published public var selectedId: UUID?
     @Published public var filterText: String = ""
 
-    private init (allPlaylist: StaticPlaylist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+    private init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.settings = settings
         self.playlistDb = playlistDb
@@ -50,7 +50,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
+    public static func sharedInit (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
         if nil == sharedInstance {
             sharedInstance = PlaylistManager (allPlaylist: allPlaylist, settings: settings, playlistDb: playlistDb)
         }
@@ -279,9 +279,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         
     private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
         // Check if playlist0 or palylist1 is the allPlaylist. This is always the first playlist in the list.
-        if playlist0.name == ALL_USER_PLAYLIST_NAME {
+        if playlist0.name == ALL_PLAYLIST_NAME {
             return .orderedAscending
-        } else if playlist1.name == ALL_USER_PLAYLIST_NAME {
+        } else if playlist1.name == ALL_PLAYLIST_NAME {
             return .orderedDescending
         }
         

@@ -26,7 +26,7 @@ public class PlayablesManager: ObservableObject {
     // The last two uniformly operate through NowPlayableCommandHandler
     nonisolated(unsafe) private static var sharedInstance: PlayablesManager?
     
-    public let allPlaylist: StaticPlaylist
+    public let allPlaylist: Playlist
     public private(set) var basePlaylist: Playlist
     private let playlistManager: PlaylistManager
     private let settings: PlaylistSettings
@@ -53,7 +53,7 @@ public class PlayablesManager: ObservableObject {
     @Published public private(set) var groupBy: GroupBy
 
     @available(iOS 17.0, *)
-    private init (allPlaylist: StaticPlaylist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+    private init (allPlaylist: Playlist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist    // This is only a temporary setting. The actual basePlaylist will be set later.
         self.playlistManager = playlistManager
@@ -91,7 +91,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     @discardableResult
-    public static func sharedInit (allPlaylist: StaticPlaylist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb) -> PlayablesManager {
+    public static func sharedInit (allPlaylist: Playlist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb) -> PlayablesManager {
         if sharedInstance == nil {
             sharedInstance = PlayablesManager (allPlaylist: allPlaylist, basePlaylist: basePlaylist, playlistManager: playlistManager, settings: settings, playlistDb: playlistDb)
         }

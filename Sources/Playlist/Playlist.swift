@@ -21,7 +21,8 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public private(set) var key: String
     public private(set) var name: String
     public private(set) var description: String
-    
+    public private(set) var imageName: String
+
     // The playlist's create time. Stored as an ISO 8601 string. This is set only for a persistent playlist.
     public private(set) var createTime: String? = nil
     // The last time a playable from this playlist was played. Stored as a ISO 8601 string.
@@ -45,7 +46,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     var playables: [Playable]?
     private(set) var playablesTimeStamp: Double?      // Set when playables is changed
     
-    init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true) throws {
+    init (name: String, description: String, imageName: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true) throws {
         if isLocal && name == "" {
             throw ErrorPlaylistCreate.NullName ("Playlist should have a name")
         }
@@ -53,6 +54,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.key = name
         self.name = name
         self.description = description
+        self.imageName = imageName
         
         self.persistentID = nil
         
@@ -81,6 +83,10 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.description = description
     }
     
+    public func set (imageName: String) {
+        self.imageName = imageName
+    }
+
     public func set (persistentID: Int64) {
         self.persistentID = persistentID
     }
@@ -99,41 +105,33 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         self.lastPlayTime = lastPlayTime
     }
     
-    public func getImage () -> Image? {
-        /*
-        if let playables {
-            if let playable = playables.first {
-                return playable.playableItem.getImage ()
+    public func getPlayableFor (playableName: String) -> Playable? {
+        guard let playables else { return nil }
+        
+        for playable in playables {
+            if playable.name == playableName {
+                return playable
             }
         }
-         */
-            
-        return getDefaultImage ()
+        
+        return nil
     }
     
-    public func getDefaultImage () -> Image? {
-        return nil
+    public func hasPlayable (playable: Playable) -> Bool {
+        return getPlayableFor (playableName: playable.name) != nil
+    }
+
+    public func getImage () -> Image? {
+        return Image (systemName: imageName)
     }
     
 #if os(iOS)
-    public func getDefaultUIImage () -> UIImage? {
-        return nil
-    }
-    
     public func getUIImage () -> UIImage? {
-        /*
-        if let playables {
-            if let playable = playables.first {
-                return playable.playableItem.getUIImage ()
-            }
-        }
-         */
-            
-        return getDefaultUIImage ()
+        return UIImage (systemName: imageName)
     }
-    
 #endif
     
+
     public func getPlayables () -> [Playable]? {
         return self.playables
     }
@@ -204,4 +202,4 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public func hash (into hasher: inout Hasher) {
         hasher.combine (id)
     }
-}
+} // Playlist
