@@ -17,34 +17,52 @@ fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class CompoundPlaylist: Playlist {
-    public private(set) var childPlaylists: [Playlist]?
+    public private(set) var childPlaylists: [Playlist]
+    private var needsRefresh: Bool
     
-    public init (name: String, description: String, childPlaylists: [Playlist]? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
-        self.childPlaylists = childPlaylists
+    public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
+        self.childPlaylists = []
+        self.needsRefresh = false
+        
         try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
+        
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlaylistChange), name: .playlistChange, object: nil)
     }
     
+    deinit {
+        NotificationCenter.default.removeObserver (self, name: .playlistChange, object: nil)
+    }
+    
+    @objc func handlePlaylistChange (notification: NSNotification) {
+        if let playlist: Playlist = notification.object as? Playlist {
+            for childPlaylist in childPlaylists {
+                if playlist == childPlaylist {
+                    self.needsRefresh = true
+                }
+            }
+        }
+    }
+        
     // TBD: Check for circular dependency
     public func add (childPlaylist: Playlist) {
-        if self.childPlaylists == nil {
-            self.childPlaylists = []
-        }
-        
-        self.childPlaylists!.append (childPlaylist)
+        self.childPlaylists.append (childPlaylist)
+        self.needsRefresh = true
     }
     
     public override func getPlayables () -> [Playable]? {
-        guard let childPlaylists else { return nil }
-        
-        self.playables = []
-        for childPlaylist in childPlaylists {
-            if let childPlayables = childPlaylist.getPlayables () {
-                self.playables! = self.playables! + childPlayables
+        if self.needsRefresh {
+            self.playables = []
+            for childPlaylist in childPlaylists {
+                if let childPlayables = childPlaylist.getPlayables () {
+                    self.playables! = self.playables! + childPlayables
+                }
             }
+            self.needsRefresh = false
         }
         
         return self.playables
     }
+    
 } // CompoundPlaylist
 
 /*

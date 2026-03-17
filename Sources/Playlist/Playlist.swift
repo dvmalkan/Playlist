@@ -203,3 +203,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         hasher.combine (id)
     }
 } // Playlist
+
+public extension Notification.Name {
+    static let playlistChange = Notification.Name ("playlistChange")
+}

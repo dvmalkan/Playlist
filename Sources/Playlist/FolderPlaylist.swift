@@ -24,7 +24,7 @@ public class FolderPlaylist: Playlist {
     private var playlistDb: PlaylistDb
     
     // Set this to true, if a music file was added or removed from the underlying folder.
-    private var refresh: Bool
+    private var needsRefresh: Bool
 
     // For a FolderPlaylist, the URL represents the folder where the music resides.
     // The playlistDb is used to register the individual playables of the Playlist in the Db. Currently, the Playlist by itself
@@ -33,13 +33,22 @@ public class FolderPlaylist: Playlist {
     public init (url: URL, playlistDb: PlaylistDb, name: String, description: String = "") throws {
         self.url = url
         self.playlistDb = playlistDb
-        self.refresh = true
+        self.needsRefresh = true
         try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, isLocal: true)
     }
     
+    public func refresh (propagateChange: Bool = false) {
+        self.needsRefresh = true
+        
+        if propagateChange {
+            NotificationCenter.default.post (name: .playlistChange, object: self)
+        }
+    }
+    
     public override func getPlayables () -> [Playable]? {
-        if self.refresh {
+        if self.needsRefresh {
             self.playables = FolderPlaylist.loadFromURL (folderURL: url, playlistDb: playlistDb)
+            self.needsRefresh = false
         }
         return self.playables
     }

@@ -19,6 +19,9 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
     
     public private(set) var allPlaylist: Playlist
+    //  Represents all shared music items. This Playlist is extracted from allPlaylist
+    public private(set) var sharedPlaylist: FolderPlaylist?
+    
     private let settings: PlaylistSettings
     private var playlistDb: PlaylistDb?
 
@@ -38,6 +41,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     private init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
+        self.sharedPlaylist = nil
         self.settings = settings
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
@@ -47,6 +51,8 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         
         // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)
+        
+        self.sharedPlaylist = extractSharedPlaylist (allPlaylist: allPlaylist)
     }
     
     @discardableResult
@@ -60,6 +66,19 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     public static func shared () -> PlaylistManager {
         return sharedInstance!
+    }
+    
+    private func extractSharedPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
+        let compoundPlaylist = allPlaylist as? CompoundPlaylist
+        if let compoundPlaylist {
+            for childPlaylist in compoundPlaylist.childPlaylists {
+                let folderPlaylist = childPlaylist as? FolderPlaylist
+                if let folderPlaylist {
+                    return folderPlaylist
+                }
+            }
+        }
+        return nil
     }
     
     public func set (selectedId: UUID, propagateChange: Bool = false) {
@@ -380,7 +399,6 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return self.allPlaylist.getPlayableFor (playableName: playableName)
     }
 }
-
 
 public extension Notification.Name {
     static let playlistAdd = Notification.Name ("playlistAdd")
