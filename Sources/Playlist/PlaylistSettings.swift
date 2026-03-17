@@ -32,7 +32,8 @@ public class PlaylistSettings {
     nonisolated(unsafe) private static var sharedInstance: PlaylistSettings?
     
     private var playlistDb: PlaylistDb?
-    
+    public private(set) var sharedPlaylist: FolderPlaylist?
+
     public private(set) var groupByModel: GroupByModel
     private var currentGroupByString: String
     
@@ -115,6 +116,10 @@ public class PlaylistSettings {
         AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
 
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
+    }
+    
+    public func set (sharedPlaylist: FolderPlaylist?) {
+        self.sharedPlaylist = sharedPlaylist
     }
     
     public func set (currentGroupByString: String, propagateChange: Bool = false) {

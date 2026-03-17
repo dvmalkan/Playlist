@@ -53,6 +53,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         try! addPlaylist (playlist: allPlaylist)
         
         self.sharedPlaylist = extractSharedPlaylist (allPlaylist: allPlaylist)
+        self.settings.set (sharedPlaylist: self.sharedPlaylist)
     }
     
     @discardableResult

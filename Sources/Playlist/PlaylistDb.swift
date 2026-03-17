@@ -726,6 +726,7 @@ public class PlaylistDb {
         }
     }
     
+    // Remove a playable from given static playlist. Does not delete the playable.
     public func removeStaticPlaylistPlayable (dbKey: String, playableName: String) throws {
         let playlistId = try getPlaylistId (playlistName: dbKey)
         let playableId = try getPlayableId (playableName: playableName)
@@ -735,6 +736,17 @@ public class PlaylistDb {
         try runStatement (statement: deleteStatement, normalReturn: SQLITE_DONE)
         
         sqlite3_finalize (deleteStatement)
+    }
+    
+    // Delete a playable from the main playable table (represented by CURRENT_MAIN_PLAYABLE_TABLE) by its unique name
+    // This is valid to do currently only for a FolderPlaylist. Deleting otherwise will reset the Playable's attributes, such a PlayCount.
+    public func deletePlayable (playableName: String) throws {
+        let deleteSQL = "DELETE FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
+        
+        let deleteStatement = try prepareStatement (sqlString: deleteSQL)
+        try runStatement( statement: deleteStatement, normalReturn: SQLITE_DONE)
+        
+        sqlite3_finalize(deleteStatement)
     }
     
     private func insertDynamicPlaylistRow (playlistId: Int64, basePlaylistId: Int64, filterExpression: String) throws {
@@ -886,3 +898,4 @@ public class PlaylistDb {
         return playlistNameDict
     }
 }
+

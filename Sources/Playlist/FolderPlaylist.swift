@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MyUtilLib
 
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
@@ -26,7 +27,7 @@ public class FolderPlaylist: Playlist {
     // Set this to true, if a music file was added or removed from the underlying folder.
     private var needsRefresh: Bool
 
-    // For a FolderPlaylist, the URL represents the folder where the music resides.
+    // For a FolderPlaylist, the URL represents the folder where the music files reside.
     // The playlistDb is used to register the individual playables of the Playlist in the Db. Currently, the Playlist by itself
     // is not persistent.
     // Description is optional when initializing.
@@ -51,6 +52,42 @@ public class FolderPlaylist: Playlist {
             self.needsRefresh = false
         }
         return self.playables
+    }
+    
+    // Delete has the effect of deleting the music file associated with the Playable from the URL.
+    // Also the appropriate db item is also removed.
+    // Return true if delete is successful.
+    public func delete (playable: Playable) -> Bool {
+        guard let playables = self.getPlayables () else { return false }
+        
+        // The playable should be fileURLPlayableItem
+        guard let fileURLPlayableItem = playable.playableItem as? FileURLPlayableItem else { return false }
+        
+        // First check is playable is in self
+        if let index = playables.firstIndex (of: playable) {
+            // Build the file URL using the playable's name. Assumes name equals filename (no extension handling).
+            let fileURL = fileURLPlayableItem.fileURL
+            do {
+                try FileManager.default.removeItem (at: fileURL)
+                
+                // Update in-memory cache
+                self.playables?.remove (at: index)
+                
+                do {
+                    try self.playlistDb.deletePlayable (playableName: playable.name)
+                } catch {
+                    // If delete from playlistDb fails, then do nothing
+                }
+                
+                // Mark for refresh and notify listeners
+                NotificationCenter.default.post (name: .playlistChange, object: self)
+                return true
+            } catch {
+                AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
+                return false
+            }
+        }
+        return false
     }
     
     public static func loadFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
