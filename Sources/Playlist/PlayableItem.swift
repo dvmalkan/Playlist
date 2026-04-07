@@ -14,7 +14,7 @@ import MyUtilLib
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlayableItem {
-    let name: String
+    private let name: String
     let itemType: String
     let playlistDb: PlaylistDb?
 
@@ -37,6 +37,10 @@ public class PlayableItem {
     
     public func filter (searchText: String) -> Bool {
         return name.localizedCaseInsensitiveContains (searchText)
+    }
+    
+    public func getName () -> String {
+        return self.name
     }
     
     // Depend on sub-type to overrride

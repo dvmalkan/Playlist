@@ -15,9 +15,9 @@ import SetExpression
 @available(iOS 15.0, *)
 public class Playable: SetElement, Hashable, Identifiable {
     public let id = UUID ()
-    public var name: String { playableItem.name }
+    public var name: String { playableItem.getName () }
     public var itemType: String { playableItem.itemType }
-    public var playableItem: PlayableItem
+    public let playableItem: PlayableItem
     
     // MatchDetails is set when processing an expression filter.
     // It stores details on how the Playable may have matched the expression filter.

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVKit
+import MyUtilLib
 
 /// A PlayableItem that represents music/audio file with a URL (such as a file embedded in the application target's resource bundle).
 /// It is currently used to test the Music Player in the simulator.
@@ -24,7 +25,7 @@ public class FileURLPlayableItem: PlayableItem {
     // private var playerManager: AVAudioPlayerManager
     private var playerManager: AVAudioEnginePlayerManager
 
-    @available(macOS 12, *)
+    // "name" for FileURLPlayableItem is normally set to the base-name of the file.
     public init (name: String, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
         // self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
@@ -34,12 +35,21 @@ public class FileURLPlayableItem: PlayableItem {
         loadMetadata ()
     }
     
+    
+    // For FileURLPlayableItem, we first look for the .Title property and return that as the name, if found.
+    override public func getName () -> String {
+        if let value = getMetadataProperty (property: .Title) {
+            return value
+        }
+        return super.getName ()
+        
+    }
+    
     override public var url: URL? {
         return fileURL
     }
     
 #if os(iOS)
-    @available(macOS 11.0, *)
     override public func getUIImage () -> UIImage? {
         guard let metadata = metadata else { return PlayableItem.getDefaultUIImage () }
         return metadata.image ?? PlayableItem.getDefaultUIImage ()
@@ -71,7 +81,8 @@ public class FileURLPlayableItem: PlayableItem {
     override public func getProperty (property: PlayableProperty) -> String? {
         switch property {
         case .Name:
-            return self.name
+            return self.getName ()
+            
         case .ItemType:
             return self.itemType
         default:
@@ -83,15 +94,14 @@ public class FileURLPlayableItem: PlayableItem {
         }
     }
     
-    @available(macOS 12, *)
     public func loadMetadata () {
         if self.metadata != nil {
-            debugPrint ("Metadata already loaded for item: \(self.name)")
+            AppLog.info ("Metadata already loaded for item: \(self.getName ())")
             return
         }
         
         guard let url = self.url else {
-            debugPrint ("URL for Metadata fail")
+            AppLog.info ("URL for Metadata fail")
             return
         }
         
@@ -109,7 +119,7 @@ public class FileURLPlayableItem: PlayableItem {
 #endif
         
         if formats.count <= 0 {
-            debugPrint ("No metadataformat for \(self.name)")
+            AppLog.info ("No metadataformat for \(self.getName ())")
             return
         }
         // Even though the formats array implies that there can be multiple data formats, we pick the first one found
@@ -125,13 +135,13 @@ public class FileURLPlayableItem: PlayableItem {
                 self.metadataFormat = MetadataFormat.mp4
                 formatFound = true
             default:
-                debugPrint ("Unsupported metadataformat \(format) for \(self.name)")
+                AppLog.error ("Unsupported metadataformat \(format) for \(self.getName ())")
             }
             if formatFound { break }
         }
         
         if !formatFound {
-            debugPrint ("Did not find a recognized metadataformat \(self.name)")
+            AppLog.error ("Did not find a recognized metadataformat \(self.getName ())")
             return
         }
         
@@ -142,7 +152,7 @@ public class FileURLPlayableItem: PlayableItem {
         
         for item in assetMetadata {
             guard let identifier = item.identifier else {
-                debugPrint ("Cannot get identifier")
+                AppLog.error ("Cannot get identifier")
                 continue
             }
             
@@ -153,7 +163,7 @@ public class FileURLPlayableItem: PlayableItem {
             // Load image data, if identifier is of type image
             if metadataFormat == MetadataFormat.mp3 && identifier.rawValue == "id3/APIC" {
                 guard let imageData = value as? Data else {
-                    debugPrint ("Cannot extract image from metadata")
+                    AppLog.error ("Cannot extract image from metadata")
                     continue
                 }
 #if os(iOS)
@@ -169,9 +179,9 @@ public class FileURLPlayableItem: PlayableItem {
         self.metadata = Metadata (metadataDict: metadataDict, image: image)
     }
 
-    public func printMetadata () {
+    private func printMetadata () {
         guard let metadata = self.metadata else {
-            print ("MetadataDict not loaded for item \(self.name)")
+            AppLog.info ("MetadataDict not loaded for item \(self.getName ())")
             return
         }
             

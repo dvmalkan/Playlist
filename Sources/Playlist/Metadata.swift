@@ -7,7 +7,7 @@
 
 import AVKit
 
-/// In-memory Store of metadata extracted from the PlayableItem's url/file. This is not commonly used.
+/// In-memory Store of metadata extracted from the PlayableItem's url/file. This is used by FileURLPlayableItem
 public class Metadata {
     var metadataDict: [String:String]
 #if os(iOS)

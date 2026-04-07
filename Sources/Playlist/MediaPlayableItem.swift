@@ -56,7 +56,7 @@ public class MediaPlayableItem: PlayableItem {
         case .Language:
             return nil // not supported by MPMediaItem
         case .Name:
-            return name
+            return getName ()
         case .Title:
             return mediaItem.title
         case .Track:

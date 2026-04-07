@@ -125,7 +125,7 @@ final class HarmonicBassDSP {
 
 
 // The VirtualBassAudioUnit is used to simulate bass for small speakers. Note that VirtualBassAudioUnit is an AUAudioUnit.
-// The underlying theory .. works by the sub-bass and bass frequency values over their higher octave harmonics
+// The underlying theory .. works by overlaying the sub-bass and bass frequency values over their higher octave harmonics
 @available(iOS 15.0, *)
 final class VirtualBassAudioUnit: AUAudioUnit {
 

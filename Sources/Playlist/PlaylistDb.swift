@@ -212,7 +212,7 @@ public class PlaylistDb {
             sqlite3_finalize (statement)
             
             let errorMessage = String (cString: sqlite3_errmsg (db)!)
-            throw ErrorPlaylistSQLite.CannotPrepareStatement(errorMessage)
+            throw ErrorPlaylistSQLite.CannotPrepareStatement (errorMessage)
         }
         
         return statement
