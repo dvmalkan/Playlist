@@ -6,6 +6,7 @@
 //
 
 import MediaPlayer
+import MyUtilLib
 
 #if os(iOS)
 enum MediaItemState {
@@ -91,7 +92,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     }
     
     @objc func nowPlayingChanged () {
-        print ("Got notification")
+        AppLog.info ("Media Controller: Got notification - nowPlayingChange")
     }
     
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
@@ -156,7 +157,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     override public func getCurrentTime () -> TimeInterval {
         if !isNowPlayingItem () {
-            print ("Current Time, returning 0")
+            // If not nowPlaying Item, then return 0
             return 0
         }
         
@@ -176,6 +177,8 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         playbackTimer = nil
     }
     
+    // MPMusicPlayerController does not provide playback related notifications.
+    // We simulate the notifications by checking status thru' a timer.
     // Raise status events.
     @objc private func timerCallback () {
         let musicPlayer = getMusicPlayer ()
@@ -186,32 +189,32 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         
         // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
         if currentTime + 1.1 >= duration {
-            print ("Track finished or finishing.")
+            AppLog.info ("MediaController: Track finished or finishing.")
             self.clearStopVariables ()
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         } else if index < self.middleTrack { // Previous Track
-            // print ("Previous Track")
+            AppLog.info ("MediaController: Previous Track")
             self.clearStopVariables ()
-            NotificationCenter.default.post (name: .playPrevious, object: nil)
+            NotificationCenter.default.post (name: .mediaControllerPlayPrevious, object: nil)
         } else if index > self.middleTrack { // Next Track
-            // print ("Next Track")
+            AppLog.info ("MediaController: Next Track")
             self.clearStopVariables ()
-            NotificationCenter.default.post (name: .playNext, object: nil)
+            NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
         } else if playbackState == .paused && self.itemState == .playing {
-            print ("Pausing")
-            NotificationCenter.default.post (name: .pause, object: nil)
+            AppLog.info ("MediaController: Pausing")
+            NotificationCenter.default.post (name: .mediaControllerPause, object: nil)
         } else if playbackState == .playing && self.itemState == .paused {
-            print ("Playing")
-            NotificationCenter.default.post (name: .play, object: nil)
+            AppLog.info ("MediaController: Playing")
+            NotificationCenter.default.post (name: .mediaControllerPlay, object: nil)
         }
     }
 }
 #endif
 
 public extension Notification.Name {
-    static let play = Notification.Name ("play")
-    static let pause = Notification.Name ("pause")
-    static let playNext = Notification.Name ("playNext")
-    static let playPrevious = Notification.Name ("playPrevious")
+    static let mediaControllerPlay = Notification.Name ("mediaControllerPlay")
+    static let mediaControllerPause = Notification.Name ("mediaControllerPause")
+    static let mediaControllerPlayNext = Notification.Name ("mediaControllerPlayNext")
+    static let mediaControllerPlayPrevious = Notification.Name ("mediaControllerPlayPrevious")
 }
 

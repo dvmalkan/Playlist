@@ -83,10 +83,10 @@ public class PlayablesManager: ObservableObject {
     
     deinit {
         NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .play, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayNext, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayPrevious, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
         NotificationCenter.default.removeObserver (self, name: .groupByChange, object: nil)
     }
     
@@ -478,9 +478,8 @@ public class PlayablesManager: ObservableObject {
         
         if !didRegisterPlaybackObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePlayNext), name: .playNext, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePlayPrevious), name: .playPrevious, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handlePause), name: .pause, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayNext), name: .mediaControllerPlayNext, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayPrevious), name: .mediaControllerPlayPrevious, object: nil)
             didRegisterPlaybackObservers = true
         }
     }
@@ -495,23 +494,24 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    @objc private func handlePlayNext (notification: NSNotification) {
+    @objc private func handleMediaControllerPlayNext (notification: NSNotification) {
         self.playNext ()
     }
     
-    @objc private func handlePlayPrevious (notification: NSNotification) {
+    @objc private func handleMediaControllerPlayPrevious (notification: NSNotification) {
         self.playPrevious ()
     }
     
-    @objc private func handlePlay (notification: NSNotification) {
+    @objc private func handleMediaControllerPlay (notification: NSNotification) {
         self.play (fromStart: false)
-        NotificationCenter.default.removeObserver (self, name: .play, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPause), name: .mediaControllerPause, object: nil)
     }
     
-    @objc private func handlePause (notification: NSNotification) {
+    @objc private func handleMediaControllerPause (notification: NSNotification) {
         self.pause ()
-        NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlay), name: .play, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleMediaControllerPlay), name: .mediaControllerPlay, object: nil)
     }
 
     public func playAt (atTime: Double) {
@@ -806,10 +806,10 @@ public class PlayablesManager: ObservableObject {
     private func unregisterPlaybackObserversIfNeeded () {
         if didRegisterPlaybackObservers {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .playNext, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .playPrevious, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .pause, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .play, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayNext, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayPrevious, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
             didRegisterPlaybackObservers = false
         }
     }
