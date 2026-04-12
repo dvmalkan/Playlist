@@ -18,13 +18,13 @@ import SwiftUI
 // a DRM Protected audio data that may have been downloaded by Apple Music.
 @available(iOS 15, *)
 public class MediaPlayableItem: PlayableItem {
-    var mediaItem: MPMediaItem
+    public let mediaItem: MPMediaItem
 
     override public var url: URL? {
         return mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
-    public init (name: String, itemType: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
+    public init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         self.mediaItem = mediaItem
         super.init (name: name, itemType: itemType, playlistDb: playlistDb)
     }

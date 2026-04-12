@@ -22,6 +22,10 @@ public let ALL_SHARED_PLAYLIST_DESCRIPTION = "All Songs shared with User"
 public let ALL_EMBEDDED_PLAYLIST_NAME = "All"
 public let ALL_EMBEDDED_PLAYLIST_DESCRIPTION = "All Songs Embedded in App"
 
+public let APPLE_MUSIC_ITEM_TYPE = "Apple Music"
+public let USER_ITEM_TYPE = "User"
+public let LOCAL_ITEM_TYPE = "Local"
+
 // Common audio extensions
 public let SUPPORTED_AUDIO_EXTENSIONS: Set<String> = [
     // Natively supported by AVFoundation

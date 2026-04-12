@@ -16,10 +16,14 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
     // private var audioPlayerManager: AVAudioPlayerManager
     private var audioPlayerManager: AVAudioEnginePlayerManager
 
-    public init (name: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
+    public override init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
         self.audioPlayerManager = AVAudioEnginePlayerManager (fileURL: url!)
-        super.init (name: name, itemType: "User", playlistDb: playlistDb, mediaItem: mediaItem)
+        super.init (name: name, itemType: itemType, mediaItem: mediaItem, playlistDb: playlistDb)
+    }
+    
+    override public func prepareToPlay () -> Bool {
+        return self.audioPlayerManager.prepareToPlay ()
     }
     
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {

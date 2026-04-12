@@ -26,11 +26,11 @@ public class FileURLPlayableItem: PlayableItem {
     private var playerManager: AVAudioEnginePlayerManager
 
     // "name" for FileURLPlayableItem is normally set to the base-name of the file.
-    public init (name: String, fileURL: URL, playlistDb: PlaylistDb?) {
+    public init (name: String, itemType: String, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
         // self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
         self.playerManager = AVAudioEnginePlayerManager (fileURL: fileURL)
-        super.init (name: name, itemType: "Local", playlistDb: playlistDb)
+        super.init (name: name, itemType: itemType, playlistDb: playlistDb)
         
         loadMetadata ()
     }
@@ -186,6 +186,10 @@ public class FileURLPlayableItem: PlayableItem {
         }
             
         metadata.printData ()
+    }
+    
+    override public func prepareToPlay () -> Bool {
+        self.playerManager.prepareToPlay ()
     }
     
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {

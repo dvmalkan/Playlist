@@ -106,7 +106,7 @@ public class FolderPlaylist: Playlist {
                                 if (fileString.hasSuffix (suffix)) {
                                     let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
                                                                                
-                                    let playableItem = FileURLPlayableItem (name:name, fileURL: fileURL, playlistDb: playlistDb)
+                                    let playableItem = FileURLPlayableItem (name:name, itemType: LOCAL_ITEM_TYPE, fileURL: fileURL, playlistDb: playlistDb)
                                     // let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb)
                                     let playable = Playable (playableItem: playableItem)
                                     playables.append (playable)

@@ -17,7 +17,7 @@ public class Playable: SetElement, Hashable, Identifiable {
     public let id = UUID ()
     public var name: String { playableItem.getName () }
     public var itemType: String { playableItem.itemType }
-    public let playableItem: PlayableItem
+    public private(set) var playableItem: PlayableItem
     
     // MatchDetails is set when processing an expression filter.
     // It stores details on how the Playable may have matched the expression filter.
@@ -41,6 +41,23 @@ public class Playable: SetElement, Hashable, Identifiable {
     // To conform with Hashable protocol
     public func hash (into hasher: inout Hasher) {
         hasher.combine(id)
+    }
+    
+    public func prepareToPlay () {
+        if self.playableItem.prepareToPlay () { return }
+        // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
+        // MediaControllerPlayableItem.
+        // This is a kludge to workaround the problem that MediaControllerPlayableItem::isDRM () does not always return
+        // the correct result.
+        // Background is that if the item isDRM, then we create a MediaControllerPlayableItem. MediaAudioPlayableItem
+        // does not work correctly. This is reflected in the return status of prepareToPlay () on the playableItem.
+        if let mediaAudioPlayableItem = self.playableItem as? MediaAudioPlayableItem {
+            let name = playableItem.getName ()
+            let mediaItem = mediaAudioPlayableItem.mediaItem
+            let playlistDb = playableItem.playlistDb
+            self.playableItem = MediaControllerPlayableItem (name:name, itemType: APPLE_MUSIC_ITEM_TYPE, mediaItem: mediaItem, playlistDb: playlistDb)
+            self.playableItem.prepareToPlay ()
+        }
     }
     
     public func play (userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {

@@ -462,7 +462,7 @@ public class PlayablesManager: ObservableObject {
         let eqBoosts = self.settings.eqBoosts
         let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
         if fromStart {
-            selectedListPlayable.playable.playAt (atTime: 0.0, audioSettings: audioSettings)
+            selectedListPlayable.playable.prepareToPlay ()
         }
             
         selectedListPlayable.playable.play (userInitiated: userInitiated, audioSettings: audioSettings)

@@ -16,7 +16,7 @@ enum MediaItemState {
 }
 
 // A PlayableItem that represents a audio item in the user's media library.
-// The audio item represents an audio data item may have be in Apple Music's library (possibly downloaded).
+// The audio item represents an audio data item that may have be in Apple Music's library (possibly downloaded).
 // Such an audio item can be digitally protected, if so then it may not have a URL.
 // The Item is played using an MPMusicPlayerController.
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
@@ -36,24 +36,21 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         }
     }
     
-    public init (name: String, playlistDb: PlaylistDb?, mediaItem: MPMediaItem) {
-        let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
-        super.init (name: name, itemType: type, playlistDb: playlistDb, mediaItem: mediaItem)
+    public override init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
+        // let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
+        super.init (name: name, itemType: itemType, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     
+    // If isDRM returns true, then the mediaItem is definitely a DRM item. But if it returns false,then it doesn't necessarily
+    // imply that the item is not a DRM item. Unfortunately there isn't a good way to correctly return false, without doing
+    // an expensive test. (see comment below).
     public static func isDRM (mediaItem: MPMediaItem) -> Bool {
-        let isCloudItem = mediaItem.isCloudItem
-        if isCloudItem {
-            return true
-        }
-        let isProtected = mediaItem.hasProtectedAsset
-        if isProtected {
-            return true
-        }
-        guard let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
+        if mediaItem.hasProtectedAsset { return true }
+        
+        guard let assetUrl = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
         
         // TBD: To Review: The following line is an expensive test. It also crashes for large datasets
-        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: url) == nil {
+        // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: assetURL) == nil {
             // return true
         // }
         
@@ -95,6 +92,13 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         AppLog.info ("Media Controller: Got notification - nowPlayingChange")
     }
     
+    override public func prepareToPlay () -> Bool {
+        let musicPlayer = getMusicPlayer ()
+        musicPlayer.currentPlaybackTime = 0
+        
+        return true
+    }
+    
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
         
@@ -122,7 +126,6 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     override public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
         let musicPlayer = getMusicPlayer ()
-        
         musicPlayer.currentPlaybackTime = atTime
     }
     

@@ -23,8 +23,7 @@ public class AVAudioEnginePlayerManager {
     private var audioFile: AVAudioFile?
     private var audioSettings: AudioSettings
     
-    private var currentFramePosition = AVAudioFramePosition (0.0)      // Set by pause () to determine from where to restart playing
-    private var playAtFromFrame = AVAudioFramePosition (0.0)        // Set by playAt () to store from where playing started
+    private var currentFramePosition = AVAudioFramePosition (0.0)
     
     private var engineSampleRate: Double = 0.0
     
@@ -156,15 +155,17 @@ public class AVAudioEnginePlayerManager {
     }
     
     // Setup self.audioFile, if needed
-    private func setupAudioFile () {
-        guard audioFile == nil else { return }
+    // return true if audioFile is already set, or successfully setup. Else return false
+    private func setupAudioFile () -> Bool {
+        guard audioFile == nil else { return true }
         
         do {
             self.audioFile = try AVAudioFile (forReading: fileURL)
+            return true
         } catch {
             AppLog.error ("Failed to read audio file: \(error)")
             self.audioFile = nil
-            return
+            return false
         }
         
     }
@@ -233,8 +234,8 @@ public class AVAudioEnginePlayerManager {
     //    ↓
     // Output Volume
     // Return True if new Engine setup, False if not
-    private func setupEngine () -> Bool {
-        guard engine == nil, playerNode == nil else { return false }
+    private func setupEngine () {
+        guard engine == nil, playerNode == nil else { return }
         
         // Create and attach audio engine components
         let newEngine = AVAudioEngine ()
@@ -305,8 +306,6 @@ public class AVAudioEnginePlayerManager {
         self.virtualBassUnit = newVirtualBassUnit
         
         applyAudioSettings (audioSettings: audioSettings)
-        
-        return true
     }
     
     // Invalidate current schedule generation and cancel playback; completions from the prior
@@ -314,8 +313,8 @@ public class AVAudioEnginePlayerManager {
     private func stopPlayerNode () {
         guard let playerNode else { return }
         scheduleStopToken &+= 1
-        playerNode.stop()
-        playerNode.reset()
+        playerNode.stop ()
+        playerNode.reset ()
     }
     
     private func completionHandler () {
@@ -325,13 +324,20 @@ public class AVAudioEnginePlayerManager {
         NotificationCenter.default.post (name: .finishedPlaying, object: nil)
     }
     
+    public func prepareToPlay () -> Bool {
+        // First ensure audio file is ready
+        if !setupAudioFile () { return false }
+        
+        setupEngine ()
+        
+        self.currentFramePosition = AVAudioFramePosition (0.0)
+
+        return true
+    }
+
     public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
         guard let playerNode else { return }
-        if playerNode.isPlaying {
-            return
-        }
-        // Ensure audio file is ready
-        setupAudioFile ()
+        if playerNode.isPlaying { return }
         
         playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
@@ -341,8 +347,6 @@ public class AVAudioEnginePlayerManager {
         if let audioSettings {
             self.audioSettings = audioSettings
         }
-        
-        let wasNewEngineSetup = setupEngine ()
         
         guard let engine, let playerNode, let audioFile else { return }
         
@@ -360,9 +364,7 @@ public class AVAudioEnginePlayerManager {
             startingFrame = audioFile.length - 1
         }
         
-        if !wasNewEngineSetup {        // If a new engine was setup, then we do not need to stop/reset the playerNode.
-            stopPlayerNode ()
-        }
+        stopPlayerNode ()
         
         // Capture the current generation token; the completion will only be honored if this matches
         // the token at completion time (i.e., no intervening stop/reset occurred).
@@ -384,20 +386,15 @@ public class AVAudioEnginePlayerManager {
         
         playerNode.play ()
         NotificationCenter.default.post (name: .avAudioEnginePlayer, object: nil)   // notification name defined in PlayerType
-        
-        self.playAtFromFrame = startingFrame
-        self.currentFramePosition = startingFrame
     }
     
     // PlayAt from atTime in seconds
     public func playAt (atTime: Double, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
-        setupAudioFile ()
-        
         guard let audioFile else { return }
         let fileSampleRate = audioFile.processingFormat.sampleRate
-        let playAtFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
-        
-        playAt (atFrame: playAtFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
+        self.currentFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
+
+        playAt (atFrame: self.currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
     public func isPlaying () -> Bool {
