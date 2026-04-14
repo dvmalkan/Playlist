@@ -60,21 +60,21 @@ public class PlaylistSettings {
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
-    public private(set) var sortStringMatchWeight: Double = 10  // Weight for string match in sorting
-    public private(set) var sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
-    public private(set) var sortLastPlayFactor: Double = 100    // Weight for "Play Count" property in sorting
-    public private(set) var sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
+    public let sortStringMatchWeight: Double = 10  // Weight for string match in sorting
+    public let sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
+    public let sortLastPlayFactor: Double = 100    // Weight for "Play Count" property in sorting
+    public let sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
-    public private(set) var sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
+    public let sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
     // Factor (0 -> 1) that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
     public private(set) var sortShuffleFactor: Double
     public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
     public private(set) var prioritizePlayHistory: Bool         // If true, then play history (such as playcount) is considered in sorting.
 
     // The following two variables control the songs & up-next list size in car play
-    public private(set) var maxCPSongsListSize = 500
-    public private(set) var maxCPUpNextListSize = 50
-
+    public let maxCPSongsListSize = 500
+    public let maxCPUpNextListSize = 50
+    
     private init (playlistDb: PlaylistDb? = nil) {
         self.playlistDb = playlistDb
         

@@ -26,6 +26,8 @@ public let APPLE_MUSIC_ITEM_TYPE = "Apple Music"
 public let USER_ITEM_TYPE = "User"
 public let LOCAL_ITEM_TYPE = "Local"
 
+public let DEBOUNCE_INTERVAL = 0.3
+
 // Common audio extensions
 public let SUPPORTED_AUDIO_EXTENSIONS: Set<String> = [
     // Natively supported by AVFoundation
