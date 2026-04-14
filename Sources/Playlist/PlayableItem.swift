@@ -23,6 +23,9 @@ public class PlayableItem {
     // Set access are through individual "set ()" functions.
     private var playCount: Int32?
     private var likeOrDislike: PlayableLikeOrDislike?
+    
+    // The last time the playable was played. Stored as a ISO 8601 string.
+    private var lastPlayTime: String?
 
     // URL is a readonly computed property, that sub-types are expected to implement
     public var url: URL? {
@@ -128,7 +131,7 @@ public class PlayableItem {
             
             self.playCount! += 1
             
-            try playlistDb?.setPlayableCount (playableName: self.name, count: self.playCount!)
+            try playlistDb?.updatePlayableCount (playableName: self.name, count: self.playCount!)
         } catch {
             AppLog.error ("Could not update PlayableItem playCount: \(error)")
         }
@@ -140,7 +143,7 @@ public class PlayableItem {
                 do {
                     self.likeOrDislike = try playlistDb.getPlayableLikeOrDislike (playableName: self.name)
                 } catch {
-                    AppLog.error ("Could ot get PlayableItem likeOrDislike: \(error)")
+                    AppLog.error ("Could not get PlayableItem likeOrDislike: \(error)")
                 }
             }
         }
@@ -172,7 +175,7 @@ public class PlayableItem {
         self.likeOrDislike = likeOrDislike
         
         do {
-            try playlistDb?.setPlayableLikeOrDislike (playableName: self.name, likeOrDislike: likeOrDislike)
+            try playlistDb?.updatePlayableLikeOrDislike (playableName: self.name, likeOrDislike: likeOrDislike)
         } catch {
             AppLog.error ("Could not set PlayableItem likeOrDislike: \(error)")
         }
@@ -184,5 +187,24 @@ public class PlayableItem {
     
     public func toggleDislike () {
         toggleLikeOrDislike (toggleLike: false)
+    }
+    
+    public  func getLastPlayTime () -> String? {
+        if self.lastPlayTime == nil {
+            if let playlistDb {
+                do {
+                    self.lastPlayTime = try playlistDb.getPlayableLastPlayTime (playableName: self.name)
+                } catch {
+                    AppLog.error ("Could not get PlayableItem LastPlayTime: \(error)")
+                }
+            }
+        }
+        
+        return self.lastPlayTime
+    }
+    
+    // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
+    public func set (lastPlayTime: String?) {
+        self.lastPlayTime = lastPlayTime
     }
 }

@@ -62,16 +62,48 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         return value
     }
     
+    // The recencyWeight calculates a penalty function p(t) as follows:
+    // p(t) = −pow (e,−t/τ)
+    // Where:
+    //  p(t) ∈ [−1,0]
+    //  when t = 0 then p = −1 (strong penalty)
+    //  when t → ∞ then p → 0
+    //      t = ~ 7 days then penalty ≈ negligible
+    //
+    //  | Time since played | p(t)    |
+    //  | ----------------- | ------- |
+    //  | Just now          | -1.0    |
+    //  | Few hours         | ~-0.8   |
+    //  | 1–2 days          | ~-0.4   |
+    //  | 1 week            | ~0.0    |
+    //  | Long ago          | 0.0     |
+    //  | ----------------- | ------- |
+    //
+    // The input lastPlayed is an optional ISO8601 date string.
+    private func recencyWeight (lastPlayed: String?) -> Double {
+        guard let lastPlayed = lastPlayed,
+              let lastPlayedDate = ISO8601DateFormatter ().date (from: lastPlayed) else { return 0.0 }
+
+        let timeInSeconds = Date ().timeIntervalSince (lastPlayedDate)
+        let tau = 2.5 * 24 * 3600.0
+
+        return -exp(-timeInSeconds / tau) // range: [-1, 0]
+    }
+    
     // Sort priority is based on:
     // (1) How well the Playable matched its filter string. The better the match, the higher the sort priority.
     // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it, by the appropriate weightage in Settings
     // (3) The Playable's playcount. The higher the count, the lower its sort priority.
+    // (4) The Playable's last play time. The more recent the playable's play time, the lower its sort priority.
     // The function returns two values - the shuffled sort priority and the unshuffled sort priority
     public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> (Double, Double) {
         let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
         
         var playCountWeight = 0.0
+        var lastPlayTimeWeight = 0.0
         if playlistSettings.prioritizePlayHistory {
+            // set playCountWeight to a base value. Then depending on the playCount value, reduce is accordingly.
+            // Thus higher playCount, lower its priority. Thereby surface up underplayed items.
             playCountWeight = playlistSettings.sortPlayCountWeight
             let playCountProperty = self.playable.playableItem.getProperty (property: .PlayCount)
             if let playCountProperty {
@@ -80,6 +112,10 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
                     playCountWeight = playlistSettings.sortPlayCountWeight / (playCount + 1)
                 }
             }
+            
+            let lastPlayTime = self.playable.playableItem.getLastPlayTime ()
+            lastPlayTimeWeight = recencyWeight (lastPlayed: lastPlayTime)
+            lastPlayTimeWeight = lastPlayTimeWeight * playlistSettings.sortLastPlayFactor
         }
         
         var likeDislikeWeight = 0.0
@@ -96,7 +132,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             }
         }
         
-        let unshuffledSortPriority = stringMatchWeight + playCountWeight + likeDislikeWeight
+        let unshuffledSortPriority = stringMatchWeight + playCountWeight + lastPlayTimeWeight + likeDislikeWeight
         
         // After calculating unshuffledSortPriority, we randomize it to generate a shuffle effect.
         let random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
@@ -260,3 +296,4 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         hasher.combine (playable.id)
     }
 }
+

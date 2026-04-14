@@ -12,7 +12,7 @@ import SQLite3
 import MyUtilLib
 
 fileprivate let APPLE_MUSIC_PLAYLIST_KEY_PREFIX = "**am**-"
-fileprivate let DATABASE_VERSION = 3
+fileprivate let DATABASE_VERSION = 4
 
 // An AppleMusicPlaylist key is prefixed, to allow an AppleMusicPlaylist to have the same name as a regular Playlist.
 // Prefixing the AppleMusicPlaylist's name (or key) distinguishes the database entry with that of a regular Playlist.
@@ -82,9 +82,10 @@ public class PlaylistDb {
     private let PLAYLIST_CREATE_TIME = "playlist_create_time"
     private let PLAYLIST_LAST_PLAY_TIME = "playlist_last_play_time"
     private let PLAYABLE_ID = "playable_id"
+    private let PLAYABLE_NAME = "playable_name"
     private let PLAYABLE_COUNT = "playable_count"
     private let PLAYABLE_LIKE_DISLIKE = "playable_like_dislike"
-    private let PLAYABLE_NAME = "playable_name"
+    private let PLAYABLE_LAST_PLAY_TIME = "playable_last_play_time"
     private let FILTER_EXPRESSION = "filter_expression"
     
     init (dbURL: URL) {
@@ -139,8 +140,10 @@ public class PlaylistDb {
                 }
                 if userVersion < 2 {
                     try alterToDbVersion2 ()
-                } else if userVersion < 3 { // The alterToDbVersion2 creates the PLAYLIST_ATTRIBUTE_TABLE with the appropriate columns.
+                } else if userVersion < 3 {
                     try alterToDbVersion3 ()
+                } else if userVersion < 4 {
+                    try alterToDbVersion4 ()
                 }
                 
                 // Set the user version to DATABASE_VERSION
@@ -198,6 +201,12 @@ public class PlaylistDb {
         try prepareAndRunStatement (sqlString: alterTableAddPlaylistCreateTimeSQL)
     }
 
+    private func alterToDbVersion4 () throws {
+        // In version 4, we add PLAYABLE_LAST_PLAY_TIME to CURRENT_MAIN_PLAYABLE_TABLE.
+        let alterTableAddPlayableLastPlayTimeSQL = "ALTER TABLE \(CURRENT_MAIN_PLAYABLE_TABLE) ADD COLUMN \(PLAYABLE_LAST_PLAY_TIME) TEXT;"
+        try prepareAndRunStatement (sqlString: alterTableAddPlayableLastPlayTimeSQL)
+    }
+
     private func createTables () throws {
         try createMainPlaylistTable ()
         try createMainPlayableTable ()
@@ -221,8 +230,6 @@ public class PlaylistDb {
     // Just runs a single step. Do not call for a query that expects multiple rows be processed.
     private func runStatement (statement: OpaquePointer?, normalReturn: Int32) throws {
         if sqlite3_step (statement) != normalReturn {
-            sqlite3_finalize (statement)
-            
             let errorMessage = String (cString: sqlite3_errmsg (db)!)
             throw ErrorPlaylistSQLite.CannotRunStatement (errorMessage)
         }
@@ -230,10 +237,9 @@ public class PlaylistDb {
     
     private func prepareAndRunStatement (sqlString: String, normalReturn: Int32 = SQLITE_DONE) throws {
         let statement = try prepareStatement (sqlString: sqlString)
-        try runStatement (statement: statement, normalReturn: normalReturn)
+        defer { sqlite3_finalize (statement) }
         
-        // Finalize deletes the "statement" to free associated resources
-        sqlite3_finalize (statement)
+        try runStatement (statement: statement, normalReturn: normalReturn)
     }
     
     private func bindText (statement: OpaquePointer?, valueIndex: Int, value: String) throws {
@@ -292,6 +298,8 @@ public class PlaylistDb {
     private func checkForMainPlayableTableV1 () throws -> Bool {
         let querySQL = "SELECT name FROM sqlite_master WHERE type='table' AND name='\(MAIN_PLAYABLE_TABLE)';"
         let queryStatement = try prepareStatement(sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         if sqlite3_step (queryStatement) == SQLITE_ROW {
             return true
         } else {
@@ -305,7 +313,7 @@ public class PlaylistDb {
         //  2. The Count - The number of times the Playable has been played to completion,
         //  3. The LikeOrDislike - A 3-state flag: 0 = Neither like or dislike (default state), 1 = Like, 2 = Dislike
         // The rowid of the table is implicitly the Playables's Persistent ID. The id of a deleted row is never reused.
-        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYABLE_TABLE_V2)(\(PLAYABLE_NAME) TEXT UNIQUE NOT NULL, \(PLAYABLE_COUNT) INTEGER DEFAULT 0, \(PLAYABLE_LIKE_DISLIKE) INTEGER DEFAULT 0);"
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(MAIN_PLAYABLE_TABLE_V2)(\(PLAYABLE_NAME) TEXT UNIQUE NOT NULL, \(PLAYABLE_COUNT) INTEGER DEFAULT 0, \(PLAYABLE_LIKE_DISLIKE) INTEGER DEFAULT 0, \(PLAYABLE_LAST_PLAY_TIME) TEXT);"
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
     
@@ -376,13 +384,13 @@ public class PlaylistDb {
         let insertSQL = "INSERT INTO \(MAIN_PLAYLIST_TABLE) (\(PLAYLIST_NAME), \(PLAYLIST_TYPE)) VALUES (?, ?);"
         
         let insertStatement = try prepareStatement (sqlString: insertSQL)
+        defer { sqlite3_finalize (insertStatement) }
+        
         try bindText (statement: insertStatement, valueIndex: 1, value: dbKey)
         try bindText (statement: insertStatement, valueIndex: 2, value: playlistType.rawValue)
         
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
         let playlistId = sqlite3_last_insert_rowid (db)
-        
-        sqlite3_finalize (insertStatement)
         
         return playlistId
     }
@@ -436,11 +444,11 @@ public class PlaylistDb {
         
         let querySQL = "SELECT rowid FROM \(MAIN_PLAYLIST_TABLE) WHERE \(PLAYLIST_NAME)='\(playlistName)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         
         let playlistId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
-        
-        sqlite3_finalize (queryStatement)
         return playlistId
     }
     
@@ -449,11 +457,11 @@ public class PlaylistDb {
         
         let querySQL = "SELECT \(PLAYLIST_NAME) FROM \(MAIN_PLAYLIST_TABLE) WHERE rowid='\(playlistId)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         
         let playlistName = try getPlaylistNameAt (statement: queryStatement, atIndex: 0)
-        
-        sqlite3_finalize (queryStatement)
         return playlistName
     }
     
@@ -471,7 +479,6 @@ public class PlaylistDb {
     
     private func getPlaylistNameAt (statement: OpaquePointer?, atIndex: Int32) throws -> String {
         guard let textValue = sqlite3_column_text (statement, atIndex) else {
-            sqlite3_finalize (statement)
             throw ErrorPlaylistSQLite.InvalidPlaylistName ("PlaylistPersistentName is missing or invalid")
         }
         return String (cString: textValue)
@@ -479,7 +486,6 @@ public class PlaylistDb {
     
     private func getPlaylistTypeAt (statement: OpaquePointer?, atIndex: Int32) throws -> PlaylistPersistentType? {
         guard let textValue = sqlite3_column_text (statement, atIndex) else {
-            sqlite3_finalize (statement)
             throw ErrorPlaylistSQLite.InvalidPlaylistType ("PlaylistPersistentType is missing or invalid")
         }
         let stringValue = String (cString: textValue)
@@ -502,9 +508,10 @@ public class PlaylistDb {
     private func checkPlaylistAttributeRowId (playlistId: Int64) throws -> Int64? {
         let querySQL = "SELECT rowid FROM \(PLAYLIST_ATTRIBUTE_TABLE) WHERE \(PLAYLIST_ID)='\(playlistId)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         if sqlite3_step (queryStatement) == SQLITE_ROW {
             let attributeRowId = getPlaylistAttributeRowIdAt (statement: queryStatement, atIndex: 0)
-            sqlite3_finalize (queryStatement)
             return attributeRowId
         } else {
             return nil
@@ -528,11 +535,11 @@ public class PlaylistDb {
             let insertSQL = "INSERT INTO \(PLAYLIST_ATTRIBUTE_TABLE) (\(PLAYLIST_ID), \(fieldName)) VALUES (?,?);"
             
             let insertStatement = try prepareStatement (sqlString: insertSQL)
+            defer { sqlite3_finalize (insertStatement) }
+            
             try bindInt64 (statement: insertStatement, valueIndex: 1, value: playlistId)
             try bindText (statement: insertStatement, valueIndex: 2, value: timeValue)
             try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
-            
-            sqlite3_finalize (insertStatement)
         }
         return timeValue
     }
@@ -547,7 +554,6 @@ public class PlaylistDb {
     
     private func getFilterExpressionAt (statement: OpaquePointer?, atIndex: Int32) throws -> String {
         guard let textValue = sqlite3_column_text (statement, atIndex) else {
-            sqlite3_finalize (statement)
             throw ErrorPlaylistSQLite.InvalidFilterExpression ("FilterExpression Value is missing or invalid")
         }
         return String (cString: textValue)
@@ -565,6 +571,8 @@ public class PlaylistDb {
         let querySQL = "SELECT \(PLAYABLE_NAME) FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE rowid=\(playableId)"
         
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         
         let playableName = try getPlayableNameAt (statement: queryStatement, atIndex: 0)
@@ -575,11 +583,11 @@ public class PlaylistDb {
         let querySQL = "SELECT \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE) WHERE rowid=\(playlistId)"
         
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         
         let playlistType = try getPlaylistTypeAt (statement: queryStatement, atIndex: 0)
-        
-        sqlite3_finalize (queryStatement)
         return playlistType
     }
     
@@ -617,18 +625,20 @@ public class PlaylistDb {
     private func getPlayableId (playableName: String) throws -> Int64 {
         let querySQL = "SELECT rowid FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         let playableId = getPlayableIdAt (statement: queryStatement, atIndex: 0)
-        sqlite3_finalize (queryStatement)
         return playableId
     }
     
     private func checkPlayableId (playableName: String) throws -> Int64? {
         let querySQL = "SELECT rowid FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         if sqlite3_step (queryStatement) == SQLITE_ROW {
             let playableId = getPlayableIdAt (statement: queryStatement, atIndex: 0)
-            sqlite3_finalize (queryStatement)
             return playableId
         } else {
             return nil
@@ -639,10 +649,10 @@ public class PlaylistDb {
         let insertSQL = "INSERT INTO \(CURRENT_MAIN_PLAYABLE_TABLE) (\(PLAYABLE_NAME)) VALUES (?);"
         
         let insertStatement = try prepareStatement (sqlString: insertSQL)
+        defer { sqlite3_finalize (insertStatement) }
+        
         try bindText (statement: insertStatement, valueIndex: 1, value: playableName)
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
-        
-        sqlite3_finalize (insertStatement)
     }
     
     private func getOrInsertPlayableId (playableName: String) throws -> Int64 {
@@ -661,22 +671,23 @@ public class PlaylistDb {
     public func getPlayableCount (playableName: String) throws -> Int32? {
         let querySQL = "SELECT \(PLAYABLE_COUNT) FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         if sqlite3_step (queryStatement) == SQLITE_ROW {
             let playableCount = getPlayableCountAt (statement: queryStatement, atIndex: 0)
-            sqlite3_finalize (queryStatement)
             return playableCount
         } else {
             return nil
         }
     }
     
-    public func setPlayableCount (playableName: String, count: Int32) throws {
+    public func updatePlayableCount (playableName: String, count: Int32) throws {
         let playableId = try getOrInsertPlayableId (playableName: playableName)
         let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_COUNT)='\(count)' WHERE rowid=\(playableId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
-        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+        defer { sqlite3_finalize (updateStatement) }
         
-        sqlite3_finalize (updateStatement)
+        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
     }
     
     private func getPlayableLikeOrDislikeAt (statement: OpaquePointer?, atIndex: Int32) -> PlayableLikeOrDislike? {
@@ -686,22 +697,51 @@ public class PlaylistDb {
     public func getPlayableLikeOrDislike (playableName: String) throws -> PlayableLikeOrDislike? {
         let querySQL = "SELECT \(PLAYABLE_LIKE_DISLIKE) FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         if sqlite3_step (queryStatement) == SQLITE_ROW {
             let likeOrDislike = getPlayableLikeOrDislikeAt (statement: queryStatement, atIndex: 0)
-            sqlite3_finalize (queryStatement)
             return likeOrDislike
         } else {
             return nil
         }
     }
     
-    public func setPlayableLikeOrDislike (playableName: String, likeOrDislike: PlayableLikeOrDislike) throws {
+    public func updatePlayableLikeOrDislike (playableName: String, likeOrDislike: PlayableLikeOrDislike) throws {
         let playableId = try getOrInsertPlayableId (playableName: playableName)
         let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_LIKE_DISLIKE)='\(likeOrDislike.rawValue)' WHERE rowid=\(playableId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
-        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+        defer { sqlite3_finalize (updateStatement) }
         
-        sqlite3_finalize (updateStatement)
+        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+    }
+    
+    public func getPlayableLastPlayTime (playableName: String) throws -> String? {
+        let querySQL = "SELECT \(PLAYABLE_LAST_PLAY_TIME) FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
+        if sqlite3_step (queryStatement) == SQLITE_ROW {
+            let lastPlayTime = getTimeFieldAt (statement: queryStatement, atIndex: 0)
+            return lastPlayTime
+        } else {
+            return nil
+        }
+    }
+    
+    public func updatePlayableLastPlayTime (playableName: String) throws -> String {
+        let now = Date ()
+        let formatter = ISO8601DateFormatter ()
+        // timeValue is a string in ISO 8601 format, such as "2024-10-10T12:34:56Z"
+        let timeValue = formatter.string (from: now)
+        
+        let playableId = try getOrInsertPlayableId (playableName: playableName)
+        if playableId <= 0 { return timeValue }     // returns the current time, even if the playlist does not exist.
+        
+        let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_LAST_PLAY_TIME)='\(timeValue)' WHERE rowid=\(playableId);"
+        try prepareAndRunStatement (sqlString: updateSQL)
+
+        return timeValue
     }
     
     public func addStaticPlaylistPlayable (dbKey: String, playableName: String) throws {
@@ -713,11 +753,11 @@ public class PlaylistDb {
             let insertSQL = "INSERT INTO \(STATIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYABLE_ID)) VALUES (?, ?);"
             
             let insertStatement = try prepareStatement (sqlString: insertSQL)
+            defer { sqlite3_finalize (insertStatement) }
+            
             try bindInt64 (statement: insertStatement, valueIndex: 1, value: playlistId)
             try bindInt64 (statement: insertStatement, valueIndex: 2, value: playableId)
             try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
-            
-            sqlite3_finalize (insertStatement)
             
             try commitTransaction ()
         } catch let error {
@@ -733,9 +773,9 @@ public class PlaylistDb {
         let deleteSQL = "DELETE FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID)='\(playlistId)' AND \(PLAYABLE_ID)='\(playableId)';"
         
         let deleteStatement = try prepareStatement (sqlString: deleteSQL)
-        try runStatement (statement: deleteStatement, normalReturn: SQLITE_DONE)
+        defer { sqlite3_finalize (deleteStatement) }
         
-        sqlite3_finalize (deleteStatement)
+        try runStatement (statement: deleteStatement, normalReturn: SQLITE_DONE)
     }
     
     // Delete a playable from the main playable table (represented by CURRENT_MAIN_PLAYABLE_TABLE) by its unique name
@@ -744,21 +784,21 @@ public class PlaylistDb {
         let deleteSQL = "DELETE FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE \(PLAYABLE_NAME)='\(playableName)';"
         
         let deleteStatement = try prepareStatement (sqlString: deleteSQL)
-        try runStatement( statement: deleteStatement, normalReturn: SQLITE_DONE)
+        defer { sqlite3_finalize (deleteStatement) }
         
-        sqlite3_finalize(deleteStatement)
+        try runStatement( statement: deleteStatement, normalReturn: SQLITE_DONE)
     }
     
     private func insertDynamicPlaylistRow (playlistId: Int64, basePlaylistId: Int64, filterExpression: String) throws {
         let insertSQL = "INSERT INTO \(DYNAMIC_PLAYLIST_TABLE) (\(PLAYLIST_ID), \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION)) VALUES (?, ?, ?);"
         
         let insertStatement = try prepareStatement (sqlString: insertSQL)
+        defer { sqlite3_finalize (insertStatement) }
+        
         try bindInt64 (statement: insertStatement, valueIndex: 1, value: playlistId)
         try bindInt64 (statement: insertStatement, valueIndex: 2, value: basePlaylistId)
         try bindText (statement: insertStatement, valueIndex: 3, value: filterExpression)
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
-        
-        sqlite3_finalize (insertStatement)
     }
     
     public func updateDynamicPlaylistFilterExpression (dbKey: String, filterExpression: String?) throws {
@@ -766,15 +806,16 @@ public class PlaylistDb {
         let filterExpression = filterExpression ?? ""
         let updateSQL = "UPDATE \(DYNAMIC_PLAYLIST_TABLE) SET \(FILTER_EXPRESSION)='\(filterExpression)' WHERE \(PLAYLIST_ID)=\(playlistId);"
         let updateStatement = try prepareStatement (sqlString: updateSQL)
-        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+        defer { sqlite3_finalize (updateStatement) }
         
-        sqlite3_finalize (updateStatement)
+        try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
     }
     
     private func loadStaticPlaylist (staticPlaylist: PersistentStaticPlaylist, playlistId: Int64, allPlaylist: Playlist) throws {
         let querySQL = "SELECT \(PLAYABLE_ID) FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
-        
+        defer { sqlite3_finalize (queryStatement) }
+
         while sqlite3_step (queryStatement) == SQLITE_ROW {
             let playableId = getPlayableIdAt (statement: queryStatement, atIndex: 0)
             let playableName = try getPlayableName (playableId: playableId)
@@ -787,6 +828,8 @@ public class PlaylistDb {
     private func loadDynamicPlaylist (dynamicPlaylist: PersistentDynamicPlaylist, playlistId: Int64, playlistDict: [Int64: Playlist], allPlaylist: Playlist) throws {
         let querySQL = "SELECT \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION) FROM \(DYNAMIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         let playlistBaseId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
         let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
@@ -800,6 +843,8 @@ public class PlaylistDb {
     private func loadAutoGeneratedPlaylist (autoGeneratedPlaylist: PersistentAutoGeneratedPlaylist, playlistId: Int64, playlistDict: [Int64: Playlist], allPlaylist: Playlist) throws {
         let querySQL = "SELECT \(PLAYLIST_BASE_ID), \(FILTER_EXPRESSION) FROM \(DYNAMIC_PLAYLIST_TABLE) WHERE \(PLAYLIST_ID) = \(playlistId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
         try runStatement (statement: queryStatement, normalReturn: SQLITE_ROW)
         let playlistBaseId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
         let filterExpression = try getFilterExpressionAt (statement: queryStatement, atIndex: 1)
@@ -815,7 +860,8 @@ public class PlaylistDb {
     private func loadPlaylistAttributes (playlist: Playlist, playlistId: Int64) throws -> (lastPlayTime: String?, createTime: String?) {
         let querySQL = "SELECT \(PLAYLIST_LAST_PLAY_TIME), \(PLAYLIST_CREATE_TIME) FROM \(PLAYLIST_ATTRIBUTE_TABLE) WHERE \(PLAYLIST_ID)='\(playlistId)';"
         let queryStatement = try prepareStatement (sqlString: querySQL)
-        
+        defer { sqlite3_finalize (queryStatement) }
+
         var createTime: String?
         var lastPlayTime: String?
         while sqlite3_step (queryStatement) == SQLITE_ROW {
@@ -831,7 +877,8 @@ public class PlaylistDb {
         
         let querySQL = "SELECT rowid, \(PLAYLIST_NAME), \(PLAYLIST_TYPE) FROM \(MAIN_PLAYLIST_TABLE);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
-        
+        defer { sqlite3_finalize (queryStatement) }
+
         // Round 1 - load all the playlists
         while sqlite3_step (queryStatement) == SQLITE_ROW {
             let playlistId = getPlaylistIdAt (statement: queryStatement, atIndex: 0)
@@ -898,4 +945,3 @@ public class PlaylistDb {
         return playlistNameDict
     }
 }
-

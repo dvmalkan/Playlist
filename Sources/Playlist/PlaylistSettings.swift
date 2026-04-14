@@ -62,6 +62,7 @@ public class PlaylistSettings {
     
     public private(set) var sortStringMatchWeight: Double = 10  // Weight for string match in sorting
     public private(set) var sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
+    public private(set) var sortLastPlayFactor: Double = 100    // Weight for "Play Count" property in sorting
     public private(set) var sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
     public private(set) var sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
