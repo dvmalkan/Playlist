@@ -9,6 +9,7 @@ import MediaPlayer
 import MyUtilLib
 
 #if os(iOS)
+// Like MPMusicPlaybackState, but with only three states.
 enum MediaItemState {
     case playing
     case paused
@@ -22,17 +23,19 @@ enum MediaItemState {
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 15, *)
 public class MediaControllerPlayableItem: MediaPlayableItem {
-    var inQueue = false
-    var itemState: MediaItemState = .stopped
-    var playbackTimer: Timer?
-    let middleTrack = 1
+    private var inQueue = false
+    private var itemState: MediaItemState = .stopped
+    private var playbackTimer: Timer?
+    private let middleTrack = 1
     private var didRegisterNotifications = false
+    private var lastObservedPlaybackState: MPMusicPlaybackState = .stopped
+
+    private var musicPlayer: MPMusicPlayerController { MPMusicPlayerController.applicationMusicPlayer }
 
     deinit {
         if didRegisterNotifications {
-            let musicPlayer = getMusicPlayer ()
             NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
-            musicPlayer.endGeneratingPlaybackNotifications()
+            musicPlayer.endGeneratingPlaybackNotifications ()
         }
     }
     
@@ -57,14 +60,9 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         return false
     }
     
-    private func getMusicPlayer () -> MPMusicPlayerController {
-        let musicPlayer = MPMusicPlayerController.applicationMusicPlayer
-        return musicPlayer
-    }
-    
     private func isNowPlayingItem () -> Bool {
-        let musicPlayer = getMusicPlayer ()
-        return mediaItem == musicPlayer.nowPlayingItem
+        guard let now = musicPlayer.nowPlayingItem else { return false }
+        return now.persistentID == mediaItem.persistentID
     }
     
     // Setup a queue of three "mediaitems". This allows us to detect when the user hits next or previous in
@@ -73,35 +71,32 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     // takes over the nowPlaying view and does not provide any notifications on state change. The timer function below
     // regenerates the necessary notifications by continuously polling the state of mediaitem that is playing.
     private func setQueue () {
-        let musicPlayer = getMusicPlayer ()
+        musicPlayer.shuffleMode = .off
+        musicPlayer.repeatMode = .none
         let mediaItemCollection = MPMediaItemCollection (items: [mediaItem, mediaItem, mediaItem])
         musicPlayer.setQueue (with: mediaItemCollection)
         inQueue = true
     }
     
     private func clearQueue () {
-        let musicPlayer = getMusicPlayer ()
         let mediaItemCollection = MPMediaItemCollection (items: [])
-        
         musicPlayer.setQueue (with: mediaItemCollection)
-                             
         inQueue = false
     }
     
     @objc func nowPlayingChanged () {
         AppLog.info ("Media Controller: Got notification - nowPlayingChange")
+        if !isNowPlayingItem() {
+            clearStopVariables()
+        }
     }
     
     override public func prepareToPlay () -> Bool {
-        let musicPlayer = getMusicPlayer ()
         musicPlayer.currentPlaybackTime = 0
-        
         return true
     }
     
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        let musicPlayer = getMusicPlayer ()
-        
         if !didRegisterNotifications {
             musicPlayer.beginGeneratingPlaybackNotifications ()
             NotificationCenter.default.addObserver (self, selector: #selector(nowPlayingChanged), name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
@@ -120,12 +115,12 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
             musicPlayer.play ()
         }
         itemState = .playing
+        lastObservedPlaybackState = musicPlayer.playbackState
         
         startPlaybackTimer ()
     }
     
     override public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
-        let musicPlayer = getMusicPlayer ()
         musicPlayer.currentPlaybackTime = atTime
     }
     
@@ -135,17 +130,17 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     override public func pause (userInitiated: Bool) {
         if !isNowPlayingItem () { return }
-        let musicPlayer = getMusicPlayer ()
         musicPlayer.pause ()
         itemState = .paused
+        lastObservedPlaybackState = musicPlayer.playbackState
     }
     
     private func clearStopVariables () {
         clearQueue ()
         stopPlaybackTimer ()
         itemState = .stopped
+        lastObservedPlaybackState = .stopped
         if didRegisterNotifications {
-            let musicPlayer = getMusicPlayer ()
             NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
             musicPlayer.endGeneratingPlaybackNotifications ()
             didRegisterNotifications = false
@@ -164,14 +159,13 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
             return 0
         }
         
-        let musicPlayer = getMusicPlayer ()
         return musicPlayer.currentPlaybackTime
     }
     
     // Start the playback tracking with a timer
     private func startPlaybackTimer () {
         if playbackTimer != nil { return }
-        playbackTimer = Timer.scheduledTimer (timeInterval: 1.0, target: self, selector: #selector (timerCallback), userInfo: nil, repeats: true)
+        playbackTimer = Timer.scheduledTimer (timeInterval: 1.0, target: self, selector: #selector(timerCallback), userInfo: nil, repeats: true)
     }
     
     // Stop the playback tracking
@@ -184,14 +178,13 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     // We simulate the notifications by checking status thru' a timer.
     // Raise status events.
     @objc private func timerCallback () {
-        let musicPlayer = getMusicPlayer ()
         let currentTime = musicPlayer.currentPlaybackTime
         let index = musicPlayer.indexOfNowPlayingItem
         let duration = self.getDuration ()
         let playbackState = musicPlayer.playbackState
-        
+
         // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
-        if currentTime + 1.1 >= duration {
+        if duration > 0 && currentTime + 1.1 >= duration {
             AppLog.info ("MediaController: Track finished or finishing.")
             self.clearStopVariables ()
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
@@ -203,11 +196,13 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
             AppLog.info ("MediaController: Next Track")
             self.clearStopVariables ()
             NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
-        } else if playbackState == .paused && self.itemState == .playing {
+        } else if playbackState == .paused && lastObservedPlaybackState != .paused {
             AppLog.info ("MediaController: Pausing")
+            lastObservedPlaybackState = .paused
             NotificationCenter.default.post (name: .mediaControllerPause, object: nil)
-        } else if playbackState == .playing && self.itemState == .paused {
+        } else if playbackState == .playing && lastObservedPlaybackState != .playing {
             AppLog.info ("MediaController: Playing")
+            lastObservedPlaybackState = .playing
             NotificationCenter.default.post (name: .mediaControllerPlay, object: nil)
         }
     }

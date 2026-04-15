@@ -336,9 +336,8 @@ public class AVAudioEnginePlayerManager {
     }
 
     public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        guard let playerNode else { return }
-        if playerNode.isPlaying { return }
-        
+        // guard let playerNode else { return }
+        // if playerNode.isPlaying { return }
         playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
