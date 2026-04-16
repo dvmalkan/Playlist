@@ -230,10 +230,10 @@ public class PlayablesManager: ObservableObject {
     
     private func updateIds () {
         guard let listPlayables else { return }
-        var id = 0
+        var positionID = 0
         for listPlayable in listPlayables {
-            listPlayable.id = id
-            id += 1
+            listPlayable.positionID = positionID
+            positionID += 1
         }
     }
     
@@ -251,14 +251,14 @@ public class PlayablesManager: ObservableObject {
         self.updateIds ()
     }
     
-    private func getOrCreateListPlayable (id: Int, playable: Playable) -> ListPlayable {
+    private func getOrCreateListPlayable (positionID: Int, playable: Playable) -> ListPlayable {
         var listPlayable = listPlayableDict[playable.id]
         if listPlayable != nil {
-            listPlayable!.id = id
+            listPlayable!.positionID = positionID
             return listPlayable!
         }
         
-        listPlayable = ListPlayable (id: id, playable: playable)
+        listPlayable = ListPlayable (positionID: positionID, playable: playable)
         listPlayableDict[playable.id] = listPlayable
         return listPlayable!
     }
@@ -287,10 +287,10 @@ public class PlayablesManager: ObservableObject {
             self.listPlayables = listPlayables
             return
         }
-        var id = 0
+        var positionID = 0
         for playable in playables {
-            let listPlayable = getOrCreateListPlayable (id: id, playable: playable)
-            id += 1
+            let listPlayable = getOrCreateListPlayable (positionID: positionID, playable: playable)
+            positionID += 1
             listPlayables.append (listPlayable)
         }
         
@@ -595,10 +595,10 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        var playId = selectedListPlayable.id
+        var playId = selectedListPlayable.positionID
         repeat {
             let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
-            if newId == selectedListPlayable.id { break }
+            if newId == selectedListPlayable.positionID { break }
             
             playId = newId
         } while !isExpanded (id: playId)
@@ -664,7 +664,7 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.id, listPlayables: listPlayables, groupBy: groupBy, playNext: playNext)
+        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.positionID, listPlayables: listPlayables, groupBy: groupBy, playNext: playNext)
         if playNext {
             setAndPlay (newListPlayable: listPlayables[newId])
             return

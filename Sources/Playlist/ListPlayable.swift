@@ -10,15 +10,17 @@ import Foundation
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
 //
 // Note:
-// 1. The id is not a fixed value. It changes depending on the position & number of the ListPlayable in its public ListPlayables array.
-//    The id essentially indicates the position of the ListPlayable in its public ListPlayables array.
+// 1. The positionID is not a fixed value. It changes depending on the position & number of the ListPlayable in its
+//    public ListPlayables array.
+//    The id indicates the position of the ListPlayable in its public ListPlayables array.
 // 2. The 'groupByPropertyValue' should not be required, since it is also stored by listPlayableGroup. But there is a
 //    sequencing issue here, since the 'groupByPropertyValue' is used to setup the listPlayableGroups. A better way to
 //    calculate the listPlayableGroups first & then setup the listPlayables from the groups. This will be done later.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class ListPlayable: Identifiable, Hashable, Equatable {
-    public var id: Int
+    public let stableID: UUID = UUID()
+    public var positionID: Int
     public let playable: Playable
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
@@ -30,8 +32,8 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public private(set) var unShuffledSortPriority: Double = 0.0
     public private(set) var groupBySortPriority: Double = 0.0   // The average of group's ListPlayables sort priority
 
-    public init (id: Int, playable: Playable) {
-        self.id = id
+    public init (positionID: Int, playable: Playable) {
+        self.positionID = positionID
         self.playable = playable
         self.groupByPropertyValue = nil
         self.listPlayableGroup = nil
@@ -95,6 +97,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     // (2) The Playable's Like/Dislike status. Like raises sort priority, Dislike lowers it, by the appropriate weightage in Settings
     // (3) The Playable's playcount. The higher the count, the lower its sort priority.
     // (4) The Playable's last play time. The more recent the playable's play time, the lower its sort priority.
+    // (5) If the Playable is currently playing. In which case, it is pushed all the way to the top.
     // The function returns two values - the shuffled sort priority and the unshuffled sort priority
     public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> (Double, Double) {
         let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
@@ -132,11 +135,18 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
             }
         }
         
-        let unshuffledSortPriority = stringMatchWeight + playCountWeight + lastPlayTimeWeight + likeDislikeWeight
+        var isPlayingWeight = 0.0
+        var random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
+        if playable.isPlaying () {
+            random = playlistSettings.sortShuffleUpperLimit
+            isPlayingWeight = playlistSettings.sortIsPlayingWeight
+        }
+        
+        let unshuffledSortPriority = stringMatchWeight + playCountWeight + lastPlayTimeWeight + likeDislikeWeight + isPlayingWeight
         
         // After calculating unshuffledSortPriority, we randomize it to generate a shuffle effect.
-        let random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
         let shuffledSortPriority = unshuffledSortPriority * random
+        
         return (unshuffledSortPriority, shuffledSortPriority)
     }
     
@@ -260,7 +270,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
                     groupBySortPriority = Double (groupListPlayables[0].groupByPropertyValue ?? "0.0") ?? 0.0
                 case .ByWeight:
                     // Calculate the groupByPlayCount for each group.
-                    // The groupBySortPriority is the minimum of its listPlayable's unshuffledSortPriority
+                    // The groupBySortPriority is the maximum of its listPlayable's unshuffledSortPriority
                     for listPlayable in groupListPlayables {
                         if groupBySortPriority < listPlayable.unShuffledSortPriority {
                             groupBySortPriority = listPlayable.unShuffledSortPriority
@@ -268,7 +278,10 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
                     }
                 }
                 // We randomize groupBySortPriority to generate a shuffle effect.
-                let random = Double.random (in: settings.sortShuffleLowerLimit...settings.sortShuffleUpperLimit)
+                var random = Double.random (in: settings.sortShuffleLowerLimit...settings.sortShuffleUpperLimit)
+                if groupBySortPriority == settings.sortIsPlayingWeight {
+                    random = settings.sortShuffleUpperLimit
+                }
                 groupBySortPriority = groupBySortPriority * random
                 
                 for groupListPlayable in groupListPlayables {
@@ -286,14 +299,15 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         }
     }
     
+    // Equality and hashing are based on a stable row identity (stableID) so that SwiftUI List selection remains stable across re-evaluations, even when positionID changes or multiple rows wrap the same Playable.
     // To conform with Equatable protocol
     public static func == (lhs: ListPlayable, rhs: ListPlayable) -> Bool {
-        return lhs.playable.id == rhs.playable.id
+        return lhs.stableID == rhs.stableID
     }
 
     // To conform with Hashable protocol
     public func hash (into hasher: inout Hasher) {
-        hasher.combine (playable.id)
+        hasher.combine (stableID)
     }
 }
 

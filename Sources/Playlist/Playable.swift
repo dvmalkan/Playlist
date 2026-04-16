@@ -14,7 +14,7 @@ import SetExpression
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class Playable: SetElement, Hashable, Identifiable {
-    public let id = UUID ()
+    public var id: UUID
     public var name: String { playableItem.getName () }
     public var itemType: String { playableItem.itemType }
     public private(set) var playableItem: PlayableItem
@@ -24,11 +24,13 @@ public class Playable: SetElement, Hashable, Identifiable {
     public var matchDetails: MatchDetails?
 
     public init (playableItem: PlayableItem) {
+        self.id = UUID ()
         self.playableItem = playableItem
     }
     
     // Copy constructor. It is a shallow copy, does not copy PlayableItem
     public init (playable: Playable) {
+        self.id = playable.id
         self.playableItem = playable.playableItem
         self.matchDetails = playable.matchDetails
     }

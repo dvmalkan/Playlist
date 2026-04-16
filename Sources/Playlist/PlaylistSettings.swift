@@ -60,10 +60,11 @@ public class PlaylistSettings {
     
     public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
-    public let sortStringMatchWeight: Double = 10  // Weight for string match in sorting
-    public let sortPlayCountWeight: Double = 10    // Weight for "Play Count" property in sorting
-    public let sortLastPlayFactor: Double = 100    // Weight for "Play Count" property in sorting
-    public let sortLikeDislikeWeight: Double = 25  // Weight for "Like"/"Dislike" property in sorting
+    public let sortStringMatchWeight: Double = 10   // Weight for string match in sorting
+    public let sortPlayCountWeight: Double = 10     // Weight for "Play Count" property in sorting
+    public let sortLastPlayFactor: Double = 100     // Weight for "Play Count" property in sorting
+    public let sortLikeDislikeWeight: Double = 25   // Weight for "Like"/"Dislike" property in sorting
+    public let sortIsPlayingWeight: Double = 500    // Weight for a playable that is playing in sorting
     public private(set) var sortShuffleLowerLimit: Double = 0.0 // Lower limit for "Shuffle" property in sorting
     public let sortShuffleUpperLimit: Double = 1.0 // Upper limit for "Shuffle" property in sorting
     // Factor (0 -> 1) that defines how much "Shuffle" property is considered in sorting. This value affects the lower limit only for now.
