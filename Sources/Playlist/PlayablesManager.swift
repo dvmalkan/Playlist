@@ -253,14 +253,16 @@ public class PlayablesManager: ObservableObject {
     
     private func getOrCreateListPlayable (positionID: Int, playable: Playable) -> ListPlayable {
         var listPlayable = listPlayableDict[playable.id]
-        if listPlayable != nil {
-            listPlayable!.positionID = positionID
-            return listPlayable!
+        if let listPlayable {
+            listPlayable.positionID = positionID
+            // Re-update listPlayable.playable - since the new playable can be a shallow copy of the original registered with listPlayable.
+            listPlayable.playable = playable
+            return listPlayable
         }
         
-        listPlayable = ListPlayable (positionID: positionID, playable: playable)
-        listPlayableDict[playable.id] = listPlayable
-        return listPlayable!
+        let newListPlayable = ListPlayable (positionID: positionID, playable: playable)
+        listPlayableDict[playable.id] = newListPlayable
+        return newListPlayable
     }
     
     private func getOrCreateListPlayableGroup (groupByPropertyValue: String?, from: Int, to: Int) -> ListPlayableGroup {
@@ -468,9 +470,9 @@ public class PlayablesManager: ObservableObject {
             
         selectedListPlayable.playable.play (userInitiated: userInitiated, audioSettings: audioSettings)
         self.updateIsPlaying ()
-        
+        self.updateNowPlayingInfo ()
+
         if self.previousListPlayable != self.selectedListPlayable || fromStart {
-            self.updateNowPlayingInfo ()
             self.updateLastPlayTime (listPlayable: self.previousListPlayable)
             self.previousListPlayable = self.selectedListPlayable
         }
@@ -703,8 +705,8 @@ public class PlayablesManager: ObservableObject {
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
 
         // Playback state (critical for OS play/pause button state)
-        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = self.isPlaying ? 1.0 : 0.0
-        nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+        // nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = self.isPlaying ? 1.0 : 0.0
+        // nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter

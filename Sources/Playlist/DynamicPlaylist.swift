@@ -74,7 +74,7 @@ public class DynamicPlaylist: Playlist {
 
         self.playables = playables.filter {
             let (result, matchDetails) = try! processor.evaluate (setElement: $0)
-            $0.matchDetails = MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true)
+            $0.set (matchDetails: MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true))
             return result
         }
         self.expressionPropertyNames = processor.getPropertyNamesFromExpression ()

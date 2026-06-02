@@ -21,7 +21,7 @@ import Foundation
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public let stableID: UUID = UUID()
     public var positionID: Int
-    public let playable: Playable
+    public var playable: Playable
     public var listPlayableGroup: ListPlayableGroup?
     public var isVisible: Bool = false
     

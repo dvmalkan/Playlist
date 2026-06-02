@@ -33,10 +33,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     private var musicPlayer: MPMusicPlayerController { MPMusicPlayerController.applicationMusicPlayer }
 
     deinit {
-        if didRegisterNotifications {
-            NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
-            musicPlayer.endGeneratingPlaybackNotifications ()
-        }
+        self.clearStopVariables ()
     }
     
     public override init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
@@ -79,15 +76,17 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     }
     
     private func clearQueue () {
+        musicPlayer.stop ()
         let mediaItemCollection = MPMediaItemCollection (items: [])
         musicPlayer.setQueue (with: mediaItemCollection)
         inQueue = false
     }
     
     @objc func nowPlayingChanged () {
-        AppLog.info ("Media Controller: Got notification - nowPlayingChange")
-        if !isNowPlayingItem() {
-            clearStopVariables()
+        AppLog.info ("MediaController: Got notification - nowPlayingChange")
+        if !isNowPlayingItem () {
+            clearStopVariables ()
+            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         }
     }
     
@@ -135,7 +134,9 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         lastObservedPlaybackState = musicPlayer.playbackState
     }
     
-    private func clearStopVariables () {
+    private func clearStopVariables (thruTimer: Bool = false) {
+        if self.itemState == .stopped { return }
+        
         clearQueue ()
         stopPlaybackTimer ()
         itemState = .stopped
@@ -144,6 +145,10 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
             NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
             musicPlayer.endGeneratingPlaybackNotifications ()
             didRegisterNotifications = false
+        }
+        if !thruTimer {
+            AppLog.info ("MediaController: Forcing finishedPlaying, even though it is not detected.")
+            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         }
     }
     
@@ -164,12 +169,14 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     // Start the playback tracking with a timer
     private func startPlaybackTimer () {
+        AppLog.info ("MediaController - Starting playbackTimer")
         if playbackTimer != nil { return }
         playbackTimer = Timer.scheduledTimer (timeInterval: 1.0, target: self, selector: #selector(timerCallback), userInfo: nil, repeats: true)
     }
     
     // Stop the playback tracking
     private func stopPlaybackTimer () {
+        AppLog.info ("MediaController - Stopping playbackTimer")
         playbackTimer?.invalidate ()
         playbackTimer = nil
     }
@@ -186,15 +193,15 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
         if duration > 0 && currentTime + 1.1 >= duration {
             AppLog.info ("MediaController: Track finished or finishing.")
-            self.clearStopVariables ()
+            self.clearStopVariables (thruTimer: true)
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         } else if index < self.middleTrack { // Previous Track
             AppLog.info ("MediaController: Previous Track")
-            self.clearStopVariables ()
+            self.clearStopVariables (thruTimer: true)
             NotificationCenter.default.post (name: .mediaControllerPlayPrevious, object: nil)
         } else if index > self.middleTrack { // Next Track
             AppLog.info ("MediaController: Next Track")
-            self.clearStopVariables ()
+            self.clearStopVariables (thruTimer: true)
             NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
         } else if playbackState == .paused && lastObservedPlaybackState != .paused {
             AppLog.info ("MediaController: Pausing")

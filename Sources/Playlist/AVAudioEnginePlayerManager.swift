@@ -370,17 +370,23 @@ public class AVAudioEnginePlayerManager {
         let stopToken = scheduleStopToken
         
         self.isScheduledCompletionExpected = true
-        playerNode.scheduleSegment (audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount (remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) { _ in
-            DispatchQueue.main.async {
-                // Main-thread classification: ignore completions from canceled generations, then consult expectation.
-                guard stopToken == self.scheduleStopToken else { return }
-                if self.isScheduledCompletionExpected {
-                    self.completionHandler()
-                    self.isScheduledCompletionExpected = false
-                } else {
-                    AppLog.info("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
-                }
+
+        // Define a main-queue handler that safely accesses self
+        let handleCompletionOnMain: () -> Void = { [weak self] in
+            guard let self = self else { return }
+            // Main-thread classification: ignore completions from canceled generations, then consult expectation.
+            guard stopToken == self.scheduleStopToken else { return }
+            if self.isScheduledCompletionExpected {
+                self.completionHandler ()
+                self.isScheduledCompletionExpected = false
+            } else {
+                AppLog.info ("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
             }
+        }
+
+        playerNode.scheduleSegment(audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount(remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) { _ in
+            // Do not capture `self` here; just enqueue the pre-defined main-queue closure.
+            OperationQueue.main.addOperation (handleCompletionOnMain)
         }
         
         playerNode.play ()

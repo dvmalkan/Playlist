@@ -7,6 +7,7 @@
 
 import Foundation
 import SetExpression
+import MyUtilLib
 
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
@@ -21,7 +22,7 @@ public class Playable: SetElement, Hashable, Identifiable {
     
     // MatchDetails is set when processing an expression filter.
     // It stores details on how the Playable may have matched the expression filter.
-    public var matchDetails: MatchDetails?
+    public private(set) var matchDetails: MatchDetails?
 
     public init (playableItem: PlayableItem) {
         self.id = UUID ()
@@ -30,6 +31,8 @@ public class Playable: SetElement, Hashable, Identifiable {
     
     // Copy constructor. It is a shallow copy, does not copy PlayableItem
     public init (playable: Playable) {
+        // Do not create a new playable id in shallow copy.
+        // Retain the original id to retain the fact that the playableItem did not change.
         self.id = playable.id
         self.playableItem = playable.playableItem
         self.matchDetails = playable.matchDetails
@@ -94,6 +97,10 @@ public class Playable: SetElement, Hashable, Identifiable {
         var matchedPropertySet: Set<String> = []
         matchedPropertySet.insert (playableProperty.rawValue)
         return matchedPropertySet
+    }
+    
+    public func set (matchDetails: MatchDetails?) {
+        self.matchDetails = matchDetails
     }
 
     // SetElement::evaluateAtomicOperand
