@@ -27,7 +27,6 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     private var itemState: MediaItemState = .stopped
     private var playbackTimer: Timer?
     private let middleTrack = 1
-    private var didRegisterNotifications = false
     private var lastObservedPlaybackState: MPMusicPlaybackState = .stopped
 
     private var musicPlayer: MPMusicPlayerController { MPMusicPlayerController.applicationMusicPlayer }
@@ -84,6 +83,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     
     @objc func nowPlayingChanged () {
         AppLog.info ("MediaController: Got notification - nowPlayingChange")
+        
         if !isNowPlayingItem () {
             clearStopVariables ()
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
@@ -96,15 +96,12 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     }
     
     override public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        if !didRegisterNotifications {
-            musicPlayer.beginGeneratingPlaybackNotifications ()
-            NotificationCenter.default.addObserver (self, selector: #selector(nowPlayingChanged), name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
-            didRegisterNotifications = true
-        }
-
         NotificationCenter.default.post (name: .mediaPlayer, object: nil)   // notification name defined in PlayerType
+        
         if !inQueue {
             setQueue ()
+            
+            musicPlayer.prepareToPlay ()
             musicPlayer.play ()
             // Skip to next to play the middle track in the queue.
             // We have a queue of three mediaitems.  By playing the middle item of the queue,
@@ -134,22 +131,13 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         lastObservedPlaybackState = musicPlayer.playbackState
     }
     
-    private func clearStopVariables (thruTimer: Bool = false) {
+    private func clearStopVariables () {
         if self.itemState == .stopped { return }
         
         clearQueue ()
         stopPlaybackTimer ()
         itemState = .stopped
         lastObservedPlaybackState = .stopped
-        if didRegisterNotifications {
-            NotificationCenter.default.removeObserver (self, name: .MPMusicPlayerControllerNowPlayingItemDidChange, object: musicPlayer)
-            musicPlayer.endGeneratingPlaybackNotifications ()
-            didRegisterNotifications = false
-        }
-        if !thruTimer {
-            AppLog.info ("MediaController: Forcing finishedPlaying, even though it is not detected.")
-            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
-        }
     }
     
     override public func stop () {
@@ -193,15 +181,15 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
         if duration > 0 && currentTime + 1.1 >= duration {
             AppLog.info ("MediaController: Track finished or finishing.")
-            self.clearStopVariables (thruTimer: true)
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .finishedPlaying, object: nil)
         } else if index < self.middleTrack { // Previous Track
             AppLog.info ("MediaController: Previous Track")
-            self.clearStopVariables (thruTimer: true)
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .mediaControllerPlayPrevious, object: nil)
         } else if index > self.middleTrack { // Next Track
             AppLog.info ("MediaController: Next Track")
-            self.clearStopVariables (thruTimer: true)
+            self.clearStopVariables ()
             NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
         } else if playbackState == .paused && lastObservedPlaybackState != .paused {
             AppLog.info ("MediaController: Pausing")
