@@ -21,6 +21,8 @@ public enum PlayableProperty: String {
     case Title = "title"
     case Track = "track"
     case Year = "year"
+    case DiscCount = "discCount"
+    case DiscNumber = "discNumber"
 
     // Returns true if the property can be edited within a run of the music player.
     // A property is considered editable if it can be changed by the user. For example .Like can be set on a Playable by the user.

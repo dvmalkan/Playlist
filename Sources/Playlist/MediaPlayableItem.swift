@@ -64,6 +64,10 @@ public class MediaPlayableItem: PlayableItem {
         case .Year:
             guard let itemYearNumber = mediaItem.value (forProperty: "year") as? NSNumber else { return nil }
             return "\(itemYearNumber)"
+        case .DiscCount:
+            return "\(mediaItem.discCount)"
+        case .DiscNumber:
+            return "\(mediaItem.discNumber)"
         default:
             return super.getProperty(property: property)
         }

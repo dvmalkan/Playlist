@@ -320,11 +320,24 @@ public class PlayablesManager: ObservableObject {
         if groupBy != .Album { return nil }
         
         // For Album groupBy, the secondary property is Track.
-        var secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
-        if nil != secondaryValue && secondaryValue! == "0" {
-            secondaryValue = nil
+        let secondaryValue = listPlayable.playable.playableItem.getProperty (property: .Track)
+        guard let secondaryValue else { return nil }
+        if secondaryValue == "0" {
+            return nil
         }
-        return secondaryValue
+        
+        let discCountString = listPlayable.playable.playableItem.getProperty (property: .DiscCount)
+        guard let discCountString else { return secondaryValue }
+        
+        let discCount = Int (discCountString)
+        guard let discCount else { return secondaryValue }
+        
+        if discCount <= 1 { return secondaryValue }
+        
+        let discNumberString = listPlayable.playable.playableItem.getProperty (property: .DiscNumber)
+        guard let discNumberString else { return secondaryValue }
+        
+        return discNumberString + "-" + secondaryValue
     }
 
     // Update GroupByPropertyValues and Sort Priorities for listPlayable in listplaybles.
