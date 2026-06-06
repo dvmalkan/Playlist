@@ -49,7 +49,9 @@ public class CompoundPlaylist: Playlist {
         self.needsRefresh = true
     }
     
-    public override func getPlayables () -> [Playable]? {
+    
+    // Refresh only if required
+    public func refreshPlayables () {
         if self.needsRefresh {
             self.playables = []
             for childPlaylist in childPlaylists {
@@ -59,7 +61,10 @@ public class CompoundPlaylist: Playlist {
             }
             self.needsRefresh = false
         }
-        
+    }
+    
+    public override func getPlayables () -> [Playable]? {
+        self.refreshPlayables ()
         return self.playables
     }
     
