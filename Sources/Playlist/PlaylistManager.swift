@@ -155,6 +155,25 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         }
     }
     
+    // Clear all Apple Music Playlists that the user has deleted in the Apple Music App
+    public func clearDeletedAppleMusicPlaylists () throws {
+        guard let playlistDict else { return }
+        
+        var toDeletePlaylists = [AppleMusicPlaylist]()
+        for (_, playlist) in playlistDict {
+            if let appleMusicPlaylist = playlist as? AppleMusicPlaylist {
+                if appleMusicPlaylist.name == "" {
+                    toDeletePlaylists.append (appleMusicPlaylist)
+                }
+            }
+        }
+
+        for toDeletePlaylist in toDeletePlaylists {
+            try deletePlaylist (playlist: toDeletePlaylist)
+        }
+    }
+    
+
     // Low-level function to rename a playlist.
     private func renamePlaylistRaw (playlist: Playlist, oldName: String, newName: String, propagateChange: Bool = false) throws {
         if playlistDict == nil { return }
