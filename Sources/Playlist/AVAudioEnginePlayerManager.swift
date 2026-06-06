@@ -69,12 +69,8 @@ public class AVAudioEnginePlayerManager {
         let speakerType = audioSettings.speakerType
         let eqBoosts = audioSettings.eqBoosts
 
-        // AppLog.info ("Applying mode: \(audioLocation) for output: \(speakerType), boost factors = \(eqBoosts)")
-        
         var eqGains = EQGains ()
         eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
-        
-        // AppLog.info ("Got EQGain Values: \(eqGains)")
         
         eqUnit.bands[0].gain = eqGains.subBass
         eqUnit.bands[1].gain = eqGains.bass
@@ -244,7 +240,7 @@ public class AVAudioEnginePlayerManager {
         let newEQUnit = getAVAudioUnitEQ ()
 
         let newReverbUnit = AVAudioUnitReverb ()
-        logAudioUnit (audioUnit: newReverbUnit)
+        // logAudioUnit (audioUnit: newReverbUnit)
 
         // some defaults for reverb Unit
         newReverbUnit.loadFactoryPreset (.mediumRoom)

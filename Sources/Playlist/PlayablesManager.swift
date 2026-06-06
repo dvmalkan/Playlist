@@ -494,6 +494,7 @@ public class PlayablesManager: ObservableObject {
         
         if !didRegisterPlaybackObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPause), name: .mediaControllerPause, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayNext), name: .mediaControllerPlayNext, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayPrevious), name: .mediaControllerPlayPrevious, object: nil)
             didRegisterPlaybackObservers = true
