@@ -48,6 +48,15 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
+    public static func getSimplifiedName (name: String?) -> String? {
+        guard let name else { return nil }
+        
+        // Remove single and double quotes from title. They can potentially create confusion when storing in sqlite db
+        let simplifiedName = name.removeCharacters (from: "'\"")
+        
+        return simplifiedName
+    }
+    
     public func prepareToPlay () {
         if self.playableItem.prepareToPlay () { return }
         // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
