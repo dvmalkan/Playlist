@@ -101,8 +101,13 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     }
     
     // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
-    public func set (lastPlayTime: String?) {
+    public func set (lastPlayTime: String?, propagateChange: Bool = false) {
         self.lastPlayTime = lastPlayTime
+        
+        if propagateChange {
+            self.objectWillChange.send ()
+            NotificationCenter.default.post (name: .playlistLastPlayTimeChange, object: self)
+        }
     }
     
     public func getPlayableFor (playableName: String) -> Playable? {
@@ -206,4 +211,5 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
 
 public extension Notification.Name {
     static let playlistChange = Notification.Name ("playlistChange")
+    static let playlistLastPlayTimeChange = Notification.Name ("playlistLastPlayTimeChange")
 }

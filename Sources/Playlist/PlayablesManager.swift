@@ -804,8 +804,8 @@ public class PlayablesManager: ObservableObject {
         // Set the last play time for the playlist.
         let dbKey = lastPlaylist.getDbKey ()
         do {
-            let lastPlaylistPlayTime = try playlistDb?.updatePlaylistLastPlayTime (dbKey: dbKey)
-            lastPlaylist.set (lastPlayTime: lastPlaylistPlayTime)
+            let lastPlayTime = try playlistDb?.updatePlaylistLastPlayTime (dbKey: dbKey)
+            lastPlaylist.set (lastPlayTime: lastPlayTime, propagateChange: true)
         }
         catch {
             AppLog.error ("Error updating last play time for playlist: \(lastPlaylist.name): \(error)")

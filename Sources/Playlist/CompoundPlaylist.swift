@@ -9,7 +9,7 @@ import SwiftUI
 
 fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
 
-// A dynamic playlist represents a collection of child playlists. The playables returned a sum of the Playables of its individual playlists.
+// A playlist that represents a collection of child playlists. The playables returned a sum of the Playables of its individual playlists.
 // Initially, the compoundPlaylist is used to build AllPlaylist - as a collection of User Library Playlist and Shared Local Playlist. It is
 // helpful to keep these two playlists separate to be able to edit (add/remove) Shared Local Playlist and have AllPlaylist automatically
 // react to the // changes.
