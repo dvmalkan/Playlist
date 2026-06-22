@@ -138,9 +138,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     public func updateForSelectedChange (propagateChange: Bool = false) {
-        guard let selectedListPlayable = self.selectedListPlayable else {
-            return
-        }
+        guard let selectedListPlayable = self.selectedListPlayable else { return }
         
         if let isLikedValue = selectedListPlayable.playable.playableItem.getProperty (property: .Like), let isLiked = isLikedValue.bool {
             self.isLikedOrDisliked = isLiked ? .Like : .None
@@ -701,7 +699,7 @@ public class PlayablesManager: ObservableObject {
     
     // This is not relevant for MPMusicPlayerController. It has its own mind.
     // TBD: Move code into PlayableItem & then let each Item type decide to update accordingly.
-    public func updateNowPlayingInfo () {
+    private func updateNowPlayingInfo () {
         guard let selectedListPlayable else { return }
 
         // Merge with existing info so we don't lose fields (e.g., artwork) set previously
