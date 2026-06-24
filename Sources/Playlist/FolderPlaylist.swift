@@ -12,7 +12,7 @@ fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
 /// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder. For now, it is used to load all music files shared with the app.
 ///  These files are stored in a single folder managed by the app.
-/// The user cannot delete or a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
+/// The user cannot delete a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
 /// music file is also deleted.
 /// We can consider the following future enhancements to Playables in a FolderPlaylist:
 /// (1) Provide ways to add/edit properties. For now, properties need to be setup in the meta-data stored in the file.
@@ -38,11 +38,17 @@ public class FolderPlaylist: Playlist {
         try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, isLocal: true)
     }
     
-    public func refresh (propagateChange: Bool = false) {
+    // Setup FolderPlaylist to refresh its Playables list when new entries are added in the folder.
+    // The newURLs represent the new entries.
+    public func refreshOnChange (newURLs: [URL], propagateChange: Bool = false) {
         self.needsRefresh = true
         
+        // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the  newURLs passed thru'.
         if propagateChange {
             NotificationCenter.default.post (name: .playlistChange, object: self)
+            
+            let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURLs: newURLs)
+            NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
         }
     }
     
@@ -126,6 +132,22 @@ public class FolderPlaylist: Playlist {
         return playables
     }
 } // FolderPlaylist
+
+@available(macOS 12.0, *)
+@available(iOS 15.0, *)
+public struct FolderPlaylistChangeStruct {
+    public let folderPlaylist: FolderPlaylist
+    public let newURLs: [URL]
+    
+    public init(folderPlaylist: FolderPlaylist, newURLs: [URL]) {
+        self.folderPlaylist = folderPlaylist
+        self.newURLs = newURLs
+    }
+}
+
+public extension Notification.Name {
+    static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
+}
 
 /*
 @available(macOS 12.0, *)
