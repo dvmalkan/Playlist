@@ -10,8 +10,8 @@ import MyUtilLib
 
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
-/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder. For now, it is used to load all music files shared with the app.
-///  These files are stored in a single folder managed by the app.
+/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.
+/// It is used to load all music files shared with the app. These music files are stored in a single folder managed by the app.
 /// The user cannot delete a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
 /// music file is also deleted.
 /// We can consider the following future enhancements to Playables in a FolderPlaylist:
@@ -22,16 +22,16 @@ fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 public class FolderPlaylist: Playlist {
     
     private let url: URL
-    private var playlistDb: PlaylistDb
+    private var playlistDb: PlaylistDb?
     
     // Set this to true, if a music file was added or removed from the underlying folder.
     private var needsRefresh: Bool
 
     // For a FolderPlaylist, the URL represents the folder where the music files reside.
-    // The playlistDb is used to register the individual playables of the Playlist in the Db. Currently, the Playlist by itself
-    // is not persistent.
+    // The playlistDb (if not nil) is used to register the attributes of individual playables of the Playlist in the Db.
+    // Currently, the Playlist by itself is not persistent.
     // Description is optional when initializing.
-    public init (url: URL, playlistDb: PlaylistDb, name: String, description: String = "") throws {
+    public init (url: URL, playlistDb: PlaylistDb?, name: String, description: String = "") throws {
         self.url = url
         self.playlistDb = playlistDb
         self.needsRefresh = true
@@ -69,34 +69,35 @@ public class FolderPlaylist: Playlist {
         // The playable should be fileURLPlayableItem
         guard let fileURLPlayableItem = playable.playableItem as? FileURLPlayableItem else { return false }
         
-        // First check is playable is in self
-        if let index = playables.firstIndex (of: playable) {
-            // Build the file URL using the playable's name. Assumes name equals filename (no extension handling).
-            let fileURL = fileURLPlayableItem.fileURL
-            do {
-                try FileManager.default.removeItem (at: fileURL)
-                
-                // Update in-memory cache
-                self.playables?.remove (at: index)
-                
+        // First check if playable is in self
+        guard let index = playables.firstIndex (of: playable) else { return false }
+        
+        let fileURL = fileURLPlayableItem.fileURL // fileURL equals filename (no extension handling).
+        do {
+            try FileManager.default.removeItem (at: fileURL)
+            
+            // Update in-memory cache
+            self.playables?.remove (at: index)
+            
+            if let playlistDb {
                 do {
-                    try self.playlistDb.deletePlayable (playableName: playable.name)
+                    try playlistDb.deletePlayable (playableName: playable.name)
                 } catch {
                     // If delete from playlistDb fails, then do nothing
                 }
-                
-                // Mark for refresh and notify listeners
-                NotificationCenter.default.post (name: .playlistChange, object: self)
-                return true
-            } catch {
-                AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
-                return false
             }
+            
+            // Mark for refresh and notify listeners
+            self.needsRefresh = true
+            NotificationCenter.default.post (name: .playlistChange, object: self)
+            return true
+        } catch {
+            AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
+            return false
         }
-        return false
     }
     
-    public static func loadFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
+    private static func loadFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
         var playables = [Playable] ()
         
         do {
@@ -113,7 +114,6 @@ public class FolderPlaylist: Playlist {
                                     let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
                                                                                
                                     let playableItem = FileURLPlayableItem (name:name, itemType: LOCAL_ITEM_TYPE, fileURL: fileURL, playlistDb: playlistDb)
-                                    // let playableItem = MediaControllerPlayableItem (name:name, playlistDb: playlistDb)
                                     let playable = Playable (playableItem: playableItem)
                                     playables.append (playable)
                                     
@@ -131,8 +131,48 @@ public class FolderPlaylist: Playlist {
         
         return playables
     }
-} // FolderPlaylist
 
+    // Import file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
+    // Return destination URL, if import is successful, else nil.
+    public static func importURL (sourceURL: URL, destinationFolderURL: URL) -> URL? {
+        let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
+        let fileManager = FileManager.default
+        
+        // TBD: Need to review what the following block does
+        if sourceURL.startAccessingSecurityScopedResource () {
+            do {
+                sourceURL.stopAccessingSecurityScopedResource ()
+            }
+        }
+        
+        do {
+            // Remove existing file if it exists
+            try fileManager.removeItem (at: destinationURL)
+        } catch {
+            // No existing file found or error removing existing file.
+            // Nothing to do ..
+        }
+        
+        
+        // Copy the file to the Documents directory
+        do {
+            do {
+                // If source file may already be inside sandbox
+                try FileManager.default.moveItem (at: sourceURL, to: destinationURL)
+            } catch {
+                // If move fails, then copy
+                try FileManager.default.copyItem (at: sourceURL, to: destinationURL)
+            }
+            
+            AppLog.info ("Audio file successfully acquired by \(destinationURL)")
+            return destinationURL
+        } catch {
+            AppLog.error ("Error importing file: \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+} // FolderPlaylist
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public struct FolderPlaylistChangeStruct {

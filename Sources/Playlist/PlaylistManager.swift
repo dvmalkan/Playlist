@@ -20,7 +20,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
     
     public private(set) var allPlaylist: Playlist
     //  Represents all shared music items. This Playlist is extracted from allPlaylist
-    public private(set) var sharedPlaylist: FolderPlaylist?
+    public private(set) var localPlaylist: FolderPlaylist?
     
     private let settings: PlaylistSettings
     private var playlistDb: PlaylistDb?
@@ -41,7 +41,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
 
     private init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
-        self.sharedPlaylist = nil
+        self.localPlaylist = nil
         self.settings = settings
         self.playlistDb = playlistDb
         try! self.playlistDb?.openOrCreate ()
@@ -52,8 +52,7 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)
         
-        self.sharedPlaylist = extractSharedPlaylist (allPlaylist: allPlaylist)
-        self.settings.set (sharedPlaylist: self.sharedPlaylist)
+        self.localPlaylist = extractLocalPlaylist (allPlaylist: allPlaylist)
     }
     
     @discardableResult
@@ -69,14 +68,12 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         return sharedInstance!
     }
     
-    private func extractSharedPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
+    private func extractLocalPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
         let compoundPlaylist = allPlaylist as? CompoundPlaylist
-        if let compoundPlaylist {
-            for childPlaylist in compoundPlaylist.childPlaylists {
-                let folderPlaylist = childPlaylist as? FolderPlaylist
-                if let folderPlaylist {
-                    return folderPlaylist
-                }
+        guard let compoundPlaylist else { return nil }
+        for childPlaylist in compoundPlaylist.childPlaylists {
+            if let folderPlaylist = childPlaylist as? FolderPlaylist, folderPlaylist.name == LOCAL_PLAYLIST_NAME  {
+                return folderPlaylist
             }
         }
         return nil
