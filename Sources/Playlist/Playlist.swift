@@ -110,11 +110,11 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         }
     }
     
-    public func getPlayableFor (playableName: String) -> Playable? {
+    public func getPlayableFor (playableKey: PlayableKey) -> Playable? {
         guard let playables else { return nil }
         
         for playable in playables {
-            if playable.name == playableName {
+            if playable.matchesKey (playableKey: playableKey) {
                 return playable
             }
         }
@@ -123,7 +123,7 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     }
     
     public func hasPlayable (playable: Playable) -> Bool {
-        return getPlayableFor (playableName: playable.name) != nil
+        return getPlayableFor (playableKey: playable.key) != nil
     }
 
     public func getImage () -> Image? {

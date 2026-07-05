@@ -29,5 +29,5 @@ public enum ErrorPlaylistSQLite: Error {
     case InvalidPlaylistName(String)
     case InvalidPlaylistType(String)
     case InvalidFilterExpression(String)
-    case InvalidPlayableName(String)
+    case InvalidPlayableKey(String)
 }

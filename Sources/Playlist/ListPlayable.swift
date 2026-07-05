@@ -216,7 +216,9 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         
         if comparisonResult == ComparisonResult.orderedSame {
             // Finally compare the playable names.
-            comparisonResult = listPlayable0.playable.name.localizedCaseInsensitiveCompare (listPlayable1.playable.name)
+            let title0 = listPlayable0.playable.playableItem.getTitle ()
+            let title1 = listPlayable1.playable.playableItem.getTitle ()
+            comparisonResult = title0.localizedCaseInsensitiveCompare (title1)
         }
         
         return comparisonResult

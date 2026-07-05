@@ -13,7 +13,7 @@ public enum PlayableProperty: String {
     case Composer = "composer"
     case Dislike = "dislike"
     case Genre = "genre"
-    case ItemType = "itemtype"
+    case UserSource = "usersource"
     case Language = "language"
     case Like = "like"
     case Name = "name"
@@ -33,7 +33,7 @@ public enum PlayableProperty: String {
     
     // Get all PlayableProperty's that can be matched against a simple "value" expression
     static func getAllForSetExpression () -> [PlayableProperty] {
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .ItemType, .Language, .Title, .Track]
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .UserSource, .Language, .Title, .Track]
     }
     
     // Get all PlayableProperty's that can be matched against a range
@@ -43,7 +43,7 @@ public enum PlayableProperty: String {
     
     // Get all PlayableProperty's that can be matched against propertyname:value expression
     static func getAllForPropertySetExpression () -> [PlayableProperty] {
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .ItemType, .Language, .Title, .Track]
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track]
     }
 }
 

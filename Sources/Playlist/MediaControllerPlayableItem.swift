@@ -23,6 +23,8 @@ enum MediaItemState {
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 15, *)
 public class MediaControllerPlayableItem: MediaPlayableItem {
+    public override var userSource: PlayableLibrarySource { return .APPLE_USER_LIBRARY }
+    
     private var inQueue = false
     private var itemState: MediaItemState = .stopped
     private var playbackTimer: Timer?
@@ -35,9 +37,8 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         self.clearStopVariables ()
     }
     
-    public override init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
-        // let type = Self.isDRM (mediaItem: mediaItem) ? "Apple Music" : "User Library"
-        super.init (name: name, itemType: itemType, mediaItem: mediaItem, playlistDb: playlistDb)
+    public override init (playableKey: PlayableKey, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
+        super.init (playableKey: playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     
     // If isDRM returns true, then the mediaItem is definitely a DRM item. But if it returns false,then it doesn't necessarily
@@ -46,9 +47,12 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     public static func isDRM (mediaItem: MPMediaItem) -> Bool {
         if mediaItem.hasProtectedAsset { return true }
         
-        guard let assetUrl = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
-        
+        if mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL != nil {
+            return true
+        }
+
         // TBD: To Review: The following line is an expensive test. It also crashes for large datasets
+        // guard let assetUrl = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL else { return true }
         // if AVAudioPlayerManager.createAVAudioPlayer (fileURL: assetURL) == nil {
             // return true
         // }

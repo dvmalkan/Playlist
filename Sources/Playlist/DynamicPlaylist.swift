@@ -165,7 +165,7 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
             throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
         }
         
-        let persistentID = try playlistDb.saveDynamicPlaylist (dbKey: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+        let persistentID = try playlistDb.saveDynamicPlaylist (dbKey: name, basePlaylistRowId: basePlaylistId, filterExpression: filterExpression)
         self.set (persistentID: persistentID)
         
         let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)

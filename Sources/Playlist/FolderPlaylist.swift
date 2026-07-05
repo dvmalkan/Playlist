@@ -52,12 +52,21 @@ public class FolderPlaylist: Playlist {
         }
     }
     
-    public override func getPlayables () -> [Playable]? {
+    private func refreshIfNeeded () {
         if self.needsRefresh {
             self.playables = FolderPlaylist.loadFromURL (folderURL: url, playlistDb: playlistDb)
             self.needsRefresh = false
         }
+    }
+    
+    public override func getPlayables () -> [Playable]? {
+        self.refreshIfNeeded ()
         return self.playables
+    }
+    
+    public override func getPlayableFor (playableKey: PlayableKey) -> Playable? {
+        self.refreshIfNeeded ()
+        return super.getPlayableFor (playableKey: playableKey)
     }
     
     // Delete has the effect of deleting the music file associated with the Playable from the URL.
@@ -81,7 +90,7 @@ public class FolderPlaylist: Playlist {
             
             if let playlistDb {
                 do {
-                    try playlistDb.deletePlayable (playableName: playable.name)
+                    try playlistDb.deletePlayable (playableKey: playable.key)
                 } catch {
                     // If delete from playlistDb fails, then do nothing
                 }
@@ -95,6 +104,19 @@ public class FolderPlaylist: Playlist {
             AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
             return false
         }
+    }
+    
+    private static func baseFilePathName (for fileURL: URL, in folderURL: URL) -> String? {
+        let filePath = fileURL.standardizedFileURL.path
+        var folderPath = folderURL.standardizedFileURL.path
+
+        if !folderPath.hasSuffix("/") {
+            folderPath += "/"
+        }
+
+        guard filePath.hasPrefix (folderPath) else { return nil }
+
+        return String (filePath.dropFirst (folderPath.count))
     }
     
     private static func loadFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
@@ -111,11 +133,13 @@ public class FolderPlaylist: Playlist {
                         if fileAttributes.isRegularFile! {
                             for suffix in SUPPORTED_AUDIO_EXTENSIONS {
                                 if (fileString.hasSuffix (suffix)) {
-                                    let name = fileURL.deletingPathExtension ().lastPathComponent // This preserves Unicode
-                                                                               
-                                    let playableItem = FileURLPlayableItem (name:name, itemType: LOCAL_ITEM_TYPE, fileURL: fileURL, playlistDb: playlistDb)
-                                    let playable = Playable (playableItem: playableItem)
-                                    playables.append (playable)
+                                    if let baseFilePathName = baseFilePathName (for: fileURL, in: folderURL) {
+                                        
+                                        let playableKey = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: baseFilePathName)
+                                        let playableItem = FileURLPlayableItem (playableKey:playableKey, fileURL: fileURL, playlistDb: playlistDb)
+                                        let playable = Playable (playableItem: playableItem)
+                                        playables.append (playable)
+                                    }
                                     
                                     // item with one suffix in suffixList found. Break out of the suffix loop. Go to next item
                                     break

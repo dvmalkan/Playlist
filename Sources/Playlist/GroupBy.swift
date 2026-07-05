@@ -45,7 +45,7 @@ public enum GroupBy: String, CaseIterable, Identifiable {
         case .Year:
             return PlayableProperty.Year
         case .Source:
-            return PlayableProperty.ItemType
+            return PlayableProperty.UserSource
         }
     }
     

@@ -19,34 +19,23 @@ public class FileURLPlayableItem: PlayableItem {
     var metadataFormat: MetadataFormat?
     var metadata: Metadata?
 
+    public override var userSource: PlayableLibrarySource { return .LOCAL_FOLDER_LIBRARY }
+    public override var url: URL? { return fileURL }
+    
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
     
     // private var playerManager: AVAudioPlayerManager
     private var playerManager: AVAudioEnginePlayerManager
 
-    // "name" for FileURLPlayableItem is normally set to the base-name of the file.
-    public init (name: String, itemType: String, fileURL: URL, playlistDb: PlaylistDb?) {
+    public init (playableKey: PlayableKey, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
         // self.playerManager = AVAudioPlayerManager (fileURL: fileURL)
         self.playerManager = AVAudioEnginePlayerManager (fileURL: fileURL)
-        super.init (name: name, itemType: itemType, playlistDb: playlistDb)
+        
+        super.init (playableKey: playableKey, playlistDb: playlistDb)
         
         loadMetadata ()
-    }
-    
-    
-    // For FileURLPlayableItem, we first look for the .Title property and return that as the name, if found.
-    override public func getName () -> String {
-        if let value = getMetadataProperty (property: .Title) {
-            return value
-        }
-        return super.getName ()
-        
-    }
-    
-    override public var url: URL? {
-        return fileURL
     }
     
 #if os(iOS)
@@ -81,10 +70,7 @@ public class FileURLPlayableItem: PlayableItem {
     override public func getProperty (property: PlayableProperty) -> String? {
         switch property {
         case .Name:
-            return self.getName ()
-            
-        case .ItemType:
-            return self.itemType
+            return self.getMetadataProperty (property: .Title)
         default:
             if let value = getMetadataProperty (property: property) {
                 return value
@@ -95,10 +81,7 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
     public func loadMetadata () {
-        if self.metadata != nil {
-            AppLog.info ("Metadata already loaded for item: \(self.getName ())")
-            return
-        }
+        if self.metadata != nil { return }
         
         guard let url = self.url else {
             AppLog.info ("URL for Metadata fail")
@@ -119,7 +102,7 @@ public class FileURLPlayableItem: PlayableItem {
 #endif
         
         if formats.count <= 0 {
-            AppLog.info ("No metadataformat for \(self.getName ())")
+            AppLog.info ("No metadataformat for \(self.playableKey.primaryID)")
             return
         }
         // Even though the formats array implies that there can be multiple data formats, we pick the first one found
@@ -135,13 +118,13 @@ public class FileURLPlayableItem: PlayableItem {
                 self.metadataFormat = MetadataFormat.mp4
                 formatFound = true
             default:
-                AppLog.error ("Unsupported metadataformat \(format) for \(self.getName ())")
+                AppLog.error ("Unsupported metadataformat \(format) for \(self.playableKey.primaryID)")
             }
             if formatFound { break }
         }
         
         if !formatFound {
-            AppLog.error ("Did not find a recognized metadataformat \(self.getName ())")
+            AppLog.error ("Did not find a recognized metadataformat \(self.playableKey.primaryID)")
             return
         }
         
@@ -181,7 +164,7 @@ public class FileURLPlayableItem: PlayableItem {
 
     private func printMetadata () {
         guard let metadata = self.metadata else {
-            AppLog.info ("MetadataDict not loaded for item \(self.getName ())")
+            AppLog.info ("MetadataDict not loaded for item \(self.playableKey.primaryID)")
             return
         }
             

@@ -250,7 +250,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func getOrCreateListPlayable (positionID: Int, playable: Playable) -> ListPlayable {
-        var listPlayable = listPlayableDict[playable.id]
+        let listPlayable = listPlayableDict[playable.id]
         if let listPlayable {
             listPlayable.positionID = positionID
             // Re-update listPlayable.playable - since the new playable can be a shallow copy of the original registered with listPlayable.
@@ -706,7 +706,7 @@ public class PlayablesManager: ObservableObject {
         var nowPlayingInfo = MPNowPlayingInfoCenter.default ().nowPlayingInfo ?? [String: Any]()
 
         // Static metadata
-        nowPlayingInfo[MPMediaItemPropertyTitle] = selectedListPlayable.playable.name
+        nowPlayingInfo[MPMediaItemPropertyTitle] = selectedListPlayable.playable.playableItem.getTitle ()
         nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty(property: .Album)
         nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty(property: .Artist)
 
@@ -730,10 +730,7 @@ public class PlayablesManager: ObservableObject {
         }
 #endif
 
-        // Assign on main thread for safety
-        DispatchQueue.main.async {
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
-        }
+        MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
     }
     
     public func isSelectedLikedImageName () -> String {
@@ -819,11 +816,11 @@ public class PlayablesManager: ObservableObject {
             // Update last play time of playable if current time is above the threshold time
             if playableCurrentTime > settings.playPreviousThreshold {
                 do {
-                    let lastPlayablePlayTime = try playlistDb?.updatePlayableLastPlayTime (playableName: playable.name)
+                    let lastPlayablePlayTime = try playlistDb?.updatePlayableLastPlayTime (playableKey: playable.key)
                     playableItem.set (lastPlayTime: lastPlayablePlayTime)
                 }
                 catch {
-                    AppLog.error ("Error updating last play time for playable: \(playable.name): \(error)")
+                    AppLog.error ("Error updating last play time for playable: \(playable.playableItem.getTitle ()): \(error)")
                 }
             }
         }

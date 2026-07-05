@@ -30,13 +30,11 @@ public class StaticPlaylist: Playlist {
     }
     
     public func removePlayable (playable: Playable) {
-        if self.playables == nil {
-            return
-        }
+        guard var playables else { return }
         
-        for index in 0..<self.playables!.count {
-            if playables![index].name == playable.name {
-                playables!.remove (at: index)
+        for index in 0..<playables.count {
+            if playables[index].matchesKey (playableKey: playable.key) {
+                playables.remove (at: index)
                 return
             }
         }
@@ -67,7 +65,7 @@ class PersistentStaticPlaylist: StaticPlaylist {
             if playables != nil {
                 let dbKey = self.getDbKey ()
                 for playable in playables! {
-                    try playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
+                    try playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableKey: playable.key)
                 }
             }
         }
@@ -81,10 +79,10 @@ class PersistentStaticPlaylist: StaticPlaylist {
     }
     
     override public func addPlayable (playable: Playable) {
-        super.addPlayable(playable: playable)
+        super.addPlayable (playable: playable)
         
         let dbKey = self.getDbKey ()
-        try! playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
+        try! playlistDb.addStaticPlaylistPlayable (dbKey: dbKey, playableKey: playable.key)
     }
     
     func addPlayableOnLoad (playable: Playable) {
@@ -95,6 +93,6 @@ class PersistentStaticPlaylist: StaticPlaylist {
         super.removePlayable(playable: playable)
         
         let dbKey = self.getDbKey ()
-        try! playlistDb.removeStaticPlaylistPlayable (dbKey: dbKey, playableName: playable.name)
+        try! playlistDb.removeStaticPlaylistPlayable (dbKey: dbKey, playableKey: playable.key)
     }
 }

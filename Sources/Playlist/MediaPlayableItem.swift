@@ -24,9 +24,9 @@ public class MediaPlayableItem: PlayableItem {
         return mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
     }
     
-    public init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
+    public init (playableKey: PlayableKey, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         self.mediaItem = mediaItem
-        super.init (name: name, itemType: itemType, playlistDb: playlistDb)
+        super.init (playableKey: playableKey, playlistDb: playlistDb)
     }
     
     public override func getUIImage () -> UIImage? {
@@ -51,12 +51,10 @@ public class MediaPlayableItem: PlayableItem {
             return mediaItem.composer
         case .Genre:
             return mediaItem.genre
-        case .ItemType:
-            return self.itemType
         case .Language:
             return nil // not supported by MPMediaItem
         case .Name:
-            return getName ()
+            return mediaItem.title
         case .Title:
             return mediaItem.title
         case .Track:
@@ -69,7 +67,7 @@ public class MediaPlayableItem: PlayableItem {
         case .DiscNumber:
             return "\(mediaItem.discNumber)"
         default:
-            return super.getProperty(property: property)
+            return super.getProperty (property: property)
         }
     }
     

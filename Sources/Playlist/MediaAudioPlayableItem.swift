@@ -13,13 +13,14 @@ import MyUtilLib
 // The Item is played using an AVAudioPlayer (of AVAudioPlayerManager), and thus needs to have an URL.
 @available(iOS 15, *)
 public class MediaAudioPlayableItem: MediaPlayableItem {
+    public override var userSource: PlayableLibrarySource { return .APPLE_USER_LIBRARY }
     // private var audioPlayerManager: AVAudioPlayerManager
     private var audioPlayerManager: AVAudioEnginePlayerManager
 
-    public override init (name: String, itemType: String, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
+    public override init (playableKey: PlayableKey, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
         let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
         self.audioPlayerManager = AVAudioEnginePlayerManager (fileURL: url!)
-        super.init (name: name, itemType: itemType, mediaItem: mediaItem, playlistDb: playlistDb)
+        super.init (playableKey: playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     
     override public func prepareToPlay () -> Bool {

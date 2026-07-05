@@ -11,7 +11,7 @@ import SetExpression
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-public class PlaylistManager: ObservableObject, PlayableProvider {
+public class PlaylistManager: ObservableObject {
     // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
     // It works since we restrict "set" access to a single R/W PlaylistView, with rest of the views having only R/O access.
     // As a result, concurrent R/O access should be safe. The concurrent access is through
@@ -411,10 +411,12 @@ public class PlaylistManager: ObservableObject, PlayableProvider {
         
     }
     
+    /*
     // Implementation of PlayableProvider
     func getPlayableFor (playableName: String) -> Playable? {
         return self.allPlaylist.getPlayableFor (playableName: playableName)
     }
+     */
 }
 
 public extension Notification.Name {

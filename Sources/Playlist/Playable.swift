@@ -16,9 +16,8 @@ import MyUtilLib
 @available(iOS 15.0, *)
 public class Playable: SetElement, Hashable, Identifiable {
     public var id: UUID
-    public var name: String { playableItem.getName () }
-    public var itemType: String { playableItem.itemType }
     public private(set) var playableItem: PlayableItem
+    public var key: PlayableKey { playableItem.playableKey }
     
     // MatchDetails is set when processing an expression filter.
     // It stores details on how the Playable may have matched the expression filter.
@@ -38,6 +37,11 @@ public class Playable: SetElement, Hashable, Identifiable {
         self.matchDetails = playable.matchDetails
     }
     
+    // if matchPrimary is false, then match with secondary.
+    public func matchesKey (playableKey: PlayableKey, matchPrimary: Bool = true) -> Bool {
+        return self.playableItem.matchesKey (playableKey: playableKey, matchPrimary: matchPrimary)
+    }
+    
     // To conform with Equatable protocol
     public static func == (lhs: Playable, rhs: Playable) -> Bool {
         return lhs.id == rhs.id
@@ -48,16 +52,17 @@ public class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public static func getSimplifiedName (name: String?) -> String? {
-        guard let name else { return nil }
+    public static func getSimplifiedTitle (title: String?) -> String? {
+        guard let title else { return nil }
         
         // Remove single and double quotes from title. They can potentially create confusion when storing in sqlite db
-        let simplifiedName = name.removeCharacters (from: "'\"")
+        let simplifiedTitle = title.removeCharacters (from: "'\"")
         
-        return simplifiedName
+        return simplifiedTitle
     }
     
     public func prepareToPlay () {
+#if os(iOS)
         if self.playableItem.prepareToPlay () { return }
         // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
         // MediaControllerPlayableItem.
@@ -66,12 +71,16 @@ public class Playable: SetElement, Hashable, Identifiable {
         // Background is that if the item isDRM, then we create a MediaControllerPlayableItem. MediaAudioPlayableItem
         // does not work correctly. This is reflected in the return status of prepareToPlay () on the playableItem.
         if let mediaAudioPlayableItem = self.playableItem as? MediaAudioPlayableItem {
-            let name = playableItem.getName ()
+            let playableKey = playableItem.playableKey
             let mediaItem = mediaAudioPlayableItem.mediaItem
             let playlistDb = playableItem.playlistDb
-            self.playableItem = MediaControllerPlayableItem (name:name, itemType: APPLE_MUSIC_ITEM_TYPE, mediaItem: mediaItem, playlistDb: playlistDb)
+            self.playableItem = MediaControllerPlayableItem (playableKey:playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
             self.playableItem.prepareToPlay ()
         }
+#endif
+#if os(macOS)
+        self.playableItem.prepareToPlay ()
+#endif
     }
     
     public func play (userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
