@@ -44,7 +44,6 @@ public class PlaylistManager: ObservableObject {
         self.localPlaylist = nil
         self.settings = settings
         self.playlistDb = playlistDb
-        try! self.playlistDb?.openOrCreate ()
         
         // Load the playlists from the database
         try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist, loadAppleMusicPlaylists: settings.loadAppleMusic)

@@ -78,6 +78,12 @@ public class PlayableKey {
         self.secondaryID = Playable.getSimplifiedTitle (title: mediaItem.title)
     }
     
+    public init (playableKey: PlayableKey) {
+        self.dbSource = playableKey.dbSource
+        self.primaryID = playableKey.primaryID
+        self.secondaryID = playableKey.secondaryID
+    }
+    
     // Parses 'dbPrimaryKey' into dbSource & primaryID. The dbPrimaryKey syntax is **X**-primaryID, when X = dbSource enum.
     private static func parse (dbPrimaryKey: String) -> (dbSource: PlayableDbSource?, primaryID: String) {
         for dbSource in PlayableDbSource.allCases {

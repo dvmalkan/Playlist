@@ -88,7 +88,13 @@ public class PlaylistDb {
     private let PLAYABLE_COUNT = "playable_count"
     private let PLAYABLE_LIKE_DISLIKE = "playable_like_dislike"
     private let PLAYABLE_LAST_PLAY_TIME = "playable_last_play_time"
+    
     private let FILTER_EXPRESSION = "filter_expression"
+    private let DB_METADATA_TABLE = "db_metadata"
+    private let METADATA_KEY = "metadata_key"
+    private let METADATA_VALUE = "metadata_value"
+
+    private let PLAYABLE_PRIMARY_KEYS_UPGRADED_TO_V5 = "playable_primary_keys_upgraded_to_v5"
     
     init (dbURL: URL) {
         self.dbURL = dbURL
@@ -135,26 +141,40 @@ public class PlaylistDb {
             let userVersion = try getUserVersion ()
             AppLog.info ("Opened existing database with user_version: \(userVersion)")
             if userVersion < DATABASE_VERSION {
-                // If the user version is less than DATABASE_VERSION, we need to update the database schema
-                AppLog.info ("Updating database schema to version \(DATABASE_VERSION) from version \(userVersion)")
-                if userVersion < 1 {
-                    try alterToDbVersion1 ()
-                }
-                if userVersion < 2 {
-                    try alterToDbVersion2 ()
-                } else if userVersion < 3 {
-                    try alterToDbVersion3 ()
-                } else if userVersion < 4 {
-                    try alterToDbVersion4 ()
-                }
-                if userVersion < 5 {
-                    // This represents a major change in how MAIN_PLAYABLE_TABLE is setup.
-                    // The key fields of MAIN_PLAYABLE_TABLE is changed significantly
-                    try alterToDbVersion5 ()
-                }
                 
-                // Set the user version to DATABASE_VERSION
-                setUserVersion (version: DATABASE_VERSION)
+                do {
+                    try beginTransaction ()
+                    
+                    // If the user version is less than DATABASE_VERSION, we need to update the database schema
+                    AppLog.info ("Updating database schema to version \(DATABASE_VERSION) from version \(userVersion)")
+                    if userVersion < 1 {
+                        try alterToDbVersion1 ()
+                    }
+                    if userVersion < 2 {
+                        try alterToDbVersion2 ()
+                    }
+                    if userVersion < 3 {
+                        try alterToDbVersion3 ()
+                    }
+                    if userVersion < 4 {
+                        try alterToDbVersion4 ()
+                    }
+                    if userVersion < 5 {
+                        // This represents a major change in how MAIN_PLAYABLE_TABLE is setup.
+                        // The key fields of MAIN_PLAYABLE_TABLE is changed significantly
+                        try alterToDbVersion5 ()
+                    }
+                    
+                    // Set the user version to DATABASE_VERSION
+                    setUserVersion (version: DATABASE_VERSION)
+                    
+                    try commitTransaction ()
+                }
+                catch {
+                    // Some error when upgrading. Restore back to old.
+                    try rollbackTransaction ()
+                    throw error
+                }
             }
         }
     }
@@ -226,16 +246,128 @@ public class PlaylistDb {
         //
         // Initially, both the dbSource portion of the primary key and secondary key columns will be null,
         // to be filled in later by the app after loading all the playables.
-        try beginTransaction ()
-        do {
-            let alterTableRenamePrimaryKeySQL = "ALTER TABLE \(CURRENT_MAIN_PLAYABLE_TABLE) RENAME COLUMN \(PLAYABLE_OLD_KEY) TO \(PLAYABLE_PRIMARY_KEY);"
-            try prepareAndRunStatement (sqlString: alterTableRenamePrimaryKeySQL)
-            let alterTableAddSecondaryKeySQL = "ALTER TABLE \(CURRENT_MAIN_PLAYABLE_TABLE) ADD COLUMN \(PLAYABLE_SECONDARY_ID) TEXT;"
-            try prepareAndRunStatement (sqlString: alterTableAddSecondaryKeySQL)
-            try commitTransaction ()
-        } catch {
-            try rollbackTransaction ()
-            throw error
+        let alterTableRenamePrimaryKeySQL = "ALTER TABLE \(CURRENT_MAIN_PLAYABLE_TABLE) RENAME COLUMN \(PLAYABLE_OLD_KEY) TO \(PLAYABLE_PRIMARY_KEY);"
+        try prepareAndRunStatement (sqlString: alterTableRenamePrimaryKeySQL)
+        let alterTableAddSecondaryKeySQL = "ALTER TABLE \(CURRENT_MAIN_PLAYABLE_TABLE) ADD COLUMN \(PLAYABLE_SECONDARY_ID) TEXT;"
+        try prepareAndRunStatement (sqlString: alterTableAddSecondaryKeySQL)
+        
+        try createDbMetadataTable ()
+        try setMetadataBool (key: PLAYABLE_PRIMARY_KEYS_UPGRADED_TO_V5, value: false)
+    }
+    
+    private struct PlayableUpgradeRow {
+        let rowId: Int64
+        let primaryKey: String
+    }
+    
+    private func deletePlayableAndReferences (rowId: Int64) throws {
+        let deleteStaticPlaylistRowsSQL = "DELETE FROM \(STATIC_PLAYLIST_TABLE) WHERE \(PLAYABLE_ID)=?;"
+        let staticStatement = try prepareStatement (sqlString: deleteStaticPlaylistRowsSQL)
+        defer { sqlite3_finalize (staticStatement) }
+
+        try bindInt64 (statement: staticStatement, valueIndex: 1, value: rowId)
+        try runStatement (statement: staticStatement, normalReturn: SQLITE_DONE)
+
+        let deletePlayableSQL = "DELETE FROM \(CURRENT_MAIN_PLAYABLE_TABLE) WHERE rowid=?;"
+        let playableStatement = try prepareStatement (sqlString: deletePlayableSQL)
+        defer { sqlite3_finalize (playableStatement) }
+
+        try bindInt64 (statement: playableStatement, valueIndex: 1, value: rowId)
+        try runStatement (statement: playableStatement, normalReturn: SQLITE_DONE)
+    }
+    
+    public func completeUpgradeToVersion5 (allPlaylist: Playlist) throws {
+        guard let allPlayables = allPlaylist.playables else { return }
+        
+        if try !self.isPlayablePrimaryKeyUpgradeComplete () {
+            var playableRows: [PlayableUpgradeRow] = []
+
+            let querySQL = "SELECT rowid, \(PLAYABLE_PRIMARY_KEY) FROM \(CURRENT_MAIN_PLAYABLE_TABLE);"
+            let queryStatement = try prepareStatement (sqlString: querySQL)
+
+            do {
+                while true {
+                    let result = sqlite3_step (queryStatement)
+
+                    if result == SQLITE_ROW {
+                        let rowId = sqlite3_column_int64 (queryStatement, 0)
+
+                        guard let primaryKeyText = sqlite3_column_text (queryStatement, 1) else {
+                            throw ErrorPlaylistSQLite.InvalidPlayableKey ("Playable primary key is missing or invalid")
+                        }
+
+                        let primaryKey = String (cString: primaryKeyText)
+
+                        playableRows.append (PlayableUpgradeRow (rowId: rowId, primaryKey: primaryKey))
+                    } else if result == SQLITE_DONE {
+                        break
+                    } else {
+                        let errorMessage = String (cString: sqlite3_errmsg (db)!)
+                        throw ErrorPlaylistSQLite.CannotRunStatement (errorMessage)
+                    }
+                }
+            } catch {
+                sqlite3_finalize (queryStatement)
+                throw error
+            }
+
+            sqlite3_finalize (queryStatement)
+
+            try beginTransaction ()
+            do {
+                for playableRow in playableRows {
+                    var playableFound = false
+                    for playable in allPlayables {
+                        var playableKey: PlayableKey?
+                        switch playable.key.dbSource {
+                        case .LOCAL_FOLDER:
+                            let primaryIDWithoutExtension = NSString (string: playable.key.primaryID).deletingPathExtension
+                            if primaryIDWithoutExtension == playableRow.primaryKey {
+                                playableKey = PlayableKey (playableKey: playable.key)
+                                playableFound = true
+                            }
+                        case .MP_MEDIA:
+                            if playable.key.secondaryID == playableRow.primaryKey {
+                                playableKey = PlayableKey (playableKey: playable.key)
+                                playableFound = true
+                            }
+                        case .none:
+                            // if dbSource is nil, do nothing
+                            break
+                        }
+                    
+                        if let playableKey {
+                            let updateSQL = "UPDATE \(CURRENT_MAIN_PLAYABLE_TABLE) SET \(PLAYABLE_PRIMARY_KEY)=?, \(PLAYABLE_SECONDARY_ID)=? WHERE rowid=?;"
+                            let updateStatement = try prepareStatement (sqlString: updateSQL)
+                            defer { sqlite3_finalize (updateStatement) }
+                            
+                            try bindText (statement: updateStatement, valueIndex: 1, value: playableKey.getDbPrimaryKey ())
+                            
+                            if let upgradedSecondaryId = playableKey.secondaryID {
+                                try bindText (statement: updateStatement, valueIndex: 2, value: upgradedSecondaryId)
+                            } else {
+                                try bindNull (statement: updateStatement, valueIndex: 2)
+                            }
+                            
+                            try bindInt64 (statement: updateStatement, valueIndex: 3, value: playableRow.rowId)
+                            try runStatement (statement: updateStatement, normalReturn: SQLITE_DONE)
+                            
+                            break // for allPlayables. We found the matching playable
+                        }
+                    } // for allPlayables
+                    
+                    if !playableFound {
+                        try deletePlayableAndReferences (rowId: playableRow.rowId)
+                    }
+                    
+                }   // for playableRows
+
+                try self.setPlayablePrimaryKeyUpgradeComplete ()
+                try commitTransaction ()
+            } catch {
+                try rollbackTransaction ()
+                throw error
+            }
         }
     }
 
@@ -245,6 +377,7 @@ public class PlaylistDb {
         try createStaticPlaylistTable ()
         try createDynamicPlaylistTable ()
         try createPlaylistAttributeTable ()
+        try createDbMetadataTable ()
     }
     
     private func prepareStatement (sqlString: String) throws -> OpaquePointer? {
@@ -420,6 +553,65 @@ public class PlaylistDb {
         try prepareAndRunStatement (sqlString: createTableSQL)
     }
 
+    private func createDbMetadataTable () throws {
+        // The DB_METADATA_TABLE (This table was added in version 5 of the db) is a key-value pair table.
+        // It has has two columns:
+        // 1. METADATA_KEY - represents the key - as a string.
+        // 2. METADATA_VALUE - represents the value - also as a string.
+        let createTableSQL = "CREATE TABLE IF NOT EXISTS \(DB_METADATA_TABLE)(\(METADATA_KEY) TEXT PRIMARY KEY NOT NULL, \(METADATA_VALUE) TEXT);"
+        try prepareAndRunStatement (sqlString: createTableSQL)
+    }
+
+    private func setMetadataValue (key: String, value: String) throws {
+        let insertSQL = "INSERT OR REPLACE INTO \(DB_METADATA_TABLE) (\(METADATA_KEY), \(METADATA_VALUE)) VALUES (?, ?);"
+        let statement = try prepareStatement (sqlString: insertSQL)
+        defer { sqlite3_finalize (statement) }
+
+        try bindText (statement: statement, valueIndex: 1, value: key)
+        try bindText (statement: statement, valueIndex: 2, value: value)
+
+        try runStatement (statement: statement, normalReturn: SQLITE_DONE)
+    }
+
+    private func getMetadataValue (key: String) throws -> String? {
+        let querySQL = "SELECT \(METADATA_VALUE) FROM \(DB_METADATA_TABLE) WHERE \(METADATA_KEY)=?;"
+        let statement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (statement) }
+
+        try bindText (statement: statement, valueIndex: 1, value: key)
+
+        guard sqlite3_step (statement) == SQLITE_ROW else {
+            return nil
+        }
+
+        guard let textValue = sqlite3_column_text (statement, 0) else {
+            return nil
+        }
+
+        return String (cString: textValue)
+    }
+
+    private func setMetadataBool (key: String, value: Bool) throws {
+        try setMetadataValue (key: key, value: value ? "true" : "false")
+    }
+
+    private func getMetadataBool (key: String, defaultValue: Bool = false) throws -> Bool {
+        guard let value = try getMetadataValue (key: key) else {
+            return defaultValue
+        }
+
+        return value == "true"
+    }
+    
+    private func isPlayablePrimaryKeyUpgradeComplete () throws -> Bool {
+        // Key needs to exist and set to false for the upgrade to proceed.
+        // If the key does not exist, then assume that no upgrade is required.
+        return try getMetadataBool (key: PLAYABLE_PRIMARY_KEYS_UPGRADED_TO_V5, defaultValue: true)
+    }
+
+    private func setPlayablePrimaryKeyUpgradeComplete () throws {
+        try setMetadataBool (key: PLAYABLE_PRIMARY_KEYS_UPGRADED_TO_V5, value: true)
+    }
     
     // Save an empty playlist, without any playables (for Static Playlist), or Filter Expression (for Dynamic/AutoGenerated Playlist)
     // Inserts a Playlist row in MAIN_PLAYLIST_TABLE.
@@ -727,7 +919,7 @@ public class PlaylistDb {
         if let secondaryID = playableKey.secondaryID {
             try bindText (statement: insertStatement, valueIndex: 2, value: secondaryID)
         } else {
-            sqlite3_bind_null (insertStatement, 2)
+            try bindNull (statement: insertStatement, valueIndex: 2)
         }
 
         try runStatement (statement: insertStatement, normalReturn: SQLITE_DONE)
