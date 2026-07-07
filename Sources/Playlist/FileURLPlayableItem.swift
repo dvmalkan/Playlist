@@ -39,15 +39,19 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
 #if os(iOS)
+    private func getRawUIImage () -> UIImage? {
+        guard let metadata = metadata else { return nil }
+        return metadata.image
+    }
+    
     override public func getUIImage () -> UIImage? {
-        guard let metadata = metadata else { return PlayableItem.getDefaultUIImage () }
-        return metadata.image ?? PlayableItem.getDefaultUIImage ()
+        return getRawUIImage () ?? PlayableItem.getDefaultUIImage ()
     }
 #endif
     
     override public func getImage () -> Image {
 #if os(iOS)
-        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage () }
+        guard let uiImage = self.getRawUIImage () else { return PlayableItem.getDefaultImage () }
         return Image (uiImage: uiImage)
 #elseif os(macOS)
         guard let metadata = metadata else { return PlayableItem.getDefaultImage () }

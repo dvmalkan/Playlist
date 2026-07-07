@@ -29,13 +29,17 @@ public class MediaPlayableItem: PlayableItem {
         super.init (playableKey: playableKey, playlistDb: playlistDb)
     }
     
-    public override func getUIImage () -> UIImage? {
-        guard let artwork = mediaItem.artwork else { return PlayableItem.getDefaultUIImage () }
+    private func getRawUIImage () -> UIImage? {
+        guard let artwork = mediaItem.artwork else { return nil }
         return artwork.image (at: artwork.bounds.size)
     }
     
+    public override func getUIImage () -> UIImage? {
+        return getUIImage () ?? PlayableItem.getDefaultUIImage ()
+    }
+    
     public override func getImage () -> Image {
-        guard let uiImage = self.getUIImage () else { return PlayableItem.getDefaultImage () }
+        guard let uiImage = self.getRawUIImage () else { return PlayableItem.getDefaultImage () }
         return Image (uiImage: uiImage)
     }
     

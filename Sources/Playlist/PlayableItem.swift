@@ -9,6 +9,8 @@ import SwiftUI
 import MyUtilLib
 import MediaPlayer
 
+fileprivate let DEFAULT_IMAGE_NAME = "waveform"
+
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 // PlayableDbSource represents the source from which the Playable is loaded.
@@ -183,12 +185,12 @@ public class PlayableItem {
     public func getCurrentTime () -> TimeInterval { return 0 }
     
     public static func getDefaultImage () -> Image {
-        return Image (systemName: "waveform")
+        return Image (systemName: DEFAULT_IMAGE_NAME)
     }
     
 #if os(iOS)
     public static func getDefaultUIImage () -> UIImage? {
-        return UIImage (systemName: "waveform")
+        return UIImage (systemName: DEFAULT_IMAGE_NAME)
     }
     
     public func getUIImage () -> UIImage? {
