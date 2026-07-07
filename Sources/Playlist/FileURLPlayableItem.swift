@@ -72,15 +72,11 @@ public class FileURLPlayableItem: PlayableItem {
     }
 
     override public func getProperty (property: PlayableProperty) -> String? {
-        switch property {
-        case .Name:
-            return self.getMetadataProperty (property: .Title)
-        default:
-            if let value = getMetadataProperty (property: property) {
-                return value
-            } else {
-                return super.getProperty (property: property)
-            }
+        let modifiedProperty = property == .Name ? .Title : property
+        if let value = getMetadataProperty (property: modifiedProperty) {
+            return value
+        } else {
+            return super.getProperty (property: modifiedProperty)
         }
     }
     

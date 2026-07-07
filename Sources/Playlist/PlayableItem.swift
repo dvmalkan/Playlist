@@ -208,11 +208,7 @@ public class PlayableItem {
         if let value = getProperty (property: .Title) {
             return value
         }
-        if let url = self.url {
-            let urlFileName = url.deletingPathExtension ().lastPathComponent
-            return urlFileName
-        }
-        
+        // TBD: The following statement is not expected to be executed.
         return "Unknown Title"
     }
     
@@ -220,6 +216,13 @@ public class PlayableItem {
     // Depend on the sub-type to call its super.getProperty to access the settable properties managed by the App.
     public func getProperty (property: PlayableProperty) -> String? {
         switch property {
+        case .Title:
+            // If the sub-type does not find it's title, then build up a title from URL
+            if let url = self.url {
+                let urlFileName = url.deletingPathExtension ().lastPathComponent
+                return urlFileName
+            }
+            return nil
         case .PlayCount:
             if self.playCount == nil {
                 guard let playlistDb else { return "0" }
@@ -230,7 +233,7 @@ public class PlayableItem {
                     AppLog.error ("Could not get playcount for \(self.playableKey.primaryID): \(error)")
                     self.playCount = 0
                 }
-                }
+            }
             return self.playCount != nil ? String (self.playCount!) : "0"
         case .Like:
             let likeOrDislike = getLikeOrDislike ()
