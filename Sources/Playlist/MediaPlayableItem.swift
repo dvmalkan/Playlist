@@ -35,7 +35,7 @@ public class MediaPlayableItem: PlayableItem {
     }
     
     public override func getUIImage () -> UIImage? {
-        return getUIImage () ?? PlayableItem.getDefaultUIImage ()
+        return getRawUIImage () ?? PlayableItem.getDefaultUIImage ()
     }
     
     public override func getImage () -> Image {
