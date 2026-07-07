@@ -162,13 +162,14 @@ public class FolderPlaylist: Playlist {
         let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
         let fileManager = FileManager.default
         
-        // TBD: Need to review what the following block does
-        if sourceURL.startAccessingSecurityScopedResource () {
-            do {
+        let accessed = sourceURL.startAccessingSecurityScopedResource ()
+
+        defer {
+            if accessed {
                 sourceURL.stopAccessingSecurityScopedResource ()
             }
         }
-        
+
         do {
             // Remove existing file if it exists
             try fileManager.removeItem (at: destinationURL)
@@ -177,11 +178,10 @@ public class FolderPlaylist: Playlist {
             // Nothing to do ..
         }
         
-        
         // Copy the file to the Documents directory
         do {
             do {
-                // If source file may already be inside sandbox
+                // If source file is already inside sandbox
                 try FileManager.default.moveItem (at: sourceURL, to: destinationURL)
             } catch {
                 // If move fails, then copy
