@@ -22,6 +22,9 @@ public class FileURLPlayableItem: PlayableItem {
     public override var userSource: PlayableLibrarySource { return .LOCAL_FOLDER_LIBRARY }
     public override var url: URL? { return fileURL }
     
+    // The time when the playable was created. Stored as a ISO 8601 string.
+    private var createTime: String?
+
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
     
@@ -71,7 +74,34 @@ public class FileURLPlayableItem: PlayableItem {
         return value
     }
 
+    
+    public override func getCreateTime () -> String? {
+        if self.createTime == nil {
+            if let playlistDb {
+                do {
+                    self.createTime = try playlistDb.getLocalPlayableCreateTime (playableKey: self.playableKey)
+                } catch {
+                    AppLog.error ("Could not get FileURLPlayableItem createTime: \(error)")
+                }
+            }
+        }
+        
+        return self.createTime
+    }
+    
+    
+    // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
+    public override func set (createTime: String?) {
+        self.createTime = createTime
+    }
+
     override public func getProperty (property: PlayableProperty) -> String? {
+        if property == .CreateTime {
+            if let createTime = self.getCreateTime () {
+                return createTime
+            }
+        }
+        
         let modifiedProperty = property == .Name ? .Title : property
         if let value = getMetadataProperty (property: modifiedProperty) {
             return value

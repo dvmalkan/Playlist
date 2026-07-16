@@ -11,10 +11,10 @@ import MyUtilLib
 
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
-///  The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
+/// The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-public class Playable: SetElement, Hashable, Identifiable {
+public final class Playable: SetElement, Hashable, Identifiable {
     public var id: UUID
     public private(set) var playableItem: PlayableItem
     public var key: PlayableKey { playableItem.playableKey }
@@ -50,15 +50,6 @@ public class Playable: SetElement, Hashable, Identifiable {
     // To conform with Hashable protocol
     public func hash (into hasher: inout Hasher) {
         hasher.combine(id)
-    }
-    
-    public static func getSimplifiedTitle (title: String?) -> String? {
-        guard let title else { return nil }
-        
-        // Remove single and double quotes from title. They can potentially create confusion when storing in sqlite db
-        let simplifiedTitle = title.removeCharacters (from: "'\"")
-        
-        return simplifiedTitle
     }
     
     public func prepareToPlay () {
@@ -243,4 +234,4 @@ public class Playable: SetElement, Hashable, Identifiable {
         }
         return OperandEvalResult.False
     }
-}
+} // Playable

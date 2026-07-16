@@ -71,14 +71,16 @@ public class PlayableKey {
         self.secondaryID = secondaryID
     }
     
+#if os(iOS)
     public init (mediaItem: MPMediaItem) {
         self.dbSource = .MP_MEDIA
         
         let mediaItemID = mediaItem.persistentID
         self.primaryID = "\(mediaItemID)"
         
-        self.secondaryID = Playable.getSimplifiedTitle (title: mediaItem.title)
+        self.secondaryID = mediaItem.title
     }
+#endif
     
     public init (playableKey: PlayableKey) {
         self.dbSource = playableKey.dbSource
@@ -212,8 +214,8 @@ public class PlayableItem {
         return "Unknown Title"
     }
     
-    // Depend on the sub-type to override to all but the settable properties managed by the App.
-    // Depend on the sub-type to call its super.getProperty to access the settable properties managed by the App.
+    // Depend on the sub-type to override to most of the properties.
+    // A few (such as the settable properties managed by the App) are implemented here.
     public func getProperty (property: PlayableProperty) -> String? {
         switch property {
         case .Title:
@@ -243,6 +245,20 @@ public class PlayableItem {
             return likeOrDislike == .Dislike ? "true" : "false"
         case .UserSource:
             return self.userSource.rawValue
+        case .CreateTime:
+            // For a PlayableItem that has a URL, return the URL's creationDate as its CreateTime.
+            // This is not generally the right value to return. Simply a fallback value.
+            if let url = self.url {
+                do {
+                    let values = try url.resourceValues (forKeys: [.creationDateKey])
+                    if let creationDate = values.creationDate {
+                        return creationDate.ISO8601Format ()
+                    }
+                } catch {
+                    // do nothing. Fall thru'
+                }
+            }
+            return nil
         default:
             return nil
         }
@@ -339,4 +355,16 @@ public class PlayableItem {
     public func set (lastPlayTime: String?) {
         self.lastPlayTime = lastPlayTime
     }
-}
+    
+    // Not all PlayableItem types support createTime. Currently only those that
+    // are imported by the user support createTime.
+    public func getCreateTime () -> String? {
+        // By default, return nil. The types that support createTime need to override this func.
+        return nil
+    }
+    
+    // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
+    public func set (createTime: String?) {
+        // By default do nothing. The types that support createTime need to override this func
+    }
+} // PlayableItem

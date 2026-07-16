@@ -10,7 +10,8 @@ import MyUtilLib
 
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
-/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.
+/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.o
+/// By virtue of being non-persistent, it means it is not an user created playlist.
 /// It is used to load all music files shared with the app. These music files are stored in a single folder managed by the app.
 /// The user cannot delete a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
 /// music file is also deleted.
@@ -21,15 +22,15 @@ fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 @available(iOS 15.0, *)
 public class FolderPlaylist: Playlist {
     
+    // For a FolderPlaylist, 'url' represents the folder where the music files reside.
     private let url: URL
+    
+    // The playlistDb (if not nil) is used to register the attributes of individual playables of the Playlist in the Db.
     private var playlistDb: PlaylistDb?
     
     // Set this to true, if a music file was added or removed from the underlying folder.
     private var needsRefresh: Bool
 
-    // For a FolderPlaylist, the URL represents the folder where the music files reside.
-    // The playlistDb (if not nil) is used to register the attributes of individual playables of the Playlist in the Db.
-    // Currently, the Playlist by itself is not persistent.
     // Description is optional when initializing.
     public init (url: URL, playlistDb: PlaylistDb?, name: String, description: String = "") throws {
         self.url = url
@@ -38,23 +39,12 @@ public class FolderPlaylist: Playlist {
         try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: true, canBeRenamed: false, canBeDeleted: false, isLocal: true)
     }
     
-    // Setup FolderPlaylist to refresh its Playables list when new entries are added in the folder.
-    // The newURLs represent the new entries.
-    public func refreshOnChange (newURLs: [URL], propagateChange: Bool = false) {
-        self.needsRefresh = true
-        
-        // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the  newURLs passed thru'.
-        if propagateChange {
-            NotificationCenter.default.post (name: .playlistChange, object: self)
-            
-            let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURLs: newURLs)
-            NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
-        }
-    }
-    
     private func refreshIfNeeded () {
         if self.needsRefresh {
-            self.playables = FolderPlaylist.loadFromURL (folderURL: url, playlistDb: playlistDb)
+            
+            // Completely rebuild self.playables
+            self.playables = FolderPlaylist.buildPlayablesFromURL (folderURL: url, playlistDb: playlistDb)
+            
             self.needsRefresh = false
         }
     }
@@ -72,13 +62,12 @@ public class FolderPlaylist: Playlist {
     // Delete has the effect of deleting the music file associated with the Playable from the URL.
     // Also the appropriate db item is also removed.
     // Return true if delete is successful.
-    public func delete (playable: Playable) -> Bool {
+    public func delete (playableKey: PlayableKey, propagateChange: Bool = false) -> Bool {
         guard let playables = self.getPlayables () else { return false }
-        
+        guard let playable = getPlayableFor (playableKey: playableKey) else { return false }
+
         // The playable should be fileURLPlayableItem
         guard let fileURLPlayableItem = playable.playableItem as? FileURLPlayableItem else { return false }
-        
-        // First check if playable is in self
         guard let index = playables.firstIndex (of: playable) else { return false }
         
         let fileURL = fileURLPlayableItem.fileURL // fileURL equals filename (no extension handling).
@@ -90,15 +79,17 @@ public class FolderPlaylist: Playlist {
             
             if let playlistDb {
                 do {
-                    try playlistDb.deletePlayable (playableKey: playable.key)
+                    try playlistDb.deletePlayable (playableKey: playableKey)
                 } catch {
                     // If delete from playlistDb fails, then do nothing
                 }
             }
             
-            // Mark for refresh and notify listeners
-            self.needsRefresh = true
-            NotificationCenter.default.post (name: .playlistChange, object: self)
+            if propagateChange {
+                NotificationCenter.default.post (name: .playlistChange, object: self)
+                NotificationCenter.default.post (name: .folderPlaylistChange, object: nil)
+            }
+            
             return true
         } catch {
             AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
@@ -119,7 +110,30 @@ public class FolderPlaylist: Playlist {
         return String (filePath.dropFirst (folderPath.count))
     }
     
-    private static func loadFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
+    private static func buildPlayableFromURL (fileURL: URL, sourceFolderURL: URL, playlistDb: PlaylistDb?) -> Playable? {
+        let fileString = fileURL.absoluteString
+        do {
+            let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
+            if fileAttributes.isRegularFile! {
+                for suffix in SUPPORTED_AUDIO_EXTENSIONS {
+                    if (fileString.hasSuffix (suffix)) {
+                        if let baseFilePathName = baseFilePathName (for: fileURL, in: sourceFolderURL) {
+                            
+                            let playableKey = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: baseFilePathName)
+                            let playableItem = FileURLPlayableItem (playableKey:playableKey, fileURL: fileURL, playlistDb: playlistDb)
+                            let playable = Playable (playableItem: playableItem)
+                            return playable
+                        }
+                    }
+                }
+            }
+        } catch {
+            print (error, fileURL)
+        }
+        return nil
+    }
+    
+    private static func buildPlayablesFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
         var playables = [Playable] ()
         
         do {
@@ -127,27 +141,8 @@ public class FolderPlaylist: Playlist {
             if let enumerator = fileManager.enumerator (at: folderURL,
                 includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
                 for case let fileURL as URL in enumerator {
-                    let fileString = fileURL.absoluteString
-                    do {
-                        let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
-                        if fileAttributes.isRegularFile! {
-                            for suffix in SUPPORTED_AUDIO_EXTENSIONS {
-                                if (fileString.hasSuffix (suffix)) {
-                                    if let baseFilePathName = baseFilePathName (for: fileURL, in: folderURL) {
-                                        
-                                        let playableKey = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: baseFilePathName)
-                                        let playableItem = FileURLPlayableItem (playableKey:playableKey, fileURL: fileURL, playlistDb: playlistDb)
-                                        let playable = Playable (playableItem: playableItem)
-                                        playables.append (playable)
-                                    }
-                                    
-                                    // item with one suffix in suffixList found. Break out of the suffix loop. Go to next item
-                                    break
-                                }
-                            }
-                        }
-                    } catch {
-                        print (error, fileURL)
+                    if let playable = buildPlayableFromURL (fileURL: fileURL, sourceFolderURL: folderURL, playlistDb: playlistDb) {
+                        playables.append (playable)
                     }
                 }
             }
@@ -155,10 +150,42 @@ public class FolderPlaylist: Playlist {
         
         return playables
     }
+    
+    private func append (playable: Playable?) {
+        guard let playable else { return }
+        if self.playables == nil {
+            self.playables = []
+        }
+        self.playables!.append (playable)
+    }
 
-    // Import file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
+    // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
-    public static func importURL (sourceURL: URL, destinationFolderURL: URL) -> URL? {
+    public func importURL (sourceURL: URL, propagateChange: Bool = false) {
+        if let importedURL = FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
+            if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
+                do {
+                    try playlistDb?.updateLocalPlayableCreateTime (playableKey: playable.playableItem.playableKey)
+                }
+                catch {
+                    // If updateLocalPlayableCreateTime fails, do nothing.
+                }
+                self.append (playable: playable)
+            }
+            
+            // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the newURL passed thru'.
+            if propagateChange {
+                NotificationCenter.default.post (name: .playlistChange, object: self)
+                
+                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURL: importedURL)
+                NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
+            }
+        }
+    }
+    
+    // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
+    // Return destination URL, if import is successful, else nil.
+    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) -> URL? {
         let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
         let fileManager = FileManager.default
         
@@ -180,13 +207,7 @@ public class FolderPlaylist: Playlist {
         
         // Copy the file to the Documents directory
         do {
-            do {
-                // If source file is already inside sandbox
-                try FileManager.default.moveItem (at: sourceURL, to: destinationURL)
-            } catch {
-                // If move fails, then copy
-                try FileManager.default.copyItem (at: sourceURL, to: destinationURL)
-            }
+            try FileManager.default.copyItem (at: sourceURL, to: destinationURL)
             
             AppLog.info ("Audio file successfully acquired by \(destinationURL)")
             return destinationURL
@@ -201,11 +222,11 @@ public class FolderPlaylist: Playlist {
 @available(iOS 15.0, *)
 public struct FolderPlaylistChangeStruct {
     public let folderPlaylist: FolderPlaylist
-    public let newURLs: [URL]
+    public let newURL: URL
     
-    public init(folderPlaylist: FolderPlaylist, newURLs: [URL]) {
+    public init(folderPlaylist: FolderPlaylist, newURL: URL) {
         self.folderPlaylist = folderPlaylist
-        self.newURLs = newURLs
+        self.newURL = newURL
     }
 }
 

@@ -60,6 +60,17 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         return false
     }
     
+    public override func getProperty (property: PlayableProperty) -> String? {
+        switch property {
+        // For a DRM PlayableItem, return dateAdded as the CreateTime.
+        case .CreateTime:
+            let date = mediaItem.dateAdded
+            return date.ISO8601Format ()
+        default:
+            return super.getProperty (property: property)
+        }
+    }
+        
     private func isNowPlayingItem () -> Bool {
         guard let now = musicPlayer.nowPlayingItem else { return false }
         return now.persistentID == mediaItem.persistentID

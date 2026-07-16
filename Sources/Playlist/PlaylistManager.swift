@@ -19,7 +19,8 @@ public class PlaylistManager: ObservableObject {
     nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
     
     public private(set) var allPlaylist: Playlist
-    //  Represents all shared music items. This Playlist is extracted from allPlaylist
+    
+    //  Represents all local (imported) music items. This Playlist is extracted from allPlaylist
     public private(set) var localPlaylist: FolderPlaylist?
     
     private let settings: PlaylistSettings
