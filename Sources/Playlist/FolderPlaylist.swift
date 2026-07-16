@@ -151,18 +151,33 @@ public class FolderPlaylist: Playlist {
         return playables
     }
     
-    private func append (playable: Playable?) {
-        guard let playable else { return }
+    // This append func is very specific to importURL. It is used incrementally update self.playables.
+    // The alternative to an incremental update is to set 'needsRefresh' to true.
+    private func append (playable: Playable, copiedOver: Bool) {
+        // guard let playable else { return }
         if self.playables == nil {
             self.playables = []
         }
+        if copiedOver {
+            // Remove a playable in self.playables with the same key
+            let playableKey = playable.playableItem.playableKey
+            var index = 0
+            for currentPlayable in self.playables! {
+                if currentPlayable.matchesKey (playableKey: playableKey) {
+                    playables!.remove (at: index)
+                    break
+                }
+                index += 1
+            }
+        }
+        
         self.playables!.append (playable)
     }
 
     // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
     public func importURL (sourceURL: URL, propagateChange: Bool = false) {
-        if let importedURL = FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
+        if let (importedURL, copiedOver) = FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
                     try playlistDb?.updateLocalPlayableCreateTime (playableKey: playable.playableItem.playableKey)
@@ -170,14 +185,14 @@ public class FolderPlaylist: Playlist {
                 catch {
                     // If updateLocalPlayableCreateTime fails, do nothing.
                 }
-                self.append (playable: playable)
+                self.append (playable: playable, copiedOver: copiedOver)
             }
             
             // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the newURL passed thru'.
             if propagateChange {
                 NotificationCenter.default.post (name: .playlistChange, object: self)
                 
-                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURL: importedURL)
+                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURL: importedURL, copiedOver: copiedOver)
                 NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
             }
         }
@@ -185,7 +200,8 @@ public class FolderPlaylist: Playlist {
     
     // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
     // Return destination URL, if import is successful, else nil.
-    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) -> URL? {
+    // Also returns if the destination URL was copied over an existing file.
+    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) -> (URL,Bool)? {
         let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
         let fileManager = FileManager.default
         
@@ -197,9 +213,13 @@ public class FolderPlaylist: Playlist {
             }
         }
 
+        var copyOver = false
         do {
-            // Remove existing file if it exists
-            try fileManager.removeItem (at: destinationURL)
+            if fileManager.fileExists (atPath: destinationURL.path) {
+                // Remove existing file if it exists
+                try fileManager.removeItem (at: destinationURL)
+                copyOver = true
+            }
         } catch {
             // No existing file found or error removing existing file.
             // Nothing to do ..
@@ -210,7 +230,7 @@ public class FolderPlaylist: Playlist {
             try FileManager.default.copyItem (at: sourceURL, to: destinationURL)
             
             AppLog.info ("Audio file successfully acquired by \(destinationURL)")
-            return destinationURL
+            return (destinationURL, copyOver)
         } catch {
             AppLog.error ("Error importing file: \(error.localizedDescription)")
             return nil
@@ -223,10 +243,12 @@ public class FolderPlaylist: Playlist {
 public struct FolderPlaylistChangeStruct {
     public let folderPlaylist: FolderPlaylist
     public let newURL: URL
+    public let copiedOver: Bool
     
-    public init(folderPlaylist: FolderPlaylist, newURL: URL) {
+    public init(folderPlaylist: FolderPlaylist, newURL: URL, copiedOver: Bool) {
         self.folderPlaylist = folderPlaylist
         self.newURL = newURL
+        self.copiedOver = copiedOver
     }
 }
 
