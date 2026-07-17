@@ -70,7 +70,7 @@ public class PlaylistSettings {
     public private(set) var sortShuffleFactor: Double
     public private(set) var prioritizeLikeDislike: Bool         // If true, "Like"/"Dislike" property is prioritized in sorting. The "Like" songs will tend to move up in the list, and "Dislike" songs will tend to move down in the list.
     public private(set) var prioritizePlayHistory: Bool         // If true, then play history (such as playcount) is considered in sorting.
-
+    
     // The following two variables control the songs & up-next list size in car play
     public let maxCPSongsListSize = 500
     public let maxCPUpNextListSize = 50
@@ -115,7 +115,7 @@ public class PlaylistSettings {
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY)
         self.logDiagnostics = UserDefaults.standard.bool (forKey: LOG_DIAGNOSTICS_KEY)
         AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
-
+        
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
     }
     

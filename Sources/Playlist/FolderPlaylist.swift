@@ -62,6 +62,7 @@ public class FolderPlaylist: Playlist {
     // Delete has the effect of deleting the music file associated with the Playable from the URL.
     // Also the appropriate db item is also removed.
     // Return true if delete is successful.
+    @discardableResult
     public func delete (playableKey: PlayableKey, propagateChange: Bool = false) -> Bool {
         guard let playables = self.getPlayables () else { return false }
         guard let playable = getPlayableFor (playableKey: playableKey) else { return false }
