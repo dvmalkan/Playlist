@@ -177,8 +177,8 @@ public class FolderPlaylist: Playlist {
 
     // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
-    public func importURL (sourceURL: URL, propagateChange: Bool = false) {
-        if let (importedURL, copiedOver) = FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
+    public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async {
+        if let (importedURL, copiedOver) = await FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
                     try playlistDb?.updateLocalPlayableCreateTime (playableKey: playable.playableItem.playableKey)
@@ -191,18 +191,66 @@ public class FolderPlaylist: Playlist {
             
             // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the newURL passed thru'.
             if propagateChange {
-                NotificationCenter.default.post (name: .playlistChange, object: self)
+                let playlistID = self.id
+                NotificationCenter.default.post (name: .playlistChange, object: playlistID)
                 
-                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylist: self, newURL: importedURL, copiedOver: copiedOver)
-                NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
+                await MainActor.run {
+                    let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylistID: playlistID, newURL: importedURL, copiedOver: copiedOver)
+                    NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
+                }
             }
         }
     }
     
     // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
+    // Different URL formats are:
+    // | Scheme          | Example                                                        | Meaning                                         |
+    // | --------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+    // | `file`          | `file:///Users/deepak/Music/song.mp3`                          | Local file                                      |
+    // | `http`          | `http://example.com/song.mp3`                                  | Web resource (unencrypted)                      |
+    // | `https`         | `https://example.com/song.mp3`                                 | Secure web resource                             |
+    // | `ftp`           | `ftp://ftp.example.com/song.mp3`                               | FTP server (less common today)                  |
+    // | `ftps`          | `ftps://...`                                                   | Secure FTP                                      |
+    // | `sftp`          | `sftp://...`                                                   | SSH File Transfer (not handled by `URLSession`) |
+    // | `mailto`        | `mailto:user@example.com`                                      | Email address                                   |
+    // | `tel`           | `tel:+18005551234`                                             | Telephone number                                |
+    // | `sms`           | `sms:+18005551234`                                             | SMS                                             |
+    // | `data`          | `data:image/png;base64,...`                                    | Embedded data                                   |
+    // | `blob`          | Browser-generated object URLs (not typically used in iOS apps) |                                                 |
+    // | `itms-services` | Apple enterprise app installation                              |                                                 |
+    // | Custom          | `yoplay://import?id=123`                                       | App-defined deep links                          |
+    //
+    // Currently we support only 'file', 'http' & 'https'.
+    //
     // Return destination URL, if import is successful, else nil.
     // Also returns if the destination URL was copied over an existing file.
-    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) -> (URL,Bool)? {
+    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) async -> (URL,Bool)? {
+        switch sourceURL.scheme?.lowercased () {
+        case "file":
+            return copyFileURL (sourceURL: sourceURL, destinationFolderURL: destinationFolderURL)
+        case "http", "https":
+            return await copyHttpURL (sourceURL: sourceURL, destinationFolderURL: destinationFolderURL)
+        default:
+            return nil
+        }
+    }
+        
+    // Delete file at given URL if it exists. Returns true if the file is deleted, else false.
+    private static func deleteFileIfExists (fileURL: URL) -> Bool {
+        do {
+            let fileManager = FileManager.default
+            if fileManager.fileExists (atPath: fileURL.path) {
+                // Remove existing file if it exists
+                try fileManager.removeItem (at: fileURL)
+                return true
+            }
+        } catch {
+            // No existing file found or error removing existing file.
+        }
+        return false
+    }
+    
+    private static func copyFileURL (sourceURL: URL, destinationFolderURL: URL) -> (URL, Bool)? {
         let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
         let fileManager = FileManager.default
         
@@ -214,21 +262,11 @@ public class FolderPlaylist: Playlist {
             }
         }
 
-        var copyOver = false
-        do {
-            if fileManager.fileExists (atPath: destinationURL.path) {
-                // Remove existing file if it exists
-                try fileManager.removeItem (at: destinationURL)
-                copyOver = true
-            }
-        } catch {
-            // No existing file found or error removing existing file.
-            // Nothing to do ..
-        }
+        var copyOver = deleteFileIfExists (fileURL: destinationURL)
         
-        // Copy the file to the Documents directory
+        // Copy the sourceURL file to the destinationURL file
         do {
-            try FileManager.default.copyItem (at: sourceURL, to: destinationURL)
+            try fileManager.copyItem (at: sourceURL, to: destinationURL)
             
             AppLog.info ("Audio file successfully acquired by \(destinationURL)")
             return (destinationURL, copyOver)
@@ -238,16 +276,36 @@ public class FolderPlaylist: Playlist {
         }
     }
     
+    private static func copyHttpURL (sourceURL: URL, destinationFolderURL: URL) async -> (URL, Bool)? {
+        do {
+            let (tempURL, _) = try await URLSession.shared.download (from: sourceURL)
+            let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
+            
+            let fileManager = FileManager.default
+            var copyOver = deleteFileIfExists (fileURL: destinationURL)
+            
+            // Move the tempURL file to the destinationURL file
+            try fileManager.moveItem (at: tempURL, to: destinationURL)
+            
+            AppLog.info ("Audio file successfully acquired by \(destinationURL)")
+            return (destinationURL, copyOver)
+        } catch {
+            AppLog.error ("Error importing file: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
 } // FolderPlaylist
+
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public struct FolderPlaylistChangeStruct {
-    public let folderPlaylist: FolderPlaylist
+    public let folderPlaylistID: UUID
     public let newURL: URL
     public let copiedOver: Bool
     
-    public init(folderPlaylist: FolderPlaylist, newURL: URL, copiedOver: Bool) {
-        self.folderPlaylist = folderPlaylist
+    public init(folderPlaylistID: UUID, newURL: URL, copiedOver: Bool) {
+        self.folderPlaylistID = folderPlaylistID
         self.newURL = newURL
         self.copiedOver = copiedOver
     }

@@ -17,7 +17,7 @@ import SetExpression
 public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     // For an internal Playlist, key is same as name. For an Apple Playlist, key is the identifier assigned by Apple Music or iTunes.
     // An Apple Playlist ID is UInt64 value, which cannot be stored in a Db, which stores an Integer as a signed value.
-    // To get around this, we store the ID as a String.
+    // To get around this, we store the key as a String.
     public private(set) var key: String
     public private(set) var name: String
     public private(set) var description: String
