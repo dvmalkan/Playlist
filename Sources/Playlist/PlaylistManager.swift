@@ -20,8 +20,8 @@ public class PlaylistManager: ObservableObject {
     
     public private(set) var allPlaylist: Playlist
     
-    //  Represents all local (imported) music items. This Playlist is extracted from allPlaylist
-    public private(set) var localPlaylist: FolderPlaylist?
+    //  Playlist that holds all local (imported) music items. This Playlist is extracted from allPlaylist
+    public private(set) var localFolderPlaylist: FolderPlaylist?
     
     private let settings: PlaylistSettings
     private var playlistDb: PlaylistDb?
@@ -42,7 +42,7 @@ public class PlaylistManager: ObservableObject {
 
     private init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
-        self.localPlaylist = nil
+        self.localFolderPlaylist = nil
         self.settings = settings
         self.playlistDb = playlistDb
         
@@ -52,7 +52,7 @@ public class PlaylistManager: ObservableObject {
         // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)
         
-        self.localPlaylist = extractLocalPlaylist (allPlaylist: allPlaylist)
+        self.localFolderPlaylist = extractLocalFolderPlaylist (allPlaylist: allPlaylist)
     }
     
     @discardableResult
@@ -68,7 +68,7 @@ public class PlaylistManager: ObservableObject {
         return sharedInstance!
     }
     
-    private func extractLocalPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
+    private func extractLocalFolderPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
         let compoundPlaylist = allPlaylist as? CompoundPlaylist
         guard let compoundPlaylist else { return nil }
         for childPlaylist in compoundPlaylist.childPlaylists {
@@ -386,8 +386,9 @@ public class PlaylistManager: ObservableObject {
         return nil
     }
     
-    // A local playlist is one created by the user in the App, and not sourced from a foreign playlist (such as an Apple Music Playlist)
-    public func getLocalPlaylist (playlistName: String) -> Playlist? {
+    // A native playlist is one created by the user in the App, i.e. native to the App.
+    // It is not sourced from a foreign playlist (such as an Apple Music Playlist).
+    public func getNativePlaylist (playlistName: String) -> Playlist? {
         if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
         return playlistDict![caseInsensitive: playlistName]
     }

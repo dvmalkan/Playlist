@@ -8,6 +8,12 @@
 import SwiftUI
 import MyUtilLib
 
+public enum ExportPolicy {
+    case ReplaceExisting
+    case SkipExisting
+    case KeepBoth
+}
+
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
 /// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.o
@@ -86,9 +92,11 @@ public class FolderPlaylist: Playlist {
                 }
             }
             
+            self.updatePlayablesTimeStamp ()
             if propagateChange {
                 NotificationCenter.default.post (name: .playlistChange, object: self)
-                NotificationCenter.default.post (name: .folderPlaylistChange, object: nil)
+                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylistID: self.id)
+                NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
             }
             
             return true
@@ -129,7 +137,7 @@ public class FolderPlaylist: Playlist {
                 }
             }
         } catch {
-            print (error, fileURL)
+            AppLog.error ("Error in building Playable from URL: \(fileURL), error = \(error)")
         }
         return nil
     }
@@ -152,7 +160,7 @@ public class FolderPlaylist: Playlist {
         return playables
     }
     
-    // This append func is very specific to importURL. It is used incrementally update self.playables.
+    // This append func is very specific to importURL. It is used to incrementally update self.playables.
     // The alternative to an incremental update is to set 'needsRefresh' to true.
     private func append (playable: Playable, copiedOver: Bool) {
         // guard let playable else { return }
@@ -170,6 +178,8 @@ public class FolderPlaylist: Playlist {
                 }
                 index += 1
             }
+        } else { // if not copiedOver then a new playable is added. So updatePlayablesTimeStamp.
+            self.updatePlayablesTimeStamp ()
         }
         
         self.playables!.append (playable)
@@ -177,23 +187,24 @@ public class FolderPlaylist: Playlist {
 
     // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
-    public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async {
-        if let (importedURL, copiedOver) = await FolderPlaylist.copyURL (sourceURL: sourceURL, destinationFolderURL: self.url) {
+    public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
+        if let (importedURL, copiedOver) = try await sourceURL.copy (destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
                     try playlistDb?.updateLocalPlayableCreateTime (playableKey: playable.playableItem.playableKey)
                 }
                 catch {
-                    // If updateLocalPlayableCreateTime fails, do nothing.
+                    // If updateLocalPlayableCreateTime fails, do nothing. Do not throw error.
+                    AppLog.error ("Update Create Time failed for Playable \(playable.playableItem.getTitle ())")
                 }
                 self.append (playable: playable, copiedOver: copiedOver)
             }
             
             // Raise two notifications - (1) a generic .playlistChange, (2) a .folderPlaylistChange with the newURL passed thru'.
             if propagateChange {
-                let playlistID = self.id
-                NotificationCenter.default.post (name: .playlistChange, object: playlistID)
+                NotificationCenter.default.post (name: .playlistChange, object: self)
                 
+                let playlistID = self.id
                 await MainActor.run {
                     let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylistID: playlistID, newURL: importedURL, copiedOver: copiedOver)
                     NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
@@ -202,6 +213,110 @@ public class FolderPlaylist: Playlist {
         }
     }
     
+    private func uniqueDestinationURL (for originalURL: URL, fileManager: FileManager) -> URL {
+
+        guard fileManager.fileExists (atPath: originalURL.path) else { return originalURL }
+
+        let folder = originalURL.deletingLastPathComponent ()
+        let baseName = originalURL.deletingPathExtension ().lastPathComponent
+        let ext = originalURL.pathExtension
+
+        var index = 2
+        while true {
+            let filename: String
+            if ext.isEmpty {
+                filename = "\(baseName) (\(index))"
+            } else {
+                filename = "\(baseName) (\(index)).\(ext)"
+            }
+
+            let candidate = folder.appendingPathComponent (filename)
+
+            if !fileManager.fileExists (atPath: candidate.path) {
+                return candidate
+            }
+            index += 1
+        }
+    }
+    
+    public func exportAudioFile (playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) throws {
+        guard let playable = getPlayableFor (playableKey: playableKey) else { return }
+        guard let sourceURL = playable.playableItem.url else { return }
+
+        let fileManager = FileManager.default
+
+        var destinationURL = destinationFolder.appendingPathComponent (sourceURL.lastPathComponent)
+        switch exportPolicy {
+        case .ReplaceExisting:
+            if fileManager.fileExists (atPath: destinationURL.path) {
+                do {
+                    try fileManager.removeItem (at: destinationURL)
+                } catch {
+                    let message = "Failed to remove existing song item at \(destinationURL). Error = \(error)"
+                    AppLog.error (message)
+                    throw ErrorFolderPlaylist.CannotRemoveExistingItem (message)
+                }
+            }
+            
+        case .SkipExisting:
+            if fileManager.fileExists(atPath: destinationURL.path) {
+                return
+            }
+            
+        case .KeepBoth:
+            destinationURL = uniqueDestinationURL (for: destinationURL, fileManager: fileManager)
+        }
+            
+        do {
+            try fileManager.copyItem (at: sourceURL, to: destinationURL)
+        } catch {
+            let message = "Failed to copy Playable \(playable.playableItem.getTitle ()) to \(destinationURL). Error = \(error)"
+            AppLog.error (message)
+            throw ErrorFolderPlaylist.CannotCopyPlayableToDestination (message)
+        }
+    }
+
+    public func exportAudioFiles (playableKeys: [PlayableKey], destinationFolder: URL, exportPolicy: ExportPolicy = .ReplaceExisting) {
+        guard destinationFolder.startAccessingSecurityScopedResource () else {
+            AppLog.error ("Failed to access destination Folder for export \(destinationFolder)")
+            return
+        }
+        defer { destinationFolder.stopAccessingSecurityScopedResource() }
+
+        for playableKey in playableKeys {
+            do {
+                try exportAudioFile (playableKey: playableKey, destinationFolder: destinationFolder, exportPolicy: exportPolicy)
+            } catch {
+                // TBD need to put together a string of messages
+            }
+        }
+    }
+    
+} // FolderPlaylist
+
+@available(macOS 12.0, *)
+@available(iOS 15.0, *)
+public struct FolderPlaylistChangeStruct {
+    public let folderPlaylistID: UUID
+    public let newURL: URL?
+    public let copiedOver: Bool
+    
+    public init (folderPlaylistID: UUID, newURL: URL? = nil, copiedOver: Bool = false) {
+        self.folderPlaylistID = folderPlaylistID
+        self.newURL = newURL
+        self.copiedOver = copiedOver
+    }
+}
+
+public extension Notification.Name {
+    static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
+}
+
+@available(macOS 12.0, *)
+@available(iOS 15.0, *)
+extension URL {
+    
+    // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
     // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
     // Different URL formats are:
     // | Scheme          | Example                                                        | Meaning                                         |
@@ -224,24 +339,67 @@ public class FolderPlaylist: Playlist {
     //
     // Return destination URL, if import is successful, else nil.
     // Also returns if the destination URL was copied over an existing file.
-    private static func copyURL (sourceURL: URL, destinationFolderURL: URL) async -> (URL,Bool)? {
-        switch sourceURL.scheme?.lowercased () {
+    func copy (destinationFolderURL: URL) async throws -> (URL,Bool)? {
+        switch self.scheme?.lowercased () {
         case "file":
-            return copyFileURL (sourceURL: sourceURL, destinationFolderURL: destinationFolderURL)
+            return try self.copyFile (destinationFolderURL: destinationFolderURL)
         case "http", "https":
-            return await copyHttpURL (sourceURL: sourceURL, destinationFolderURL: destinationFolderURL)
+            return await try self.copyHttp (destinationFolderURL: destinationFolderURL)
         default:
             return nil
         }
     }
+    
+    private func copyFile (destinationFolderURL: URL) throws -> (URL, Bool)? {
+        let destinationURL = destinationFolderURL.appendingPathComponent (self.lastPathComponent)
+        let fileManager = FileManager.default
         
-    // Delete file at given URL if it exists. Returns true if the file is deleted, else false.
-    private static func deleteFileIfExists (fileURL: URL) -> Bool {
+        guard self.startAccessingSecurityScopedResource () else {
+            AppLog.error ("Failed to access destination Folder for copy \(destinationFolderURL)")
+            return nil
+        }
+        defer { self.stopAccessingSecurityScopedResource () }
+        
+        var copyOver = destinationURL.deleteFileIfExists ()
+        
+        // Copy the self file to the destinationURL file
+        do {
+            try fileManager.copyItem (at: self, to: destinationURL)
+            
+            AppLog.info ("Audio file \(self) successfully copied")
+            return (destinationURL, copyOver)
+        } catch {
+            AppLog.error ("Error importing file: \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    private func copyHttp (destinationFolderURL: URL) async throws -> (URL, Bool)? {
+        do {
+            let (tempURL, _) = try await URLSession.shared.download (from: self)
+            let destinationURL = destinationFolderURL.appendingPathComponent (self.lastPathComponent)
+            
+            let fileManager = FileManager.default
+            var copyOver = destinationURL.deleteFileIfExists ()
+            
+            // Move the tempURL file to the destinationURL file
+            try fileManager.moveItem (at: tempURL, to: destinationURL)
+            
+            AppLog.info ("Audio file \(self) successfully copied")
+            return (destinationURL, copyOver)
+        } catch {
+            AppLog.error ("Error importing file: \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    // Delete file associated 'self', if it exists. Returns true if the file is deleted, else false.
+    private func deleteFileIfExists () -> Bool {
         do {
             let fileManager = FileManager.default
-            if fileManager.fileExists (atPath: fileURL.path) {
+            if fileManager.fileExists (atPath: self.path) {
                 // Remove existing file if it exists
-                try fileManager.removeItem (at: fileURL)
+                try fileManager.removeItem (at: self)
                 return true
             }
         } catch {
@@ -250,70 +408,7 @@ public class FolderPlaylist: Playlist {
         return false
     }
     
-    private static func copyFileURL (sourceURL: URL, destinationFolderURL: URL) -> (URL, Bool)? {
-        let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
-        let fileManager = FileManager.default
-        
-        let accessed = sourceURL.startAccessingSecurityScopedResource ()
-
-        defer {
-            if accessed {
-                sourceURL.stopAccessingSecurityScopedResource ()
-            }
-        }
-
-        var copyOver = deleteFileIfExists (fileURL: destinationURL)
-        
-        // Copy the sourceURL file to the destinationURL file
-        do {
-            try fileManager.copyItem (at: sourceURL, to: destinationURL)
-            
-            AppLog.info ("Audio file successfully acquired by \(destinationURL)")
-            return (destinationURL, copyOver)
-        } catch {
-            AppLog.error ("Error importing file: \(error.localizedDescription)")
-            return nil
-        }
-    }
-    
-    private static func copyHttpURL (sourceURL: URL, destinationFolderURL: URL) async -> (URL, Bool)? {
-        do {
-            let (tempURL, _) = try await URLSession.shared.download (from: sourceURL)
-            let destinationURL = destinationFolderURL.appendingPathComponent (sourceURL.lastPathComponent)
-            
-            let fileManager = FileManager.default
-            var copyOver = deleteFileIfExists (fileURL: destinationURL)
-            
-            // Move the tempURL file to the destinationURL file
-            try fileManager.moveItem (at: tempURL, to: destinationURL)
-            
-            AppLog.info ("Audio file successfully acquired by \(destinationURL)")
-            return (destinationURL, copyOver)
-        } catch {
-            AppLog.error ("Error importing file: \(error.localizedDescription)")
-            return nil
-        }
-    }
-
-} // FolderPlaylist
-
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
-public struct FolderPlaylistChangeStruct {
-    public let folderPlaylistID: UUID
-    public let newURL: URL
-    public let copiedOver: Bool
-    
-    public init(folderPlaylistID: UUID, newURL: URL, copiedOver: Bool) {
-        self.folderPlaylistID = folderPlaylistID
-        self.newURL = newURL
-        self.copiedOver = copiedOver
-    }
-}
-
-public extension Notification.Name {
-    static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
-}
+} // URL Extension
 
 /*
 @available(macOS 12.0, *)

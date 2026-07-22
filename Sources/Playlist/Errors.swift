@@ -31,3 +31,8 @@ public enum ErrorPlaylistSQLite: Error {
     case InvalidFilterExpression(String)
     case InvalidPlayableKey(String)
 }
+
+public enum ErrorFolderPlaylist : Error {
+    case CannotRemoveExistingItem(String)
+    case CannotCopyPlayableToDestination(String)
+}

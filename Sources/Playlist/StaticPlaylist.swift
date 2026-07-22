@@ -26,6 +26,7 @@ public class StaticPlaylist: Playlist {
             self.playables = [Playable] ()
         }
         
+        updatePlayablesTimeStamp ()
         self.playables!.append (playable)
     }
     
@@ -35,6 +36,7 @@ public class StaticPlaylist: Playlist {
         for index in 0..<playables.count {
             if playables[index].matchesKey (playableKey: playable.key) {
                 playables.remove (at: index)
+                updatePlayablesTimeStamp ()
                 return
             }
         }

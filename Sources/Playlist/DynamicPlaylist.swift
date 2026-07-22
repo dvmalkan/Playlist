@@ -22,8 +22,8 @@ public class DynamicPlaylist: Playlist {
     // The list of propertyNames that can be discerned by examining the filterExpression. These are then added into matchProperties.
     private var expressionPropertyNames: [String]
     
-    // Set this to true, if a matchProperty value changes
-    private var refreshRequiredDueToChangeInMatchProperty: Bool
+    // Set this to true, if a matchProperty value changes or basePlaylist changes
+    private var needsRefresh: Bool
     
     // The basePlaylist and filterExpression parameers are optional because ..
     // when loading from a database, a DynamicPlaylist is first created without these properties, and then they are set later.
@@ -32,11 +32,28 @@ public class DynamicPlaylist: Playlist {
         self.filterExpression = filterExpression
         self.matchProperties = []
         self.expressionPropertyNames = []
-        self.refreshRequiredDueToChangeInMatchProperty = false
+        self.needsRefresh = true
         
         try super.init (name: name, description: description, imageName: DEFAULT_IMAGE_NAME, isReadOnly: isReadOnly, canBeRenamed: canBeRenamed, canBeDeleted: canBeDeleted)
+        
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handlePlaylistChange), name: .playlistChange, object: nil)
     }
     
+    deinit {
+        NotificationCenter.default.removeObserver (self, name: .playlistChange, object: nil)
+    }
+
+    @objc func handlePlaylistChange (notification: NSNotification) {
+        if needsRefresh { return }
+        
+        if let playlist: Playlist = notification.object as? Playlist {
+            if playlist == self.basePlaylist {
+                self.needsRefresh = true
+                NotificationCenter.default.post (name: .playlistChange, object: self)
+            }
+        }
+    }
+        
     // TBD: Check for circular dependency
     public func set (basePlaylist: Playlist?) {
         self.basePlaylist = basePlaylist
@@ -51,11 +68,11 @@ public class DynamicPlaylist: Playlist {
     public override func getPlayables () -> [Playable]? {
         let basePlaylist = self.basePlaylist
         let baseTimeStamp = basePlaylist?.playablesTimeStamp
-        if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp! || refreshRequiredDueToChangeInMatchProperty) {
+        if self.playables == nil || self.playablesTimeStamp == nil || (baseTimeStamp != nil && self.playablesTimeStamp! < baseTimeStamp! || needsRefresh) {
             updatePlayables ()
             updatePlayablesTimeStamp ()
             updateMatchProperties ()
-            refreshRequiredDueToChangeInMatchProperty = false
+            needsRefresh = false
         }
         
         return self.playables
@@ -110,12 +127,12 @@ public class DynamicPlaylist: Playlist {
     }
     
     public func reactToPropertyValueChange (playableProperties: [PlayableProperty]) {
-        if self.refreshRequiredDueToChangeInMatchProperty { return }
+        if self.needsRefresh { return }
         
         outerLoop: for playableProperty in playableProperties {
             for matchProperty in matchProperties {
                 if playableProperty == matchProperty {
-                    self.refreshRequiredDueToChangeInMatchProperty = true
+                    self.needsRefresh = true
                     break outerLoop
                 }
             }

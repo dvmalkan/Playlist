@@ -34,10 +34,14 @@ public class CompoundPlaylist: Playlist {
     }
     
     @objc func handlePlaylistChange (notification: NSNotification) {
+        if needsRefresh { return }
+        
         if let playlist: Playlist = notification.object as? Playlist {
             for childPlaylist in childPlaylists {
                 if playlist == childPlaylist {
                     self.needsRefresh = true
+                    NotificationCenter.default.post (name: .playlistChange, object: self)
+                    break
                 }
             }
         }
@@ -59,6 +63,7 @@ public class CompoundPlaylist: Playlist {
                     self.playables! = self.playables! + childPlayables
                 }
             }
+            self.updatePlayablesTimeStamp ()
             self.needsRefresh = false
         }
     }
