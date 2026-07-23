@@ -8,10 +8,40 @@
 import SwiftUI
 import MyUtilLib
 
-public enum ExportPolicy {
-    case ReplaceExisting
+public enum ExportPolicy: String, CaseIterable, Identifiable {
     case SkipExisting
+    case ReplaceExisting
     case KeepBoth
+
+    public var id: Self { self }
+
+    private static let saveSettingsKey = "ExportPolicy"
+    
+    public static var current: ExportPolicy {
+        get {
+            guard let rawValue = UserDefaults.standard.string (forKey: saveSettingsKey) else { return .SkipExisting }
+            
+            let policy = ExportPolicy (rawValue: rawValue)
+            return policy ?? .SkipExisting
+        }
+        
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: saveSettingsKey)
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .SkipExisting:
+            return "Skip Existing"
+        case .ReplaceExisting:
+            return "Replace Existing"
+        case .KeepBoth:
+            return "Keep Both"
+        }
+    }
+    
+    
 }
 
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
