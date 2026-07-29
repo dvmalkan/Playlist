@@ -33,6 +33,6 @@ public enum ErrorPlaylistSQLite: Error {
 }
 
 public enum ErrorFolderPlaylist : Error {
-    case CannotRemoveExistingItem(String)
-    case CannotCopyPlayableToDestination(String)
+    case ExportError(String)
+    case ImportError(String)
 }

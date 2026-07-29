@@ -275,6 +275,13 @@ public class FolderPlaylist: Playlist {
 
         let fileManager = FileManager.default
 
+        guard destinationFolder.startAccessingSecurityScopedResource () else {
+            AppLog.error ("Failed to access destination Folder for export \(destinationFolder)")
+            throw ErrorFolderPlaylist.ExportError ("Failed to access destination folder")
+            return
+        }
+        defer { destinationFolder.stopAccessingSecurityScopedResource () }
+
         var destinationURL = destinationFolder.appendingPathComponent (sourceURL.lastPathComponent)
         switch exportPolicy {
         case .ReplaceExisting:
@@ -282,15 +289,15 @@ public class FolderPlaylist: Playlist {
                 do {
                     try fileManager.removeItem (at: destinationURL)
                 } catch {
-                    let message = "Failed to remove existing song item at \(destinationURL). Error = \(error)"
-                    AppLog.error (message)
-                    throw ErrorFolderPlaylist.CannotRemoveExistingItem (message)
+                    AppLog.error ("Failed to remove existing file at \(destinationURL). System Error = \(error)")
+                    throw ErrorFolderPlaylist.ExportError ("Failed to remove existing file")
                 }
             }
             
         case .SkipExisting:
-            if fileManager.fileExists(atPath: destinationURL.path) {
-                return
+            if fileManager.fileExists (atPath: destinationURL.path) {
+                AppLog.error ("File already exists. Cannot export file \(playable.playableItem.getTitle ()) to \(destinationURL)")
+                throw ErrorFolderPlaylist.ExportError ("File already exists")
             }
             
         case .KeepBoth:
@@ -300,28 +307,11 @@ public class FolderPlaylist: Playlist {
         do {
             try fileManager.copyItem (at: sourceURL, to: destinationURL)
         } catch {
-            let message = "Failed to copy Playable \(playable.playableItem.getTitle ()) to \(destinationURL). Error = \(error)"
-            AppLog.error (message)
-            throw ErrorFolderPlaylist.CannotCopyPlayableToDestination (message)
+            AppLog.error ("Failed to copy file \(playable.playableItem.getTitle ()) to \(destinationURL). System Error = \(error)")
+            throw ErrorFolderPlaylist.ExportError ("Failed to copy file")
         }
     }
 
-    public func exportAudioFiles (playableKeys: [PlayableKey], destinationFolder: URL, exportPolicy: ExportPolicy = .ReplaceExisting) {
-        guard destinationFolder.startAccessingSecurityScopedResource () else {
-            AppLog.error ("Failed to access destination Folder for export \(destinationFolder)")
-            return
-        }
-        defer { destinationFolder.stopAccessingSecurityScopedResource() }
-
-        for playableKey in playableKeys {
-            do {
-                try exportAudioFile (playableKey: playableKey, destinationFolder: destinationFolder, exportPolicy: exportPolicy)
-            } catch {
-                // TBD need to put together a string of messages
-            }
-        }
-    }
-    
 } // FolderPlaylist
 
 @available(macOS 12.0, *)
@@ -385,8 +375,8 @@ extension URL {
         let fileManager = FileManager.default
         
         guard self.startAccessingSecurityScopedResource () else {
-            AppLog.error ("Failed to access destination Folder for copy \(destinationFolderURL)")
-            return nil
+            AppLog.error ("Failed to access destination Folder for import \(destinationFolderURL)")
+            throw ErrorFolderPlaylist.ImportError ("Failed to access local Folder")
         }
         defer { self.stopAccessingSecurityScopedResource () }
         
@@ -400,7 +390,7 @@ extension URL {
             return (destinationURL, copyOver)
         } catch {
             AppLog.error ("Error importing file: \(error.localizedDescription)")
-            return nil
+            throw ErrorFolderPlaylist.ImportError ("Failed to import file")
         }
     }
     
@@ -418,8 +408,8 @@ extension URL {
             AppLog.info ("Audio file \(self) successfully copied")
             return (destinationURL, copyOver)
         } catch {
-            AppLog.error ("Error importing file: \(error.localizedDescription)")
-            return nil
+            AppLog.error ("Error importing URL: \(error.localizedDescription)")
+            throw ErrorFolderPlaylist.ImportError ("Failed to import URL")
         }
     }
     
