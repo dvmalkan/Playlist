@@ -1144,6 +1144,7 @@ public class PlaylistDb {
         }
     }
     
+    @discardableResult
     public func updateLocalPlayableCreateTime (playableKey: PlayableKey) throws -> String {
         let now = Date ()
         let formatter = ISO8601DateFormatter ()

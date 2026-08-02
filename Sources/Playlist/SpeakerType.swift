@@ -60,7 +60,7 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
     // for your app’s behavior. Even if multiple outputs are reported, choosing the one that best represents
     // the user’s intended device (e.g., AirPlay or Car) improves consistency.
     
-    public static func detect () -> SpeakerType {
+    public static func detect (userInterfaceIdiom: UIUserInterfaceIdiom) -> SpeakerType {
 #if os(macOS)
         return .BuiltInSpeaker
 #else
@@ -92,8 +92,8 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
 
             case .builtInSpeaker:
                 if candidate == nil {
-                    let idiom = UIDevice.current.userInterfaceIdiom
-                    candidate = (idiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
+                    // let idiom = UIDevice.current.userInterfaceIdiom
+                    candidate = (userInterfaceIdiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
                 }
 
             case .builtInReceiver:
@@ -118,8 +118,8 @@ public enum SpeakerType: String, CaseIterable, Identifiable {
         }
 
         // No outputs reported; fallback by device type
-        let idiom = UIDevice.current.userInterfaceIdiom
-        return (idiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
+        // let idiom = UIDevice.current.userInterfaceIdiom
+        return (userInterfaceIdiom == .phone) ? .PhoneSpeaker : .BuiltInSpeaker
 #endif
     }
     

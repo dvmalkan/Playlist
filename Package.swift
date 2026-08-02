@@ -13,7 +13,8 @@ let package = Package(
     ],
     dependencies: [
         .package(name:"SetExpression", path: "../SetExpression"),
-        .package(name:"MyUtilLib", path: "../MyUtilLib")
+        .package(name:"MyUtilLib", path: "../MyUtilLib"),
+        .package(url: "https://github.com/apple/swift-atomics.git", .upToNextMajor(from: "1.3.1")),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -21,8 +22,9 @@ let package = Package(
         .target(
             name: "Playlist",
             dependencies: [
-                .product(name:"SetExpression", package:"SetExpression"),
-                .product(name:"MyUtilLib", package:"MyUtilLib")
+                .product(name: "SetExpression", package: "SetExpression"),
+                .product(name: "MyUtilLib", package: "MyUtilLib"),
+                .product(name: "Atomics", package: "swift-atomics")
             ]
         ),
         .testTarget(

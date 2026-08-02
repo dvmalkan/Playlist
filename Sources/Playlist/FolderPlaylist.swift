@@ -278,7 +278,6 @@ public class FolderPlaylist: Playlist {
         guard destinationFolder.startAccessingSecurityScopedResource () else {
             AppLog.error ("Failed to access destination Folder for export \(destinationFolder)")
             throw ErrorFolderPlaylist.ExportError ("Failed to access destination folder")
-            return
         }
         defer { destinationFolder.stopAccessingSecurityScopedResource () }
 
@@ -364,7 +363,7 @@ extension URL {
         case "file":
             return try self.copyFile (destinationFolderURL: destinationFolderURL)
         case "http", "https":
-            return await try self.copyHttp (destinationFolderURL: destinationFolderURL)
+            return try await self.copyHttp (destinationFolderURL: destinationFolderURL)
         default:
             return nil
         }
@@ -380,7 +379,7 @@ extension URL {
         }
         defer { self.stopAccessingSecurityScopedResource () }
         
-        var copyOver = destinationURL.deleteFileIfExists ()
+        let copyOver = destinationURL.deleteFileIfExists ()
         
         // Copy the self file to the destinationURL file
         do {
@@ -400,7 +399,7 @@ extension URL {
             let destinationURL = destinationFolderURL.appendingPathComponent (self.lastPathComponent)
             
             let fileManager = FileManager.default
-            var copyOver = destinationURL.deleteFileIfExists ()
+            let copyOver = destinationURL.deleteFileIfExists ()
             
             // Move the tempURL file to the destinationURL file
             try fileManager.moveItem (at: tempURL, to: destinationURL)

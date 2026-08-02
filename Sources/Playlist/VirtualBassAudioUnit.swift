@@ -6,6 +6,8 @@
 //
 
 import AVFoundation
+import Atomics
+import MyUtilLib
 
 final class HarmonicBassDSP {
     
@@ -135,7 +137,7 @@ final class VirtualBassAudioUnit: AUAudioUnit {
     private var inputBusArray: AUAudioUnitBusArray!
     private var outputBusArray: AUAudioUnitBusArray!
     
-    public var isActive = false
+    private var isActiveFlag = ManagedAtomic (false)
 
     private let dsp = HarmonicBassDSP ()
 
@@ -155,7 +157,16 @@ final class VirtualBassAudioUnit: AUAudioUnit {
     override var inputBusses: AUAudioUnitBusArray { inputBusArray }
     override var outputBusses: AUAudioUnitBusArray { outputBusArray }
 
-    static let componentDescription = AudioComponentDescription(
+    var isActive: Bool {
+            get {
+                isActiveFlag.load (ordering: .relaxed)
+            }
+            set {
+                isActiveFlag.store (newValue, ordering: .relaxed)
+            }
+        }
+
+    static let componentDescription = AudioComponentDescription (
         componentType: kAudioUnitType_Effect,
         componentSubType: 0x76627373,      // 'vbss'
         componentManufacturer: 0x594F504C, // 'YOPL'
@@ -203,12 +214,13 @@ extension VirtualBassAudioUnit {
             let leftPtr = buffers[0].mData!.assumingMemoryBound (to: Float.self)
             let rightPtr = buffers.count > 1 ? buffers[1].mData!.assumingMemoryBound (to: Float.self) : leftPtr
 
+            let isActive = self.isActive
             for frame in 0..<Int(frameCount) {
 
                 let l = leftPtr[frame]
                 let r = rightPtr[frame]
 
-                if self.isActive {
+                if isActive {
                     // The process function does the real work
                     let (pl, pr) = dsp.process (left: l, right: r)
                     
@@ -221,6 +233,25 @@ extension VirtualBassAudioUnit {
             }
 
             return noErr
+        }
+    }
+} // VirtualBassAudioUnit
+
+// VirtualBassAudioUnitProvider is to workaround a compiler warning. The key is the @unchecked. AvAudioUnit is an async function,
+// which caused the compiler warning.
+// Ideally to remove the @unchecked, the caller class object will also need to be Sendable. But that is a significant change. TBD.
+@available(iOS 15.0, *)
+final class VirtualBassAudioUnitProvider: @unchecked Sendable {
+
+    private(set) var avUnit: AVAudioUnit?
+
+    init () {
+        VirtualBassAudioUnit.registerAudioUnit ()
+        AVAudioUnit.instantiate (with: VirtualBassAudioUnit.componentDescription, options: [] ) { [weak self] avUnit, error in
+            if let error {
+                AppLog.error ("Instantiation error: \(error)")
+            }
+            self?.avUnit = avUnit
         }
     }
 }

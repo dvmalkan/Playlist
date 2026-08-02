@@ -253,14 +253,8 @@ public class AVAudioEnginePlayerManager {
         newDelayUnit.wetDryMix = 15         // mostly dry
         newDelayUnit.feedback = 10          // minimal echo
         
-        VirtualBassAudioUnit.registerAudioUnit ()
-        var newVirtualBassUnit: AVAudioUnit?
-        AVAudioUnit.instantiate (with: VirtualBassAudioUnit.componentDescription, options: [] ) { avUnit, error in
-            if let error {
-                AppLog.error ("Instantiation error: \(error)")
-            }
-            newVirtualBassUnit = avUnit
-        }
+        let provider = VirtualBassAudioUnitProvider ()
+        let newVirtualBassUnit = provider.avUnit
 
         newEngine.attach (newPlayerNode)
         newEngine.attach (newEQUnit)
@@ -268,13 +262,6 @@ public class AVAudioEnginePlayerManager {
         newEngine.attach (newDelayUnit)
         if let newVirtualBassUnit {
             newEngine.attach (newVirtualBassUnit)
-        }
-
-        if !didRegisterObservers {
-            NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
-            didRegisterObservers = true
         }
 
         // First provide the raw music to the EQ unit, to shape the raw signal
@@ -302,6 +289,14 @@ public class AVAudioEnginePlayerManager {
         self.virtualBassUnit = newVirtualBassUnit
         
         applyAudioSettings (audioSettings: audioSettings)
+        
+        if !didRegisterObservers {
+            NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
+            didRegisterObservers = true
+        }
+
     }
     
     // Invalidate current schedule generation and cancel playback; completions from the prior
@@ -380,7 +375,7 @@ public class AVAudioEnginePlayerManager {
             }
         }
 
-        playerNode.scheduleSegment(audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount(remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) { _ in
+        playerNode.scheduleSegment (audioFile, startingFrame: startingFrame, frameCount: AVAudioFrameCount(remainingFrames), at: nil, completionCallbackType: .dataPlayedBack) {  _ in
             // Do not capture `self` here; just enqueue the pre-defined main-queue closure.
             OperationQueue.main.addOperation (handleCompletionOnMain)
         }
@@ -450,6 +445,11 @@ public class AVAudioEnginePlayerManager {
         engine.detach (playerNode)
         self.playerNode = nil
         
+        if let virtualBassUnit {
+            engine.detach (virtualBassUnit)
+        }
+        self.virtualBassUnit = nil
+        
         // Stop and nil engine
         engine.stop ()
         self.engine = nil
@@ -460,6 +460,3 @@ public class AVAudioEnginePlayerManager {
         return currentTime > 0.0 ? currentTime : 0.0
     }
 } // AudioEnginePlayerManager
-
-
-
