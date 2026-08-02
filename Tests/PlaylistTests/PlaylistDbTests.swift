@@ -47,13 +47,11 @@ struct PlaylistDbTests {
     }
     @Test func testCreateDb () async throws {
         do {
-            let dbURL = getDbURL (baseName: "\(#function)")
-            let playlistDb = try openOrCreateDb (dbURL: dbURL)
+            let playlistDb = try createDb (baseName: "\(#function)")
             playlistDb.close ()
         } catch {
             #expect (Bool(false))
         }
-        
     }
     
     @Test func testCreateEmptyStaticPlaylistDb () async throws {
@@ -87,8 +85,10 @@ struct PlaylistDbTests {
             let playlistRowId = try playlistDb.saveStaticPlaylist (dbKey: "s1")
             #expect (playlistRowId > 0)
             
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "track01")
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "track02")
+            let track01 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "track01")
+            let track02 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "track02")
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: track01)
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: track02)
             
             playlistDb.close ()
         } catch {
@@ -101,16 +101,20 @@ struct PlaylistDbTests {
             let playlistRowId1 = try playlistDb.saveStaticPlaylist (dbKey: "s1")
             #expect (playlistRowId1 > 0)
             
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "track01")
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "track02")
+            let track01 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "track01")
+            let track02 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "track02")
+            let track03 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "track03")
+            
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: track01)
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: track02)
             
             let playlistRowId2 = try playlistDb.saveStaticPlaylist (dbKey: "s2")
             #expect (playlistRowId2 > 0)
             
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s2", playableKey: "track01")
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s2", playableKey: "track03")
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s2", playableKey: track01)
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s2", playableKey: track03)
             
-            try playlistDb.removeStaticPlaylistPlayable (dbKey: "s1", playableKey: "track02")
+            try playlistDb.removeStaticPlaylistPlayable (dbKey: "s1", playableKey: track02)
             
             playlistDb.close ()
         } catch {
@@ -196,8 +200,11 @@ struct PlaylistDbTests {
             let playlistRowId = try playlistDb.saveStaticPlaylist (dbKey: "s1")
             #expect (playlistRowId > 0)
             
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "sample-1.m4a")
-            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: "sample-3.mp3")
+            let sample_1 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "Music/Unknown Artist/Unknown Album/sample-1.m4a")
+            let sample_3 = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: "Music/Unknown Artist/Unknown Album/sample-3.mp3")
+            
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: sample_1)
+            try playlistDb.addStaticPlaylistPlayable (dbKey: "s1", playableKey: sample_3)
             
             if let allPlaylist = PlaylistTests.getAllPlaylist () {
                 
