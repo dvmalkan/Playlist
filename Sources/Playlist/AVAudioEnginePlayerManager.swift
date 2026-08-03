@@ -310,9 +310,7 @@ public class AVAudioEnginePlayerManager {
     
     private func completionHandler () {
         AppLog.info ("✅ Natural completion")
-        
-        // Notification declared in AVAudioPlayerHandler
-        NotificationCenter.default.post (name: .finishedPlaying, object: nil)
+        FinishedPlayingNotifier.shared.raiseNotification ()
     }
     
     public func prepareToPlay () -> Bool {

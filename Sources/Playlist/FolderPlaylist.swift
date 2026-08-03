@@ -310,6 +310,17 @@ public class FolderPlaylist: Playlist {
             throw ErrorFolderPlaylist.ExportError ("Failed to copy file")
         }
     }
+    
+    public func playPreview (playable: Playable) {
+        playable.prepareToPlay ()
+        playable.play ()
+        NotificationCenter.default.post (name: .previewPlayablePlay, object: playable)
+    }
+    
+    public func stopPreview (playable: Playable) {
+        playable.stop ()
+        NotificationCenter.default.post (name: .previewPlayableStop, object: playable)
+    }
 
 } // FolderPlaylist
 
@@ -329,6 +340,8 @@ public struct FolderPlaylistChangeStruct {
 
 public extension Notification.Name {
     static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
+    static let previewPlayablePlay = Notification.Name ("previewPlayablePlay")
+    static let previewPlayableStop = Notification.Name ("previewPlayableStop")
 }
 
 @available(macOS 12.0, *)

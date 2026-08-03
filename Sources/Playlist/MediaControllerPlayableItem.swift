@@ -101,7 +101,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         
         if !isNowPlayingItem () {
             clearStopVariables ()
-            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
+            FinishedPlayingNotifier.shared.raiseNotification ()
         }
     }
     
@@ -197,7 +197,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         if duration > 0 && currentTime + 1.1 >= duration {
             AppLog.info ("MediaController: Track finished or finishing.")
             self.clearStopVariables ()
-            NotificationCenter.default.post (name: .finishedPlaying, object: nil)
+            FinishedPlayingNotifier.shared.raiseNotification ()
         } else if index < self.middleTrack { // Previous Track
             AppLog.info ("MediaController: Previous Track")
             self.clearStopVariables ()

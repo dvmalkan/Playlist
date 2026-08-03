@@ -5,7 +5,7 @@
 //  Created by Deepak Malkan on 1/6/25.
 //
 
-/*
+/* AVPlayerManager is no longer used.
 import AVKit
 
 public class AVPlayerManager {
