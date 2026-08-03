@@ -47,7 +47,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     public static func isDRM (mediaItem: MPMediaItem) -> Bool {
         if mediaItem.hasProtectedAsset { return true }
         
-        if mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL != nil {
+        if mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL == nil {
             return true
         }
 
