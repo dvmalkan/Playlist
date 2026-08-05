@@ -25,14 +25,6 @@ let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlaylistSettings {
-    // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
-    // It works since we restrict "set" access to a single R/W SettingsView, with rest of the views having only R/O access.
-    // As a result, concurrent R/O access should be safe. The concurrency is not necessarily through different threads, but through
-    // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
-    nonisolated(unsafe) private static var sharedInstance: PlaylistSettings?
-    
-    private var playlistDb: PlaylistDb?
-
     public private(set) var groupByModel: GroupByModel
     private var currentGroupByString: String
     
@@ -75,9 +67,7 @@ public class PlaylistSettings {
     public let maxCPSongsListSize = 500
     public let maxCPUpNextListSize = 50
     
-    private init (playlistDb: PlaylistDb? = nil) {
-        self.playlistDb = playlistDb
-        
+    public init () {
         self.groupByModel = GroupByModel.load ()
         self.currentGroupByString = UserDefaults.standard.string (forKey: CURRENT_GROUP_BY_KEY) ?? self.groupByModel.currentGroupBy.rawValue
         do {
@@ -236,19 +226,7 @@ public class PlaylistSettings {
         UserDefaults.standard.set (logDiagnostics, forKey: LOG_DIAGNOSTICS_KEY)
         AppLog.shared.enablePersistentLogging (isEnabled: logDiagnostics)
     }
-    
-    public static func sharedInit () -> PlaylistSettings {
-        if sharedInstance == nil {
-            sharedInstance = PlaylistSettings ()
-        }
-        
-        return sharedInstance!
-    }
-    
-    public static func shared () -> PlaylistSettings {
-        return sharedInstance!
-    }
-}
+} // PlaylistSettings
 
 public extension Notification.Name {
     static let sortShuffleFactorChange = Notification.Name ("sortShuffleFactorChange")

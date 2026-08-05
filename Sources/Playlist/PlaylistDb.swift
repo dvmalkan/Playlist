@@ -56,15 +56,6 @@ private func enableSQLLogging (db: OpaquePointer?) {
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlaylistDb {
-    // Mark it as an unsafe shared instance, to avoid compilation error.
-    // We need to determine if this is safe, or we need to make all "write" calls thread-safe.
-    // We expect two types of write calls:
-    // (1) Calls which store playlists. This is what we have currently.
-    // (2) Calls which profile user behavior, essentially in the form of R/W properties. Such as Playable count.
-    // The first is largely safe, since all edits to Playlist is expected to be done through the primary user-interface, i.e. the
-    // primary device (such as an iPhone). No edits will be supported from the secondary device (CarPlay).
-    nonisolated(unsafe) private static var sharedInstance: PlaylistDb?
-    
     var dbURL: URL
     var db: OpaquePointer?
     
@@ -101,20 +92,8 @@ public class PlaylistDb {
 
     private let PLAYABLE_PRIMARY_KEYS_UPGRADED_TO_V5 = "playable_primary_keys_upgraded_to_v5"
     
-    init (dbURL: URL) {
+    public init (dbURL: URL) {
         self.dbURL = dbURL
-    }
-    
-    public static func initShared (dbURL: URL) -> PlaylistDb {
-        if nil == sharedInstance {
-            sharedInstance = PlaylistDb (dbURL: dbURL)
-        }
-        
-        return sharedInstance!
-    }
-    
-    public static func shared () -> PlaylistDb {
-        return sharedInstance!
     }
     
     public func openOrCreate () throws {

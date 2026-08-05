@@ -12,12 +12,6 @@ import SetExpression
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 public class PlaylistManager: ObservableObject {
-    // Mark it as an unsafe shared instance, to avoid compilation error & provides the simplest solution.
-    // It works since we restrict "set" access to a single R/W PlaylistView, with rest of the views having only R/O access.
-    // As a result, concurrent R/O access should be safe. The concurrent access is through
-    // multiple GUI scenes - one from the primary device (such as a phone), and the other from the Car (CarPlay).
-    nonisolated(unsafe) private static var sharedInstance: PlaylistManager?
-    
     public private(set) var allPlaylist: Playlist
     
     //  Playlist that holds all local (imported) music items. This Playlist is extracted from allPlaylist
@@ -40,7 +34,7 @@ public class PlaylistManager: ObservableObject {
     @Published public var selectedId: UUID?
     @Published public var filterText: String = ""
 
-    private init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+    public init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.localFolderPlaylist = nil
         self.settings = settings
@@ -53,19 +47,6 @@ public class PlaylistManager: ObservableObject {
         try! addPlaylist (playlist: allPlaylist)
         
         self.localFolderPlaylist = extractLocalFolderPlaylist (allPlaylist: allPlaylist)
-    }
-    
-    @discardableResult
-    public static func sharedInit (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) -> PlaylistManager {
-        if nil == sharedInstance {
-            sharedInstance = PlaylistManager (allPlaylist: allPlaylist, settings: settings, playlistDb: playlistDb)
-        }
-        
-        return sharedInstance!
-    }
-    
-    public static func shared () -> PlaylistManager {
-        return sharedInstance!
     }
     
     private func extractLocalFolderPlaylist (allPlaylist: Playlist) -> FolderPlaylist? {
