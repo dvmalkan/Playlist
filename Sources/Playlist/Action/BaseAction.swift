@@ -10,8 +10,6 @@ import Foundation
 @available(macOS 12.0, *)
 open class BaseAction: Action {
 
-    public let timestamp = Date ()
-
     open var name: String {
         "Base Action"
     }

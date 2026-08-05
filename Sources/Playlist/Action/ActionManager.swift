@@ -12,7 +12,7 @@ import MyUtilLib
 @available(macOS 12.0, *)
 public final class ActionManager {
 
-    private init () {}
+    public init () {}
 
     public func perform (action: Action, actionContext: ActionContext) throws {
 

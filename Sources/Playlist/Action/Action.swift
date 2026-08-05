@@ -14,9 +14,6 @@ public protocol Action {
     /// User-visible name
     var name: String { get }
 
-    /// Time action created
-    var timestamp: Date { get }
-
     /// Perform the action
     func perform (actionContext: ActionContext) throws
 }

@@ -310,18 +310,6 @@ public class FolderPlaylist: Playlist {
             throw ErrorFolderPlaylist.ExportError ("Failed to copy file")
         }
     }
-    
-    public func playPreview (playable: Playable) {
-        playable.prepareToPlay ()
-        playable.play ()
-        NotificationCenter.default.post (name: .previewPlayablePlay, object: playable)
-    }
-    
-    public func stopPreview (playable: Playable) {
-        playable.stop ()
-        NotificationCenter.default.post (name: .previewPlayableStop, object: playable)
-    }
-
 } // FolderPlaylist
 
 @available(macOS 12.0, *)
