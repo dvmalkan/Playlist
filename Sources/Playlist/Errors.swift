@@ -35,4 +35,5 @@ public enum ErrorPlaylistSQLite: Error {
 public enum ErrorFolderPlaylist : Error {
     case ExportError(String)
     case ImportError(String)
+    case DeleteError(String)
 }

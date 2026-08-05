@@ -98,41 +98,42 @@ public class FolderPlaylist: Playlist {
     // Delete has the effect of deleting the music file associated with the Playable from the URL.
     // Also the appropriate db item is also removed.
     // Return true if delete is successful.
-    @discardableResult
-    public func delete (playableKey: PlayableKey, propagateChange: Bool = false) -> Bool {
-        guard let playables = self.getPlayables () else { return false }
-        guard let playable = getPlayableFor (playableKey: playableKey) else { return false }
-
+    func delete (playableKey: PlayableKey, propagateChange: Bool = false) throws {
+        guard let playables = self.getPlayables () else {
+            throw ErrorFolderPlaylist.DeleteError ("Cannot deletej")
+        }
+        guard let playable = getPlayableFor (playableKey: playableKey) else {
+            throw ErrorFolderPlaylist.DeleteError ("Cannot deletej")
+        }
+        
         // The playable should be fileURLPlayableItem
-        guard let fileURLPlayableItem = playable.playableItem as? FileURLPlayableItem else { return false }
-        guard let index = playables.firstIndex (of: playable) else { return false }
+        guard let fileURLPlayableItem = playable.playableItem as? FileURLPlayableItem else {
+            throw ErrorFolderPlaylist.DeleteError ("Cannot deletej")
+        }
+        guard let index = playables.firstIndex (of: playable) else {
+            throw ErrorFolderPlaylist.DeleteError ("Cannot deletej")
+        }
         
         let fileURL = fileURLPlayableItem.fileURL // fileURL equals filename (no extension handling).
-        do {
-            try FileManager.default.removeItem (at: fileURL)
-            
-            // Update in-memory cache
-            self.playables?.remove (at: index)
-            
-            if let playlistDb {
-                do {
-                    try playlistDb.deletePlayable (playableKey: playableKey)
-                } catch {
-                    // If delete from playlistDb fails, then do nothing
-                }
+        
+        try FileManager.default.removeItem (at: fileURL)
+        
+        // Update in-memory cache
+        self.playables?.remove (at: index)
+        
+        if let playlistDb {
+            do {
+                try playlistDb.deletePlayable (playableKey: playableKey)
+            } catch {
+                // If delete from playlistDb fails, then do nothing
             }
-            
-            self.updatePlayablesTimeStamp ()
-            if propagateChange {
-                NotificationCenter.default.post (name: .playlistChange, object: self)
-                let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylistID: self.id)
-                NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
-            }
-            
-            return true
-        } catch {
-            AppLog.info ("Failed to delete shared music file at: \(fileURL). Error: \(error)")
-            return false
+        }
+        
+        self.updatePlayablesTimeStamp ()
+        if propagateChange {
+            NotificationCenter.default.post (name: .playlistChange, object: self)
+            let folderPlaylistChangeStruct = FolderPlaylistChangeStruct (folderPlaylistID: self.id)
+            NotificationCenter.default.post (name: .folderPlaylistChange, object: folderPlaylistChangeStruct)
         }
     }
     
@@ -328,8 +329,6 @@ public struct FolderPlaylistChangeStruct {
 
 public extension Notification.Name {
     static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
-    static let previewPlayablePlay = Notification.Name ("previewPlayablePlay")
-    static let previewPlayableStop = Notification.Name ("previewPlayableStop")
 }
 
 @available(macOS 12.0, *)

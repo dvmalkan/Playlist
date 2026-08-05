@@ -11,7 +11,7 @@ import Foundation
 @available(macOS 12.0, *)
 public final class PreviewPlayAction: BaseAction {
 
-    public let playable: Playable
+    private let playable: Playable
 
     public override var name: String {
         "Preview Play: \(playable.playableItem.getTitle ())"
@@ -34,7 +34,7 @@ public final class PreviewPlayAction: BaseAction {
 @available(macOS 12.0, *)
 public final class PreviewStopAction: BaseAction {
 
-    public let playable: Playable
+    private let playable: Playable
 
     public override var name: String {
         "Preview Stop: \(playable.playableItem.getTitle ())"
@@ -50,3 +50,30 @@ public final class PreviewStopAction: BaseAction {
         FinishedPlayingNotifier.shared.inPreview = false
     }
 }
+
+@available(iOS 17.0, *)
+@available(macOS 12.0, *)
+public final class DeletePlayableAction: BaseAction {
+
+    private let folderPlaylist: FolderPlaylist
+    private let playableKey: PlayableKey
+
+    public override var name: String {
+        "Delete playable: \(playableKey)"
+    }
+
+    public init (folderPlaylist: FolderPlaylist, playableKey: PlayableKey) {
+        self.folderPlaylist = folderPlaylist
+        self.playableKey = playableKey
+    }
+
+    public override func perform (actionContext: ActionContext) throws {
+        try folderPlaylist.delete (playableKey: playableKey, propagateChange: true)
+    }
+}
+
+public extension Notification.Name {
+    static let previewPlayablePlay = Notification.Name ("previewPlayablePlay")
+    static let previewPlayableStop = Notification.Name ("previewPlayableStop")
+}
+
