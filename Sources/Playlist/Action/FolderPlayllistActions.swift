@@ -72,6 +72,53 @@ public final class DeletePlayableAction: BaseAction {
     }
 }
 
+@available(iOS 17.0, *)
+@available(macOS 12.0, *)
+public final class ImportAudioFileAction: BaseAction {
+
+    private let folderPlaylist: FolderPlaylist
+    private let sourceURL: URL
+
+    public override var name: String {
+        "Import Audio File"
+    }
+
+    public init (folderPlaylist: FolderPlaylist, sourceURL: URL) {
+        self.folderPlaylist = folderPlaylist
+        self.sourceURL = sourceURL
+    }
+
+    public override func performAsync (actionContext: ActionContext) async throws {
+        try await folderPlaylist.importAudioFile (sourceURL: sourceURL, propagateChange: true)
+    }
+}
+
+// try folderPlaylist.exportAudioFile (playableKey: playable.key, destinationFolder: destinationFolder, exportPolicy: exportPolicy)
+@available(iOS 17.0, *)
+@available(macOS 12.0, *)
+public final class ExportAudioFileAction: BaseAction {
+
+    private let folderPlaylist: FolderPlaylist
+    private let playableKey: PlayableKey
+    private let destinationFolder: URL
+    private let exportPolicy: ExportPolicy
+
+    public override var name: String {
+        "Import Audio File"
+    }
+
+    public init (folderPlaylist: FolderPlaylist, playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) {
+        self.folderPlaylist = folderPlaylist
+        self.playableKey = playableKey
+        self.destinationFolder = destinationFolder
+        self.exportPolicy = exportPolicy
+    }
+
+    public override func perform (actionContext: ActionContext) throws {
+        try folderPlaylist.exportAudioFile (playableKey: playableKey, destinationFolder: destinationFolder, exportPolicy: exportPolicy)
+    }
+}
+
 public extension Notification.Name {
     static let previewPlayablePlay = Notification.Name ("previewPlayablePlay")
     static let previewPlayableStop = Notification.Name ("previewPlayableStop")

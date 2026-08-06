@@ -37,3 +37,8 @@ public enum ErrorFolderPlaylist : Error {
     case ImportError(String)
     case DeleteError(String)
 }
+
+public enum ErrorAction : Error {
+    case PerformError(String)
+    case PerformAsyncError(String)
+}

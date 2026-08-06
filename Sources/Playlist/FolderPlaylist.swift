@@ -218,7 +218,7 @@ public class FolderPlaylist: Playlist {
 
     // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
-    public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
+    func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
         if let (importedURL, copiedOver) = try await sourceURL.copy (destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
@@ -270,7 +270,7 @@ public class FolderPlaylist: Playlist {
         }
     }
     
-    public func exportAudioFile (playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) throws {
+    func exportAudioFile (playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) throws {
         guard let playable = getPlayableFor (playableKey: playableKey) else { return }
         guard let sourceURL = playable.playableItem.url else { return }
 

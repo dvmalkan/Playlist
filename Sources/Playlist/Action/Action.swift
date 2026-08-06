@@ -16,4 +16,7 @@ public protocol Action {
 
     /// Perform the action
     func perform (actionContext: ActionContext) throws
+    
+    /// Perform the action asynchronously
+    func performAsync (actionContext: ActionContext) async throws
 }
