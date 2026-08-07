@@ -1,5 +1,5 @@
 //
-//  DynamicPlaylist.swift
+//  SmartPlaylist.swift
 //  Playlist
 //
 //  Created by Deepak Malkan on 10/26/24.
@@ -10,10 +10,10 @@ import SetExpression
 
 fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
 
-/// A dynamic playlist that is based on a base playlist and a filter expression.
+/// A smart playlist that is based on a base playlist and a filter expression.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-public class DynamicPlaylist: Playlist {
+public class SmartPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
     
@@ -26,7 +26,7 @@ public class DynamicPlaylist: Playlist {
     private var needsRefresh: Bool
     
     // The basePlaylist and filterExpression parameers are optional because ..
-    // when loading from a database, a DynamicPlaylist is first created without these properties, and then they are set later.
+    // when loading from a database, a SmartPlaylist is first created without these properties, and then they are set later.
     public init (name: String, description: String, basePlaylist: Playlist? = nil, filterExpression: String? = nil, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true) throws {
         self.basePlaylist = basePlaylist
         self.filterExpression = filterExpression
@@ -158,11 +158,11 @@ public class DynamicPlaylist: Playlist {
         return UIImage (systemName: DEFAULT_IMAGE_NAME)
     }
 #endif
-} // DynamicPlaylist
+} // SmartPlaylist
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-class PersistentDynamicPlaylist: DynamicPlaylist {
+class PersistentSmartPlaylist: SmartPlaylist {
     private var playlistDb: PlaylistDb
     
     // Initializer when loading from a database.
@@ -172,17 +172,17 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         try super.init (name: name, description: description)
     }
     
-    // Initializer when creating a new dynamic playlist, which is then required to be saved to the database.
+    // Initializer when creating a new smart playlist, which is then required to be saved to the database.
     init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws {
         self.playlistDb = playlistDb
         
         try super.init (name: name, description: description, basePlaylist: basePlaylist, filterExpression: filterExpression)
         
         guard let basePlaylistId = basePlaylist.persistentID else {
-            throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
+            throw ErrorPlaylist.CreateError ("Base playlist must have a persistent ID.")
         }
         
-        let persistentID = try playlistDb.saveDynamicPlaylist (dbKey: name, basePlaylistRowId: basePlaylistId, filterExpression: filterExpression)
+        let persistentID = try playlistDb.saveSmartPlaylist (dbKey: name, basePlaylistRowId: basePlaylistId, filterExpression: filterExpression)
         self.set (persistentID: persistentID)
         
         let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
@@ -200,7 +200,7 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
         super.set (filterExpression: filterExpression)
         
         let dbKey = self.getDbKey ()
-        try! playlistDb.updateDynamicPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
+        try! playlistDb.updateSmartPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
     }
     
     // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.
@@ -212,4 +212,4 @@ class PersistentDynamicPlaylist: DynamicPlaylist {
     func setBasePlaylistOnLoad (basePlaylist: Playlist?) {
         super.set( basePlaylist: basePlaylist)
     }
-} // PersistentDynamicPlaylist
+} // PersistentSmartPlaylist

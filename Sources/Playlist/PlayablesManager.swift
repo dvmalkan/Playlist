@@ -26,7 +26,7 @@ public class PlayablesManager: ObservableObject {
     private let settings: PlaylistSettings
     private let playlistDb: PlaylistDb?
 
-    private var currentPlaylist: DynamicPlaylist
+    private var currentPlaylist: SmartPlaylist
     private var listPlayableDict: [UUID: ListPlayable]
     private var listPlayables: [ListPlayable]?
     private var listPlayableGroupDict: [String: ListPlayableGroup]
@@ -61,7 +61,7 @@ public class PlayablesManager: ObservableObject {
         self.sortOrder = .Recommended
         self.groupBy = settings.groupByModel.currentGroupBy
         
-        self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
+        self.currentPlaylist = try! SmartPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
         self.listPlayableDict = [UUID: ListPlayable] ()
         self.listPlayables = nil
         self.listPlayableGroupDict = [String: ListPlayableGroup] ()
@@ -100,7 +100,7 @@ public class PlayablesManager: ObservableObject {
             self.basePlaylist = basePlaylist
         }
         
-        self.currentPlaylist = try! DynamicPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: self.basePlaylist)
+        self.currentPlaylist = try! SmartPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: self.basePlaylist)
         setfilterExpression (filterText: filterText)
 
         if propagateChange {
@@ -180,8 +180,8 @@ public class PlayablesManager: ObservableObject {
         return self.basePlaylist as? StaticPlaylist != nil
     }
     
-    public func basePlaylistIsDynamic () -> Bool {
-        return self.basePlaylist as? DynamicPlaylist != nil
+    public func basePlaylistIsSmart () -> Bool {
+        return self.basePlaylist as? SmartPlaylist != nil
     }
 
     public func setInEditMode (inEditMode: Bool) {
@@ -194,9 +194,9 @@ public class PlayablesManager: ObservableObject {
             self.currentPlaylist.set (basePlaylist: inEditMode ? allPlaylist : basePlaylist)
             self.listPlayables = nil
             self.listPlayableGroups = nil
-        } else if self.basePlaylistIsDynamic () {
-            let baseDynamicPlaylist = self.basePlaylist as? DynamicPlaylist
-            self.currentPlaylist.set (basePlaylist: inEditMode ? baseDynamicPlaylist?.basePlaylist : basePlaylist)
+        } else if self.basePlaylistIsSmart () {
+            let baseSmartPlaylist = self.basePlaylist as? SmartPlaylist
+            self.currentPlaylist.set (basePlaylist: inEditMode ? baseSmartPlaylist?.basePlaylist : basePlaylist)
             self.listPlayables = nil
             self.listPlayableGroups = nil
         }

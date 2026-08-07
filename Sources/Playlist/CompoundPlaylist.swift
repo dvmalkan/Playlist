@@ -88,7 +88,7 @@ public class CompoundPlaylist: Playlist {
  try super.init (name: name, description: description)
  }
  
- // Initializer when creating a new dynamic playlist, which is then required to be saved to the database.
+ // Initializer when creating a new smart playlist, which is then required to be saved to the database.
  init (playlistDb: PlaylistDb, name: String, description: String, basePlaylist: Playlist, filterExpression: String) throws {
  self.playlistDb = playlistDb
  
@@ -98,7 +98,7 @@ public class CompoundPlaylist: Playlist {
  throw ErrorPlaylistCreate.InvalidBasePlaylist ("Base playlist must have a persistent ID.")
  }
  
- let persistentID = try playlistDb.saveDynamicPlaylist (dbKey: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
+ let persistentID = try playlistDb.saveSmartPlaylist (dbKey: name, basePlaylistId: basePlaylistId, filterExpression: filterExpression)
  self.set (persistentID: persistentID)
  
  let createTime = try playlistDb.updatePlaylistCreateTime (playlistName: name)
@@ -116,7 +116,7 @@ public class CompoundPlaylist: Playlist {
  super.setFilterExpression (filterExpression: filterExpression)
  
  let dbKey = self.getDbKey ()
- try! playlistDb.updateDynamicPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
+ try! playlistDb.updateSmartPlaylistFilterExpression (dbKey: dbKey, filterExpression: filterExpression)
  }
  
  // Call super's setFilterExpression rather than this one, to avoid saving the filter expression back into the database.

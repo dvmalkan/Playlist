@@ -5,16 +5,10 @@
 //  Created by Deepak Malkan on 10/9/24.
 //
 
-public enum ErrorPlaylistRename: Error {
-    case AlreadyExists(String)
-    case DoesNotExist(String)
-    case CannotRenamePlaylist(String)
-}
-
-public enum ErrorPlaylistCreate: Error {
-    case AlreadyExists(String)
-    case NullName(String)
-    case InvalidBasePlaylist(String)
+public enum ErrorPlaylist: Error {
+    case RenameError(String)
+    case CreateError(String)
+    case DeleteError(String)
 }
 
 public enum ErrorGroupByModel: Error {

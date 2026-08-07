@@ -9,7 +9,7 @@ public let ALL_PLAYLIST_ID = Int64(-2)
 public let NIL_PLAYLIST_ID = Int64(-1)
 
 public let STATIC_PLAYLIST_DESCRIPTION = "Handpicked Playlist"
-public let DYNAMIC_PLAYLIST_DESCRIPTION = "Smart Playlist"
+public let SMART_PLAYLIST_DESCRIPTION = "Smart Playlist"
 public let AUTO_GENERATED_PLAYLIST_DESCRIPTION = "Auto Generated Playlist"
 public let APPLE_MUSIC_PLAYLIST_DESCRIPTION = "External Apple Music Playlist"
 

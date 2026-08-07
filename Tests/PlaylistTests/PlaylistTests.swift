@@ -28,8 +28,8 @@ struct PlaylistTests {
     static func getPlaylistManager () -> PlaylistManager? {
         guard let allPlaylist = PlaylistTests.getAllPlaylist () else { return nil }
         
-        let settings = PlaylistSettings.sharedInit ()
-        let playlistManager = PlaylistManager.sharedInit (allPlaylist: allPlaylist, settings:settings)
+        let settings = PlaylistSettings ()
+        let playlistManager = PlaylistManager (allPlaylist: allPlaylist, settings:settings)
         
         return playlistManager
     }
@@ -47,7 +47,7 @@ struct PlaylistTests {
     }
     
     @available(iOS 15, *)
-    @Test func testDynamicPlaylist () async throws {
+    @Test func testSmartPlaylist () async throws {
         let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
         
@@ -55,12 +55,12 @@ struct PlaylistTests {
         #expect (allPlaylist != nil)
         
         do {
-            let dynamicPlaylist = try DynamicPlaylist (name: "Lata", description: "", basePlaylist: allPlaylist, filterExpression: "Lata")
-            let dynamicPlayables = dynamicPlaylist.getPlayables ()
-            #expect (dynamicPlayables != nil)
-            #expect (dynamicPlayables!.count > 0)
+            let smartPlaylist = try SmartPlaylist (name: "Lata", description: "", basePlaylist: allPlaylist, filterExpression: "Lata")
+            let smartPlayables = smartPlaylist.getPlayables ()
+            #expect (smartPlayables != nil)
+            #expect (smartPlayables!.count > 0)
             
-            let playable = dynamicPlayables![0]
+            let playable = smartPlayables![0]
             playable.play ()
         }
         catch {
