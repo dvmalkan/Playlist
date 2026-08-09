@@ -48,7 +48,7 @@ public final class CreateSmartPlaylistAction: BaseAction {
     public override func perform (actionContext: ActionContext) throws {
         let playlistManager = actionContext.playlistManager
         let trimmedName = playlistName.trimmingCharacters (in: .whitespacesAndNewlines)
-        try playlistManager.createStaticPlaylist (name: trimmedName,basePlaylist: basePlaylist, filterExpression: filterExpression, propagateChange: true) }
+        try playlistManager.createSmartPlaylist (name: trimmedName,basePlaylist: basePlaylist, filterExpression: filterExpression, propagateChange: true) }
 }
 
 @available(iOS 17.0, *)
@@ -90,6 +90,35 @@ public final class RenamePlaylistAction: BaseAction {
     public override func perform (actionContext: ActionContext) throws {
         let playlistManager = actionContext.playlistManager
         try playlistManager.renamePlaylist (playlist: playlist, newName: newName, propagateChange: true)
+    }
+}
+
+@available(iOS 17.0, *)
+@available(macOS 12.0, *)
+public final class PlayPlaylistAction: BaseAction {
+
+    private let playlistID: UUID
+
+    public override var name: String {
+        "Play Playlist"
+    }
+    
+    public init (playlistID: UUID) {
+        self.playlistID = playlistID
+    }
+
+    public override func perform (actionContext: ActionContext) throws {
+        let playlistManager = actionContext.playlistManager
+        let playlist = playlistManager.getPlaylist(id: playlistID)
+        playlistManager.set (selectedId: playlistID, propagateChange: true)
+        
+        let playablesManager = actionContext.playablesManager
+        let listPlayables = playablesManager.getListPlayables (filterText: playablesManager.filterText)
+        if listPlayables.count > 0 {
+            playablesManager.selectedListPlayable = listPlayables[0]
+        }
+
+        playablesManager.play (fromStart: true)
     }
 }
 

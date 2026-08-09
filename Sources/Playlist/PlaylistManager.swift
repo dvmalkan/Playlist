@@ -118,7 +118,7 @@ public class PlaylistManager: ObservableObject {
         return !isBasePlaylist (playlist)
     }
     
-    func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
+    public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
         if playlistDict == nil { // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
             throw ErrorPlaylist.DeleteError ("Playlist \(playlist.name) does not exist")
         }
@@ -193,7 +193,7 @@ public class PlaylistManager: ObservableObject {
         }
     }
 
-    func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
+    public func renamePlaylist (playlist: Playlist, newName: String, propagateChange: Bool = false) throws {
         if playlistDict == nil {            // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
             throw ErrorPlaylist.RenameError ("Playlist \(playlist.name) does not exist")
         }
@@ -224,7 +224,7 @@ public class PlaylistManager: ObservableObject {
     }
     
     @discardableResult
-    func createStaticPlaylist (name: String, propagateChange: Bool) throws -> StaticPlaylist {
+    public func createStaticPlaylist (name: String, propagateChange: Bool) throws -> StaticPlaylist {
         if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylist.CreateError ("Playlist \(name) already exists")
         }
@@ -239,7 +239,7 @@ public class PlaylistManager: ObservableObject {
     }
 
     @discardableResult
-    func createStaticPlaylist (name: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> SmartPlaylist {
+    public func createSmartPlaylist (name: String, basePlaylist: Playlist, filterExpression: String, propagateChange: Bool) throws -> SmartPlaylist {
         if checkIfPlaylistExists (dictKey: name) {
             throw ErrorPlaylist.CreateError ("Playlist \(name) already exists")
         }

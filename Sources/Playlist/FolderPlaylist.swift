@@ -98,7 +98,7 @@ public class FolderPlaylist: Playlist {
     // Delete has the effect of deleting the music file associated with the Playable from the URL.
     // Also the appropriate db item is also removed.
     // Return true if delete is successful.
-    func delete (playableKey: PlayableKey, propagateChange: Bool = false) throws {
+    public func delete (playableKey: PlayableKey, propagateChange: Bool = false) throws {
         guard let playables = self.getPlayables () else {
             throw ErrorFolderPlaylist.DeleteError ("Cannot deletej")
         }
@@ -218,7 +218,7 @@ public class FolderPlaylist: Playlist {
 
     // Import file represented by 'sourceURL' into folder of FolderPlaylist
     // Return destination URL, if import is successful, else nil.
-    func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
+    public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
         if let (importedURL, copiedOver) = try await sourceURL.copy (destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
@@ -270,7 +270,7 @@ public class FolderPlaylist: Playlist {
         }
     }
     
-    func exportAudioFile (playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) throws {
+    public func exportAudioFile (playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) throws {
         guard let playable = getPlayableFor (playableKey: playableKey) else { return }
         guard let sourceURL = playable.playableItem.url else { return }
 

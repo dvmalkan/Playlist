@@ -19,6 +19,6 @@ open class BaseAction: Action {
     }
     
     open func performAsync (actionContext: ActionContext) async throws {
-        throw ErrorAction.PerformError ("Perform Async not implemented")
+        try self.perform (actionContext: actionContext)
     }
 }
