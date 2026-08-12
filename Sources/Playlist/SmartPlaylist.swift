@@ -87,7 +87,9 @@ public class SmartPlaylist: Playlist {
         guard let playables = self.playables else { return }
         
         guard let filterExpression = filterExpression else { return }
-        let processor = SetExpressionProcessor (inputExpression: filterExpression)
+        
+        let propertyDefinitions = PlayableProperty.getPlayablePropertyDefinitions ()
+        let processor = SetExpressionProcessor (inputExpression: filterExpression, propertyDefinitions: propertyDefinitions)
 
         self.playables = playables.filter {
             let (result, matchDetails) = try! processor.evaluate (setElement: $0)
