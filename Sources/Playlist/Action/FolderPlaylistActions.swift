@@ -7,8 +7,8 @@
 
 import Foundation
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class PreviewPlayAction: BaseAction {
 
     private let playable: Playable
@@ -30,8 +30,8 @@ public final class PreviewPlayAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class PreviewStopAction: BaseAction {
 
     private let playable: Playable
@@ -51,8 +51,8 @@ public final class PreviewStopAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class DeletePlayableAction: BaseAction {
 
     private let folderPlaylist: FolderPlaylist
@@ -72,8 +72,8 @@ public final class DeletePlayableAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class ImportAudioFileAction: BaseAction {
 
     private let folderPlaylist: FolderPlaylist
@@ -94,8 +94,8 @@ public final class ImportAudioFileAction: BaseAction {
 }
 
 // try folderPlaylist.exportAudioFile (playableKey: playable.key, destinationFolder: destinationFolder, exportPolicy: exportPolicy)
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class ExportAudioFileAction: BaseAction {
 
     private let folderPlaylist: FolderPlaylist

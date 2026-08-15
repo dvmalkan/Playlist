@@ -50,25 +50,64 @@ public enum PlayableProperty: String {
         return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track, .DiscCount, .DiscNumber]
     }
     
+    func getSetExpressionPropertyType () -> SetExpressionPropertyType {
+        switch self {
+        case .Album:
+            return .Text
+        case .Artist:
+            return .Text
+        case .AlbumArtist:
+            return .Text
+        case .Composer:
+            return .Text
+        case .Dislike:
+            return .Boolean
+        case .Genre:
+            return .Text
+        case .UserSource:
+            return .Text
+        case .Language:
+            return .Text
+        case .Like:
+            return .Boolean
+        case .Name:
+            return .Text
+        case .PlayCount:
+            return .Integer
+        case .Title:
+            return .Text
+        case .Track:
+            return .Integer
+        case .Year:
+            return .Integer
+        case .DiscCount:
+            return .Integer
+        case .DiscNumber:
+            return .Integer
+        case .CreateTime:
+            return .Date
+        }
+    }
+    
     // This should line up with the getAllForPropertySetExpression
     static func getPlayablePropertyDefinitions () -> [SetExpressionPropertyDefinition] {
         return [
-            SetExpressionPropertyDefinition (name: PlayableProperty.Album.rawValue,       type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Composer.rawValue,    type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Artist.rawValue,      type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.AlbumArtist.rawValue, type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Genre.rawValue,       type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Year.rawValue,        type: .integer),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Name.rawValue,        type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.PlayCount.rawValue,   type: .integer),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Like.rawValue,        type: .boolean),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Dislike.rawValue,     type: .boolean),
-            SetExpressionPropertyDefinition (name: PlayableProperty.UserSource.rawValue,  type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Language.rawValue,    type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Title.rawValue,       type: .text),
-            SetExpressionPropertyDefinition (name: PlayableProperty.Track.rawValue,       type: .integer),
-            SetExpressionPropertyDefinition (name: PlayableProperty.DiscCount.rawValue,   type: .integer),
-            SetExpressionPropertyDefinition (name: PlayableProperty.DiscNumber.rawValue,  type: .integer),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Album.rawValue,       type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Composer.rawValue,    type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Artist.rawValue,      type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.AlbumArtist.rawValue, type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Genre.rawValue,       type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Year.rawValue,        type: .Integer),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Name.rawValue,        type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.PlayCount.rawValue,   type: .Integer),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Like.rawValue,        type: .Boolean),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Dislike.rawValue,     type: .Boolean),
+            SetExpressionPropertyDefinition (name: PlayableProperty.UserSource.rawValue,  type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Language.rawValue,    type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Title.rawValue,       type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.Track.rawValue,       type: .Integer),
+            SetExpressionPropertyDefinition (name: PlayableProperty.DiscCount.rawValue,   type: .Integer),
+            SetExpressionPropertyDefinition (name: PlayableProperty.DiscNumber.rawValue,  type: .Integer),
     ]
     }
 }

@@ -8,8 +8,8 @@
 import Foundation
 import MyUtilLib
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class ActionManager {
 
     public init () {}

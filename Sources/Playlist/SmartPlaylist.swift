@@ -11,8 +11,8 @@ import SetExpression
 fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
 
 /// A smart playlist that is based on a base playlist and a filter expression.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class SmartPlaylist: Playlist {
     public private(set) var basePlaylist: Playlist?
     public private(set) var filterExpression: String?
@@ -162,8 +162,8 @@ public class SmartPlaylist: Playlist {
 #endif
 } // SmartPlaylist
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 class PersistentSmartPlaylist: SmartPlaylist {
     private var playlistDb: PlaylistDb
     

@@ -12,8 +12,8 @@ import MyUtilLib
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
 /// The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public final class Playable: SetElement, Hashable, Identifiable {
     public var id: UUID
     public private(set) var playableItem: PlayableItem
@@ -156,8 +156,13 @@ public final class Playable: SetElement, Hashable, Identifiable {
         return OperandEvalResult.False
     }
 
-    // SetElement::evaluateRangeOperand
-    public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
+    // SetElement::evaluateDateRangeOperand
+    public func evaluateDateRangeOperand (from: Date, to: Date) -> OperandEvalResult {
+        return OperandEvalResult.False
+    }
+
+    // SetElement::evaluateNumberRangeOperand
+    public func evaluateIntegerRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         let playableProperties = PlayableProperty.getAllForRangeExpression ()
         for playableProperty in playableProperties {
             if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
@@ -169,29 +174,16 @@ public final class Playable: SetElement, Hashable, Identifiable {
                 }
             }
         }
-        /* old
-        if let yearString = playableItem.getProperty (property: PlayableProperty.Year) {
-            guard let year = Int (yearString) else {
-                return OperandEvalResult.False
-            }
-            if year >= from && year <= to {
-                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.Year): \(year)", stringMatch: .exactMatch, properties: getMatchedPropertySet(playableProperty: PlayableProperty.Year)))
-            }
-        }
-        if let playCountString = playableItem.getProperty (property: PlayableProperty.PlayCount) {
-            guard let playCount = Int (playCountString) else {
-                return OperandEvalResult.False
-            }
-            if playCount >= from && playCount <= to {
-                return OperandEvalResult.True (MatchDetails (details: "\(PlayableProperty.PlayCount): \(playCount)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: PlayableProperty.PlayCount)))
-            }
-        }
-         */
         return OperandEvalResult.False
     }
 
+    // SetElement::evaluatePropertyDateRangeOperand
+    public func evaluatePropertyDateRangeOperand (property:String, from: Date, to: Date) -> OperandEvalResult {
+        return OperandEvalResult.False
+    }
+    
     // SetElement::evaluatePropertyRangeOperand
-    public func evaluatePropertyRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
+    public func evaluatePropertyIntegerRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
         let playableProperties = PlayableProperty.getAllForRangeExpression ()
         for playableProperty in playableProperties {
             let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)

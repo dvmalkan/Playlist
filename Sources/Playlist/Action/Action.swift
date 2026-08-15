@@ -8,8 +8,8 @@
 import Foundation
 
 // Action is a protocol that represents the basics of what a concrete implementation of Action needs to support
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public protocol Action {
     /// User-visible name
     var name: String { get }

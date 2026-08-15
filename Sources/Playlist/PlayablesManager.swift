@@ -17,8 +17,8 @@ fileprivate let CURRENT_PLAYLIST_NAME = "current"
 // * The PlayableView is rather sensitive to change in listPlayable instances.
 //   I could figure out the cause of the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
 //   listPlayable instances were re-used.
-@available(macOS 12.0, *)
-@available(iOS 17, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PlayablesManager: ObservableObject {
     public let allPlaylist: Playlist
     public private(set) var basePlaylist: Playlist
@@ -48,7 +48,7 @@ public class PlayablesManager: ObservableObject {
     public var sortOrder: PlayableSortOrder
     @Published public private(set) var groupBy: GroupBy
 
-    @available(iOS 17.0, *)
+    @available(iOS 16.0, *)
     public init (allPlaylist: Playlist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist    // This is only a temporary setting. The actual basePlaylist will be set later.

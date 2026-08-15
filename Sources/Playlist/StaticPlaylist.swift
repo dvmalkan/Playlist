@@ -9,8 +9,8 @@ import SwiftUI
 
 fileprivate let DEFAULT_IMAGE_NAME = "hand.point.up"
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class StaticPlaylist: Playlist {
     
     public init (name: String, description: String, isReadOnly: Bool = false, canBeRenamed: Bool = true, canBeDeleted: Bool = true, isLocal: Bool = true, playables: [Playable]? = nil) throws {
@@ -47,8 +47,8 @@ public class StaticPlaylist: Playlist {
     }
 } // StaticPlaylist
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 class PersistentStaticPlaylist: StaticPlaylist {
     private var playlistDb: PlaylistDb
     

@@ -9,8 +9,8 @@ import Foundation
 import SetExpression
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PlaylistManager: ObservableObject {
     public private(set) var allPlaylist: Playlist
     

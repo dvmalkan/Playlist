@@ -14,8 +14,8 @@ fileprivate let DEFAULT_IMAGE_NAME = "music.quarternote.3"
 // helpful to keep these two playlists separate to be able to edit (add/remove) Shared Local Playlist and have AllPlaylist automatically
 // react to the // changes.
 // We do not persist this Playlist in the Db yet. Will only be required when we allow the user to create such Playlists.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class CompoundPlaylist: Playlist {
     public private(set) var childPlaylists: [Playlist]
     private var needsRefresh: Bool
@@ -76,8 +76,8 @@ public class CompoundPlaylist: Playlist {
 } // CompoundPlaylist
 
 /*
- @available(macOS 12.0, *)
- @available(iOS 15.0, *)
+ @available(macOS 13.0, *)
+ @available(iOS 16.0, *)
  class PersistentCompoundPlaylist: CompoundPlaylist {
  private var playlistDb: PlaylistDb
  

@@ -12,8 +12,8 @@ import MyUtilLib
 /// A PlayableItem that represents music/audio file with a URL (such as a file in a folder associated with the application, or embedded in the application target's resource bundle).
 /// It is used to load music items shared with the application or to test the Music Player in the simulator.
 /// FileURLPlayableItem extracts its properties from the audio file's metadata.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class FileURLPlayableItem: PlayableItem {
     var fileURL: URL
     var metadataFormat: MetadataFormat?

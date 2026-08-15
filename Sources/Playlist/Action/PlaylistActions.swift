@@ -6,8 +6,8 @@
 //
 import Foundation
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class CreateHandpickedPlaylistAction: BaseAction {
 
     private let playlistName: String
@@ -27,8 +27,8 @@ public final class CreateHandpickedPlaylistAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class CreateSmartPlaylistAction: BaseAction {
 
     private let playlistName: String
@@ -51,8 +51,8 @@ public final class CreateSmartPlaylistAction: BaseAction {
         try playlistManager.createSmartPlaylist (name: trimmedName,basePlaylist: basePlaylist, filterExpression: filterExpression, propagateChange: true) }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class DeletePlaylistAction: BaseAction {
 
     private let playlist: Playlist
@@ -71,8 +71,8 @@ public final class DeletePlaylistAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class RenamePlaylistAction: BaseAction {
 
     private let playlist: Playlist
@@ -93,8 +93,8 @@ public final class RenamePlaylistAction: BaseAction {
     }
 }
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public final class PlayPlaylistAction: BaseAction {
 
     private let playlistID: UUID

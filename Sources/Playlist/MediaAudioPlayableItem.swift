@@ -11,7 +11,7 @@ import MyUtilLib
 
 // A UserPlayableItem that represents an audio item in the user's media library.
 // The Item is played using an AVAudioPlayer (of AVAudioPlayerManager), and thus needs to have an URL.
-@available(iOS 15, *)
+@available(iOS 16, *)
 public class MediaAudioPlayableItem: MediaPlayableItem {
     public override var userSource: PlayableLibrarySource { return .APPLE_USER_LIBRARY }
     // private var audioPlayerManager: AVAudioPlayerManager

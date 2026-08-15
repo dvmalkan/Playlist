@@ -16,7 +16,7 @@ import SwiftUI
 // look directly at the metadata that might be stored with the item.
 // The audio item may represent a user (manually - such as thru' iTunes) loaded audio data, or
 // a DRM Protected audio data that may have been downloaded by Apple Music.
-@available(iOS 15, *)
+@available(iOS 16, *)
 public class MediaPlayableItem: PlayableItem {
     public let mediaItem: MPMediaItem
 

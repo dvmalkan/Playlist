@@ -54,8 +54,8 @@ fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 /// We can consider the following future enhancements to Playables in a FolderPlaylist:
 /// (1) Provide ways to add/edit properties. For now, properties need to be setup in the meta-data stored in the file.
 /// (2) Provide an ability to point to a cloud folder (such as on iCloud, OneDrive) and sync with music files on the cloud folder.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class FolderPlaylist: Playlist {
     
     // For a FolderPlaylist, 'url' represents the folder where the music files reside.
@@ -313,8 +313,8 @@ public class FolderPlaylist: Playlist {
     }
 } // FolderPlaylist
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public struct FolderPlaylistChangeStruct {
     public let folderPlaylistID: UUID
     public let newURL: URL?
@@ -331,11 +331,10 @@ public extension Notification.Name {
     static let folderPlaylistChange = Notification.Name ("folderPlaylistChange")
 }
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 extension URL {
     
-    // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
     // Copy file represented by 'sourceURL' into a folder represented by 'destinationFolderURL'.
     // Different URL formats are:
     // | Scheme          | Example                                                        | Meaning                                         |
@@ -430,8 +429,8 @@ extension URL {
 } // URL Extension
 
 /*
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PersistentFolderMusicPlaylist: FolderPlaylist {
     private var playlistDb: PlaylistDb
     

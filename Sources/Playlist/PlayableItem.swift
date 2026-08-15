@@ -11,8 +11,8 @@ import MediaPlayer
 
 fileprivate let DEFAULT_IMAGE_NAME = "waveform"
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 // PlayableDbSource represents the source from which the Playable is loaded.
 // It is called Db, as this value is persisted in the SQLite Db.
 public enum PlayableDbSource: String, CaseIterable {
@@ -25,8 +25,8 @@ public enum PlayableDbSource: String, CaseIterable {
     }
 }
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 // PlayableLibrarySource is similar to PlayableDbSource as it represents the source library of the Playable.
 // It is a user-facing categorization and is presented in the GUI, but not expected to be stored or persisted anywhere.
 public enum PlayableLibrarySource: String {
@@ -36,8 +36,8 @@ public enum PlayableLibrarySource: String {
     case UNKNOWN_LIBRARY = "Unknown Library"
 }
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PlayableKey {
     // The source of the Playable from a persistence/db standpoint.
     // Currently there are two sources which provide Playables -
@@ -121,8 +121,8 @@ public class PlayableKey {
 
 /// A base class that represents a music/audio item.
 /// A PlayableItem (together with its sub-types) has or provides the property data that in turn is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PlayableItem {
     public let playableKey: PlayableKey
     public let playlistDb: PlaylistDb?

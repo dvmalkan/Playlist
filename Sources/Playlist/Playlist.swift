@@ -12,8 +12,8 @@ import SetExpression
 /// The first is a traditional Static Playlist which is a static array of 0 or more Playables.
 /// The second is a Smart Playlist which is specified by a Filter (SetExpression) which on evaluation generates an array of 0 or more Playables.
 /// Each of these two types of Playlists can be saved on disk. The base class by itself is not saved or persisted on disk.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     // For an internal Playlist, key is same as name. For an Apple Playlist, key is the identifier assigned by Apple Music or iTunes.
     // An Apple Playlist ID is UInt64 value, which cannot be stored in a Db, which stores an Integer as a signed value.
@@ -170,13 +170,23 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
         return OperandEvalResult.False
     }
 
-    // SetElement::evaluatePropertyRangeOperand
-    public func evaluatePropertyRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
+    // SetElement::evaluatePropertyDateRangeOperand
+    public func evaluatePropertyDateRangeOperand (property:String, from: Date, to: Date) -> OperandEvalResult {
         return OperandEvalResult.False
     }
     
-    // SetElement::evaluateRangeOperand
-    public func evaluateRangeOperand (from: Int, to: Int) -> OperandEvalResult {
+    // SetElement::evaluatePropertyNumberRangeOperand
+    public func evaluatePropertyIntegerRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
+        return OperandEvalResult.False
+    }
+    
+    // SetElement::evaluateDateRangeOperand
+    public func evaluateDateRangeOperand (from: Date, to: Date) -> OperandEvalResult {
+        return OperandEvalResult.False
+    }
+    
+    // SetElement::evaluateNumberRangeOperand
+    public func evaluateIntegerRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         return OperandEvalResult.False
     }
     

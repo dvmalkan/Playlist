@@ -6,8 +6,8 @@
 //
 import Foundation
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 open class BaseAction: Action {
 
     open var name: String {

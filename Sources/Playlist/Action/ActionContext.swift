@@ -5,8 +5,8 @@
 //  Created by Deepak Malkan on 8/3/26.
 //
 
-@available(iOS 17.0, *)
-@available(macOS 12.0, *)
+@available(iOS 16.0, *)
+@available(macOS 13.0, *)
 public struct ActionContext {
     public let actionManager: ActionManager
     public let playlistManager: PlaylistManager

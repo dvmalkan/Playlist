@@ -29,8 +29,8 @@ public func getAppleMusicPlaylistKeyWithoutPrefix (keyWithPrefix: String) -> Str
     }
 }
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 private func enableSQLLogging (db: OpaquePointer?) {
     // Mask for SQL statements
     let mask = UInt32 (SQLITE_TRACE_STMT)
@@ -53,8 +53,8 @@ private func enableSQLLogging (db: OpaquePointer?) {
 }
 
 // Singleton Wrapper class to managing a sqlite db.
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
 public class PlaylistDb {
     var dbURL: URL
     var db: OpaquePointer?

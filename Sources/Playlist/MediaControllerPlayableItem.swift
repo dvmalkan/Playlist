@@ -21,7 +21,7 @@ enum MediaItemState {
 // Such an audio item can be digitally protected, if so then it may not have a URL.
 // The Item is played using an MPMusicPlayerController.
 // The Item is a sub-type of MediaPlayableItem which is available only on iOS.
-@available(iOS 15, *)
+@available(iOS 16, *)
 public class MediaControllerPlayableItem: MediaPlayableItem {
     public override var userSource: PlayableLibrarySource { return .APPLE_USER_LIBRARY }
     
