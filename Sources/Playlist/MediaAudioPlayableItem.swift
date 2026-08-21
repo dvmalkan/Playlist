@@ -17,9 +17,8 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
     // private var audioPlayerManager: AVAudioPlayerManager
     private var audioPlayerManager: AVAudioEnginePlayerManager
 
-    public override init (playableKey: PlayableKey, mediaItem: MPMediaItem, playlistDb: PlaylistDb?) {
-        let url = mediaItem.value (forProperty: MPMediaItemPropertyAssetURL) as? URL
-        self.audioPlayerManager = AVAudioEnginePlayerManager (fileURL: url!)
+    public init (playableKey: PlayableKey, mediaItem: MPMediaItem, url: URL, playlistDb: PlaylistDb?) {
+        self.audioPlayerManager = AVAudioEnginePlayerManager (fileURL: url)
         super.init (playableKey: playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     

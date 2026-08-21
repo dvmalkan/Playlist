@@ -271,7 +271,7 @@ public class AVAudioEnginePlayerManager {
         newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
         if let newVirtualBassUnit {
             newEngine.connect (newEQUnit, to: newVirtualBassUnit, format: nil)
-            newEngine.connect(newVirtualBassUnit, to: newReverbUnit, format: nil)
+            newEngine.connect (newVirtualBassUnit, to: newReverbUnit, format: nil)
         } else {
             newEngine.connect (newDelayUnit, to: newReverbUnit, format: nil)
         }
@@ -339,8 +339,22 @@ public class AVAudioEnginePlayerManager {
         guard let engine, let playerNode, let audioFile else { return }
         
         if !engine.isRunning {
-            try? engine.start ()
+            do {
+                let session = AVAudioSession.sharedInstance ()
+                
+                try session.setCategory (.playback, mode: .default)
+                try session.setActive (true)
+            } catch {
+                AppLog.error ("AVAudioEnginePlayerManager: Could not set category or activate session - \(error)")
+            }
+
+            do {
+                try engine.start ()
+            } catch {
+                AppLog.error ("AVAudioEnginePlayerManager: Could not start engine - \(error)")
+            }
         }
+        
         installTrackingTap ()
 
         var startingFrame = atFrame

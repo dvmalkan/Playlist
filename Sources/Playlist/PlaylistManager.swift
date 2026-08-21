@@ -119,11 +119,15 @@ public class PlaylistManager: ObservableObject {
     }
     
     public func deletePlaylist (playlist: Playlist, propagateChange: Bool = false) throws {
+        return try deletePlaylist (playlist: playlist, forceDelete: false, propagateChange: propagateChange)
+    }
+    
+    public func deletePlaylist (playlist: Playlist, forceDelete: Bool, propagateChange: Bool = false) throws {
         if playlistDict == nil { // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
             throw ErrorPlaylist.DeleteError ("Playlist \(playlist.name) does not exist")
         }
         
-        if !canBeDeleted (playlist: playlist) {
+        if !forceDelete && !canBeDeleted (playlist: playlist) {
             throw ErrorPlaylist.DeleteError ("Cannot delete playlist \(playlist.name)")
         }
         
@@ -153,7 +157,7 @@ public class PlaylistManager: ObservableObject {
         }
 
         for toDeletePlaylist in toDeletePlaylists {
-            try deletePlaylist (playlist: toDeletePlaylist)
+            try deletePlaylist (playlist: toDeletePlaylist, forceDelete: true)
         }
     }
     
