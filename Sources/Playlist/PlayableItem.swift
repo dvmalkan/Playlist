@@ -163,28 +163,28 @@ public class PlayableItem {
     // Depend on sub-type to override
     // Return false = prepareToPlay failed, true = success
     @discardableResult
-    public func prepareToPlay () -> Bool { return false }
+    public func prepareToPlay (playContext: PlayContext) -> Bool { return false }
     
     // Depend on sub-type to overrride
-    public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) { }
+    public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) { }
     
     // Depend on sub-type to overrride
-    public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) { }
+    public func playAt (playContext: PlayContext, atTime: Double, audioSettings: AudioSettings? = nil) { }
     
     // Depend on sub-type to overrride
-    public func isPlaying () -> Bool { return false }
+    public func isPlaying (playContext: PlayContext) -> Bool { return false }
     
     // Depend on sub-type to overrride
-    public func pause (userInitiated: Bool) { }
+    public func pause (playContext: PlayContext, userInitiated: Bool) { }
     
     // Depend on sub-type to overrride
-    public func stop () { }
+    public func stop (playContext: PlayContext) { }
     
     // Depend on sub-type to overrride
     public func getDuration () -> TimeInterval { return 0 }
     
     // Depend on sub-type to overrride
-    public func getCurrentTime () -> TimeInterval { return 0 }
+    public func getCurrentTime (playContext: PlayContext) -> TimeInterval { return 0 }
     
     public static func getDefaultImage () -> Image {
         return Image (systemName: DEFAULT_IMAGE_NAME)

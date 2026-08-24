@@ -7,20 +7,23 @@
 
 import AVFoundation
 import MyUtilLib
+import UIKit
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-public class AVAudioEnginePlayerManager {
-    private let fileURL: URL
-    
+// AVAudioEngineManager manages an instance of AVAudioEngine.
+// It works in conjunction with AvAudioFileManager to play an AVAudioFile.
+// Typically, there is only one instance of an AVAudioEngineManager, and hence only one instance of an AVAudioEngine.
+public class AVAudioEngineManager {
     private var engine: AVAudioEngine?
     private var playerNode: AVAudioPlayerNode?
+    private var audioFile: AVAudioFile?
+
     private var eqUnit: AVAudioUnitEQ?
     private var reverbUnit: AVAudioUnitReverb?
     private var delayUnit: AVAudioUnitDelay?
     private var virtualBassUnit: AVAudioUnit?
 
-    private var audioFile: AVAudioFile?
     private var audioSettings: AudioSettings
     
     private var currentFramePosition = AVAudioFramePosition (0.0)
@@ -44,9 +47,10 @@ public class AVAudioEnginePlayerManager {
     // the captured token against `scheduleStopToken` before consulting this flag.
     private var isScheduledCompletionExpected = true
     
-    public init (fileURL: URL) {
-        self.fileURL = fileURL
+    public init () {
         self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts ())
+        
+        setupEngine ()
     }
     
     deinit {
@@ -58,7 +62,6 @@ public class AVAudioEnginePlayerManager {
     }
     
     private func applyAudioSettings (audioSettings: AudioSettings) {
-        
         // Apply to currently installed units if available
         guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
             AppLog.error ("applyAudioSettings: audio units not available to update")
@@ -150,22 +153,6 @@ public class AVAudioEnginePlayerManager {
         applyAudioSettings (audioSettings: self.audioSettings)
     }
     
-    // Setup self.audioFile, if needed
-    // return true if audioFile is already set, or successfully setup. Else return false
-    private func setupAudioFile () -> Bool {
-        guard audioFile == nil else { return true }
-        
-        do {
-            self.audioFile = try AVAudioFile (forReading: fileURL)
-            return true
-        } catch {
-            AppLog.error ("Failed to read audio file: \(error)")
-            self.audioFile = nil
-            return false
-        }
-        
-    }
-    
     private func installTrackingTap () {
         if trackingTapInstalled { return }
         guard let engine else { return }
@@ -233,6 +220,17 @@ public class AVAudioEnginePlayerManager {
     private func setupEngine () {
         guard engine == nil, playerNode == nil else { return }
         
+        /*
+        do {
+            let session = AVAudioSession.sharedInstance ()
+            
+            try session.setCategory (.playback, mode: .default)
+            try session.setActive (true)
+        } catch {
+            AppLog.error ("AVAudioEnginePlayerManager: Could not set category or activate session - \(error)")
+        }
+         */
+        
         // Create and attach audio engine components
         let newEngine = AVAudioEngine ()
         let newPlayerNode = AVAudioPlayerNode ()
@@ -281,6 +279,14 @@ public class AVAudioEnginePlayerManager {
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
 
+        /*
+        do {
+            try newEngine.start ()
+        } catch {
+            AppLog.error ("AVAudioEnginePlayerManager: Could not start engine - \(error)")
+        }
+         */
+        
         self.engine = newEngine
         self.playerNode = newPlayerNode
         self.eqUnit = newEQUnit
@@ -296,14 +302,15 @@ public class AVAudioEnginePlayerManager {
             NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
             didRegisterObservers = true
         }
-
     }
     
     // Invalidate current schedule generation and cancel playback; completions from the prior
     // generation will be ignored by the token check in the completion handler.
     private func stopPlayerNode () {
         guard let playerNode else { return }
-        scheduleStopToken &+= 1
+        
+        self.scheduleStopToken &+= 1
+        
         playerNode.stop ()
         playerNode.reset ()
     }
@@ -313,48 +320,50 @@ public class AVAudioEnginePlayerManager {
         FinishedPlayingNotifier.shared.raiseNotification ()
     }
     
-    public func prepareToPlay () -> Bool {
-        // First ensure audio file is ready
-        if !setupAudioFile () { return false }
+    public func prepareToPlay (audioFile: AVAudioFile) -> Bool {
+        if self.audioFile != nil {
+            self.stop ()
+        }
+        self.audioFile = audioFile
         
-        setupEngine ()
+        guard activateForPlayback () else { return false }
         
         self.currentFramePosition = AVAudioFramePosition (0.0)
-
         return true
     }
 
     public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        // guard let playerNode else { return }
-        // if playerNode.isPlaying { return }
         playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
+    }
+    
+    private func activateForPlayback() -> Bool {
+        let session = AVAudioSession.sharedInstance ()
+
+        do {
+            try session.setCategory (.playback, mode: .default)
+            try session.setActive (true)
+
+            if let engine, !engine.isRunning {
+                try engine.start ()
+            }
+            return true
+
+        } catch {
+            AppLog.error ("AVAudioEngineManager: Could not activate for playback - \(error)")
+            return false
+        }
     }
     
     // PlayAt from given frame position
     private func playAt (atFrame: AVAudioFramePosition, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
+        guard let audioFile else { return }
+        
         if let audioSettings {
             self.audioSettings = audioSettings
         }
         
-        guard let engine, let playerNode, let audioFile else { return }
-        
-        if !engine.isRunning {
-            do {
-                let session = AVAudioSession.sharedInstance ()
-                
-                try session.setCategory (.playback, mode: .default)
-                try session.setActive (true)
-            } catch {
-                AppLog.error ("AVAudioEnginePlayerManager: Could not set category or activate session - \(error)")
-            }
+        guard let engine, let playerNode else { return }
 
-            do {
-                try engine.start ()
-            } catch {
-                AppLog.error ("AVAudioEnginePlayerManager: Could not start engine - \(error)")
-            }
-        }
-        
         installTrackingTap ()
 
         var startingFrame = atFrame
@@ -399,21 +408,23 @@ public class AVAudioEnginePlayerManager {
     // PlayAt from atTime in seconds
     public func playAt (atTime: Double, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
         guard let audioFile else { return }
+        
         let fileSampleRate = audioFile.processingFormat.sampleRate
         self.currentFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
 
         playAt (atFrame: self.currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
-    public func isPlaying () -> Bool {
-        return playerNode?.isPlaying ?? false
+    public func isPlaying (audioFile: AVAudioFile) -> Bool {
+        if self.audioFile != audioFile { return false }
+        guard let playerNode else { return false }
+        return playerNode.isPlaying
     }
     
     public func pause (userInitiated: Bool) {
         guard let playerNode else { return }
         playerNode.pause ()
         
-        self.engine?.stop ()
         uninstallTrackingTap ()
         
         if !userInitiated {
@@ -425,50 +436,20 @@ public class AVAudioEnginePlayerManager {
     public func stop () {
         self.isScheduledCompletionExpected = false
         
-        if didRegisterObservers {
-            NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
-            didRegisterObservers = false
-        }
-        guard let engine = engine, let playerNode = playerNode else { return }
+        guard let playerNode = playerNode else { return }
         
         uninstallTrackingTap ()
 
         // Stop playback
         stopPlayerNode ()
-
-        // Detach and nil out audio engine components
-        if let eqUnit {
-            engine.detach (eqUnit)
-        }
-        self.eqUnit = nil
-
-        if let reverbUnit {
-            engine.detach (reverbUnit)
-        }
-        self.reverbUnit = nil
         
-        if let delayUnit {
-            engine.detach (delayUnit)
-        }
-        self.delayUnit = nil
-        
-        engine.detach (playerNode)
-        self.playerNode = nil
-        
-        if let virtualBassUnit {
-            engine.detach (virtualBassUnit)
-        }
-        self.virtualBassUnit = nil
-        
-        // Stop and nil engine
-        engine.stop ()
-        self.engine = nil
+        // Clear audioFile
+        self.audioFile = nil
     }
 
     public func getCurrentTime  () -> TimeInterval {
         let currentTime = Double (currentFramePosition) / engineSampleRate
         return currentTime > 0.0 ? currentTime : 0.0
     }
-} // AudioEnginePlayerManager
+    
+} // AVAudioEnginePlayerManager

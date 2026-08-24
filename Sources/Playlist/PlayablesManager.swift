@@ -20,6 +20,7 @@ fileprivate let CURRENT_PLAYLIST_NAME = "current"
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public class PlayablesManager: ObservableObject {
+    public let playContext: PlayContext
     public let allPlaylist: Playlist
     public private(set) var basePlaylist: Playlist
     private let playlistManager: PlaylistManager
@@ -49,7 +50,8 @@ public class PlayablesManager: ObservableObject {
     @Published public private(set) var groupBy: GroupBy
 
     @available(iOS 16.0, *)
-    public init (allPlaylist: Playlist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+    public init (playContext: PlayContext, allPlaylist: Playlist, basePlaylist: Playlist, playlistManager: PlaylistManager, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
+        self.playContext = playContext
         self.allPlaylist = allPlaylist
         self.basePlaylist = basePlaylist    // This is only a temporary setting. The actual basePlaylist will be set later.
         self.playlistManager = playlistManager
@@ -243,7 +245,8 @@ public class PlayablesManager: ObservableObject {
             return listPlayable
         }
         
-        let newListPlayable = ListPlayable (positionID: positionID, playable: playable)
+        let isPlaying = playable.isPlaying (playContext: playContext)
+        let newListPlayable = ListPlayable (positionID: positionID, playable: playable, isPlaying: isPlaying)
         listPlayableDict[playable.id] = newListPlayable
         return newListPlayable
     }
@@ -442,7 +445,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying ()
+        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying (playContext: playContext)
         self.isPlaying = isPlaying
     }
     
@@ -454,7 +457,7 @@ public class PlayablesManager: ObservableObject {
         let selectedPlayable = selectedListPlayable.playable
         
         if previousListPlayable != nil && selectedListPlayable != previousListPlayable {
-            previousListPlayable!.playable.stop ()
+            previousListPlayable!.playable.stop (playContext: playContext)
         }
         
         let audioLocation = self.settings.audioLocationModel.currentAudioLocation
@@ -463,10 +466,10 @@ public class PlayablesManager: ObservableObject {
         let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
         
         if fromStart {
-            selectedPlayable.prepareToPlay ()
+            selectedPlayable.prepareToPlay (playContext: playContext)
         }
             
-        selectedPlayable.play (userInitiated: userInitiated, audioSettings: audioSettings)
+        selectedPlayable.play (playContext: playContext, userInitiated: userInitiated, audioSettings: audioSettings)
         self.updateIsPlaying ()
         self.updateNowPlayingInfo ()
 
@@ -525,7 +528,7 @@ public class PlayablesManager: ObservableObject {
         let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let eqBoosts = self.settings.eqBoosts
         let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
-        selectedListPlayable.playable.playAt (atTime: atTime, audioSettings: audioSettings)
+        selectedListPlayable.playable.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
         self.updateNowPlayingInfo ()
@@ -535,7 +538,7 @@ public class PlayablesManager: ObservableObject {
         guard let selectedListPlayable else { return }
         if !isPlaying { return }                // If already paused, then there is nothing to do
         
-        selectedListPlayable.playable.pause (userInitiated: userInitiated)
+        selectedListPlayable.playable.pause (playContext: playContext, userInitiated: userInitiated)
         self.updateIsPlaying ()
         self.updateNowPlayingInfo ()
         self.userInitiatedPause = userInitiated
@@ -616,7 +619,7 @@ public class PlayablesManager: ObservableObject {
     public func playPrevious () {
         // We play previous only within the first few seconds (defined by settings.playPreviousThreshold) of the current song,
         /// otherwise restart the current song.
-        if let selectedListPlayable, selectedListPlayable.playable.getCurrentTime () < settings.playPreviousThreshold {
+        if let selectedListPlayable, selectedListPlayable.playable.getCurrentTime (playContext: playContext) < settings.playPreviousThreshold {
             playNextOrPrevious (playNext: false)
         } else {
             // Restart the current song
@@ -701,7 +704,7 @@ public class PlayablesManager: ObservableObject {
 
         // Duration and timing
         let duration = selectedListPlayable.playable.getDuration ()
-        let currentTime = selectedListPlayable.playable.getCurrentTime ()
+        let currentTime = selectedListPlayable.playable.getCurrentTime (playContext: playContext)
         nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = duration
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
 
@@ -800,7 +803,7 @@ public class PlayablesManager: ObservableObject {
         if let listPlayable {
             let playable = listPlayable.playable
             let playableItem = playable.playableItem
-            let playableCurrentTime = playableItem.getCurrentTime ()
+            let playableCurrentTime = playableItem.getCurrentTime (playContext: playContext)
             
             // Update last play time of playable if current time is above the threshold time
             if playableCurrentTime > settings.playPreviousThreshold {
@@ -861,12 +864,14 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    /*
     // TBD - need to call stopPlaybackSession. There isn't a notion of a session yet.
     public func stopPlaybackSession () {
         selectedListPlayable?.playable.stop ()
         updateIsPlaying ()
         unregisterPlaybackObservers ()
     }
+     */
 }
 
 public extension Notification.Name {

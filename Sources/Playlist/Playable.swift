@@ -52,54 +52,54 @@ public final class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func prepareToPlay () {
+    public func prepareToPlay (playContext: PlayContext) {
 #if os(iOS)
-        if self.playableItem.prepareToPlay () { return }
+        if self.playableItem.prepareToPlay (playContext: playContext) { return }
         // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
         // MediaControllerPlayableItem.
-        // This is a kludge to workaround the problem that MediaControllerPlayableItem::isDRM () does not always return
-        // the correct result.
-        // Background is that if the item isDRM, then we create a MediaControllerPlayableItem. MediaAudioPlayableItem
-        // does not work correctly. This is reflected in the return status of prepareToPlay () on the playableItem.
+        // This is a kludge to workaround:
+        //  * In the odd situation when the item is actually an Apple DRM song, but has an URL. If the item has a URL, then we create
+        //      a MediaAudioPlayableItem, but AVAudioEngine is the incorrect player and does not work.
+        //  * This kludge does not work in the situation when the playableItem is not a MediaAudioPlayableItem.
         if let mediaAudioPlayableItem = self.playableItem as? MediaAudioPlayableItem {
             let playableKey = playableItem.playableKey
             let mediaItem = mediaAudioPlayableItem.mediaItem
             let playlistDb = playableItem.playlistDb
             self.playableItem = MediaControllerPlayableItem (playableKey:playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
-            self.playableItem.prepareToPlay ()
+            self.playableItem.prepareToPlay (playContext: playContext)
         }
 #endif
 #if os(macOS)
-        self.playableItem.prepareToPlay ()
+        self.playableItem.prepareToPlay (playContext: playContext)
 #endif
     }
     
-    public func play (userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
-        self.playableItem.play (userInitiated: userInitiated, audioSettings: audioSettings)
+    public func play (playContext: PlayContext, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
+        self.playableItem.play (playContext: playContext, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
-    public func playAt (atTime: Double, audioSettings: AudioSettings) {
-        self.playableItem.playAt (atTime: atTime, audioSettings: audioSettings)
+    public func playAt (playContext: PlayContext, atTime: Double, audioSettings: AudioSettings) {
+        self.playableItem.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
     }
     
-    public func isPlaying () -> Bool {
-        return self.playableItem.isPlaying ()
+    public func isPlaying (playContext: PlayContext) -> Bool {
+        return self.playableItem.isPlaying (playContext: playContext)
     }
     
-    public func pause (userInitiated: Bool = true) {
-        self.playableItem.pause (userInitiated: userInitiated)
+    public func pause (playContext: PlayContext, userInitiated: Bool = true) {
+        self.playableItem.pause (playContext: playContext, userInitiated: userInitiated)
     }
     
-    public func stop () {
-        self.playableItem.stop ()
+    public func stop (playContext: PlayContext) {
+        self.playableItem.stop (playContext: playContext)
     }
     
     public func getDuration () -> TimeInterval {
         return self.playableItem.getDuration ()
     }
     
-    public func getCurrentTime () -> TimeInterval {
-        return self.playableItem.getCurrentTime ()
+    public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
+        return self.playableItem.getCurrentTime (playContext: playContext)
     }
     
     private func getMatchedPropertySet (playableProperty: PlayableProperty) -> Set<String> {

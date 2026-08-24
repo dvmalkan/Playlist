@@ -23,6 +23,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public var positionID: Int
     public var playable: Playable
     public var listPlayableGroup: ListPlayableGroup?
+    private var isPlaying: Bool = false
     public var isVisible: Bool = false
     
     public private(set) var groupByPropertyValue: String?
@@ -32,9 +33,10 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public private(set) var unShuffledSortPriority: Double = 0.0
     public private(set) var groupBySortPriority: Double = 0.0   // The average of group's ListPlayables sort priority
 
-    public init (positionID: Int, playable: Playable) {
+    public init (positionID: Int, playable: Playable, isPlaying: Bool) {
         self.positionID = positionID
         self.playable = playable
+        self.isPlaying = isPlaying
         self.groupByPropertyValue = nil
         self.listPlayableGroup = nil
     }
@@ -137,7 +139,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         
         var isPlayingWeight = 0.0
         var random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
-        if playable.isPlaying () {
+        if self.isPlaying {
             random = playlistSettings.sortShuffleUpperLimit
             isPlayingWeight = playlistSettings.sortIsPlayingWeight
         }

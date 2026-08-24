@@ -12,12 +12,16 @@ public struct ActionContext {
     public let playlistManager: PlaylistManager
     public let playablesManager: PlayablesManager
     public let playlistSettings: PlaylistSettings
-    
-    public init (actionManager: ActionManager, playlistManager: PlaylistManager, playablesManager: PlayablesManager, playlistSettings: PlaylistSettings)
+    public let regularAudioEngineManager: AVAudioEngineManager
+    public let previewAudioEngineManager: AVAudioEngineManager
+
+    public init (actionManager: ActionManager, playlistManager: PlaylistManager, playablesManager: PlayablesManager, playlistSettings: PlaylistSettings, regularAudioEngineManager: AVAudioEngineManager, previewAudioEngineManager: AVAudioEngineManager)
     {
         self.actionManager = actionManager
         self.playlistManager = playlistManager
         self.playablesManager = playablesManager
         self.playlistSettings = playlistSettings
+        self.regularAudioEngineManager = regularAudioEngineManager
+        self.previewAudioEngineManager = previewAudioEngineManager
     }
 }

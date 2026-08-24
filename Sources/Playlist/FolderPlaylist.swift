@@ -79,7 +79,7 @@ public class FolderPlaylist: Playlist {
         if self.needsRefresh {
             
             // Completely rebuild self.playables
-            self.playables = FolderPlaylist.buildPlayablesFromURL (folderURL: url, playlistDb: playlistDb)
+            self.playables = FolderPlaylist.buildPlayablesFromURL (folderURL: self.url, playlistDb: self.playlistDb)
             
             self.needsRefresh = false
         }
