@@ -11,9 +11,9 @@ import UIKit
 
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
-// AVAudioEngineManager manages an instance of AVAudioEngine.
-// It works in conjunction with AvAudioFileManager to play an AVAudioFile.
-// Typically, there is only one instance of an AVAudioEngineManager, and hence only one instance of an AVAudioEngine.
+// AVAudioEngineManager works in conjunction with AvAudioFileManager to play an AVAudioFile.
+// Typically, there are only few instances of an AVAudioEngineManager, each instance having a specific purpose.
+// Each AVAudioEngineManager instance manages one AVAudioEngine instance.
 public class AVAudioEngineManager {
     private var engine: AVAudioEngine?
     private var playerNode: AVAudioPlayerNode?
@@ -220,17 +220,6 @@ public class AVAudioEngineManager {
     private func setupEngine () {
         guard engine == nil, playerNode == nil else { return }
         
-        /*
-        do {
-            let session = AVAudioSession.sharedInstance ()
-            
-            try session.setCategory (.playback, mode: .default)
-            try session.setActive (true)
-        } catch {
-            AppLog.error ("AVAudioEnginePlayerManager: Could not set category or activate session - \(error)")
-        }
-         */
-        
         // Create and attach audio engine components
         let newEngine = AVAudioEngine ()
         let newPlayerNode = AVAudioPlayerNode ()
@@ -279,14 +268,6 @@ public class AVAudioEngineManager {
 
         self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
 
-        /*
-        do {
-            try newEngine.start ()
-        } catch {
-            AppLog.error ("AVAudioEnginePlayerManager: Could not start engine - \(error)")
-        }
-         */
-        
         self.engine = newEngine
         self.playerNode = newPlayerNode
         self.eqUnit = newEQUnit
@@ -336,7 +317,7 @@ public class AVAudioEngineManager {
         playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
     }
     
-    private func activateForPlayback() -> Bool {
+    private func activateForPlayback () -> Bool {
         let session = AVAudioSession.sharedInstance ()
 
         do {

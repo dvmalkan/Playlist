@@ -9,6 +9,8 @@ import AVFoundation
 import MyUtilLib
 
 // AVAudioFileManager works in conjuction with an instance of an AVAudioEngineManager.
+// Each AVAudioFileManager instance manages one AVAudioFile instance.
+// One AVAudioFileManager instance is associated with one PlayableItem that uses the engine to play audio.
 enum PrepareStatus {
     case Success
     case AudioFileFailure
@@ -56,6 +58,10 @@ class AVAudioFileManager {
         // switches from a MediaControllerPlayableItem to on that uses the AVAudioFileManager. In the background
         // mode, the preparation of the engineManager can fail.
         if audioEngineManager.prepareToPlay (audioFile: audioFile) == false {
+            /*
+            let player = AVPlayer (url: fileURL)
+            player.play ()
+             */
             return .AudioEngineFailure
         }
         

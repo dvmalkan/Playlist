@@ -20,10 +20,12 @@ import Foundation
 @available(iOS 16.0, *)
 public class ListPlayable: Identifiable, Hashable, Equatable {
     public let stableID: UUID = UUID()
+    
     public var positionID: Int
     public var playable: Playable
+    public var playContext: PlayContext?
+    
     public var listPlayableGroup: ListPlayableGroup?
-    private var isPlaying: Bool = false
     public var isVisible: Bool = false
     
     public private(set) var groupByPropertyValue: String?
@@ -33,10 +35,11 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     public private(set) var unShuffledSortPriority: Double = 0.0
     public private(set) var groupBySortPriority: Double = 0.0   // The average of group's ListPlayables sort priority
 
-    public init (positionID: Int, playable: Playable, isPlaying: Bool) {
+    public init (positionID: Int, playable: Playable, playContext: PlayContext? = nil) {
         self.positionID = positionID
         self.playable = playable
-        self.isPlaying = isPlaying
+        self.playContext = playContext
+        
         self.groupByPropertyValue = nil
         self.listPlayableGroup = nil
     }
@@ -139,7 +142,7 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
         
         var isPlayingWeight = 0.0
         var random = Double.random (in: playlistSettings.sortShuffleLowerLimit...playlistSettings.sortShuffleUpperLimit)
-        if self.isPlaying {
+        if let playContext, self.playable.isPlaying (playContext: playContext) {
             random = playlistSettings.sortShuffleUpperLimit
             isPlayingWeight = playlistSettings.sortIsPlayingWeight
         }

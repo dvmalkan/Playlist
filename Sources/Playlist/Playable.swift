@@ -52,9 +52,10 @@ public final class Playable: SetElement, Hashable, Identifiable {
         hasher.combine(id)
     }
     
-    public func prepareToPlay (playContext: PlayContext) {
+    // Return true if prepare is successful, else false
+    public func prepareToPlay (playContext: PlayContext) -> Bool {
 #if os(iOS)
-        if self.playableItem.prepareToPlay (playContext: playContext) { return }
+        if self.playableItem.prepareToPlay (playContext: playContext) { return true }
         // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
         // MediaControllerPlayableItem.
         // This is a kludge to workaround:
@@ -66,11 +67,14 @@ public final class Playable: SetElement, Hashable, Identifiable {
             let mediaItem = mediaAudioPlayableItem.mediaItem
             let playlistDb = playableItem.playlistDb
             self.playableItem = MediaControllerPlayableItem (playableKey:playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
-            self.playableItem.prepareToPlay (playContext: playContext)
+            
+            return self.playableItem.prepareToPlay (playContext: playContext)
+        } else {
+            return false
         }
 #endif
 #if os(macOS)
-        self.playableItem.prepareToPlay (playContext: playContext)
+        return self.playableItem.prepareToPlay (playContext: playContext)
 #endif
     }
     

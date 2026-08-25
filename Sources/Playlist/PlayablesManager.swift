@@ -245,8 +245,7 @@ public class PlayablesManager: ObservableObject {
             return listPlayable
         }
         
-        let isPlaying = playable.isPlaying (playContext: playContext)
-        let newListPlayable = ListPlayable (positionID: positionID, playable: playable, isPlaying: isPlaying)
+        let newListPlayable = ListPlayable (positionID: positionID, playable: playable, playContext: playContext)
         listPlayableDict[playable.id] = newListPlayable
         return newListPlayable
     }

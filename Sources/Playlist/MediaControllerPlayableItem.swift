@@ -10,10 +10,11 @@ import MyUtilLib
 
 #if os(iOS)
 // A PlayableItem that represents a audio item in the user's media library.
-// The audio item represents an audio data item that may have be in Apple Music's library (possibly downloaded).
-// Such an audio item can be digitally protected, if so then it may not have a URL.
-// The Item is played using an MPMusicPlayerController.
-// The Item is a sub-type of MediaPlayableItem which is available only on iOS.
+// The playable item represents an item that is in Apple Music's library (possibly downloaded).
+// It is normally created if a MediaAudioPlayableItem cannot be created when the item does not have a valid URL.
+// Such a playable item will be digitally protected, which is why it does not have a URL.
+// The playable item is played using an MPMusicPlayerController, which in turn is managed by MPMusicPlayerManager.
+// The playable item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 16, *)
 public class MediaControllerPlayableItem: MediaPlayableItem {
     private let musicPlayerManager: MPMusicPlayerManager
@@ -68,13 +69,6 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
     override public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
         musicPlayerManager.currentTime ()
     }
-}
+} // MediaControllerPlayableItem
 #endif
-
-public extension Notification.Name {
-    static let mediaControllerPlay = Notification.Name ("mediaControllerPlay")
-    static let mediaControllerPause = Notification.Name ("mediaControllerPause")
-    static let mediaControllerPlayNext = Notification.Name ("mediaControllerPlayNext")
-    static let mediaControllerPlayPrevious = Notification.Name ("mediaControllerPlayPrevious")
-}
 

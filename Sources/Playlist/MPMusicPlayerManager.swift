@@ -180,3 +180,11 @@ final class MPMusicPlayerManager {
 }
 
 #endif
+
+public extension Notification.Name {
+    static let mediaControllerPlay = Notification.Name ("mediaControllerPlay")
+    static let mediaControllerPause = Notification.Name ("mediaControllerPause")
+    static let mediaControllerPlayNext = Notification.Name ("mediaControllerPlayNext")
+    static let mediaControllerPlayPrevious = Notification.Name ("mediaControllerPlayPrevious")
+}
+

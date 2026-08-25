@@ -82,8 +82,7 @@ public class SmartPlaylist: Playlist {
         guard let basePlaylist = self.basePlaylist else { return }
         guard let basePlayables = basePlaylist.getPlayables () else { return }
         
-        // Shallow copy basePlayables into playables.
-        self.playables = basePlayables.map { return Playable (playable: $0) }
+        self.playables = basePlayables.map { return $0 }
         guard let playables = self.playables else { return }
         
         guard let filterExpression = filterExpression else { return }
