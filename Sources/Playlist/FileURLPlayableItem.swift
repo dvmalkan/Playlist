@@ -29,11 +29,15 @@ public class FileURLPlayableItem: PlayableItem {
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
     
-    private var audioFileManager: AVAudioFileManager
+    private var fileURLAudioManager: AVFileURLAudio
 
     public init (playableKey: PlayableKey, fileURL: URL, playlistDb: PlaylistDb?) {
         self.fileURL = fileURL
-        self.audioFileManager = AVAudioFileManager (fileURL: fileURL)
+#if os(iOS)
+        self.fileURLAudioManager = AVAudioFileManager (fileURL: fileURL)
+#elseif os(macOS)
+        self.fileURLAudioManager = AVAudioPlayerManager (fileURL: fileURL)
+#endif
         
         super.init (playableKey: playableKey, playlistDb: playlistDb)
         
@@ -201,27 +205,32 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
     override public func prepareToPlay (playContext: PlayContext) -> Bool {
-        return audioFileManager.prepareToPlay (audioEngineManager: playContext.audioEngineManager) == .Success
+        do {
+            try fileURLAudioManager.prepareToPlay (playContext: playContext)
+            return true
+        } catch {
+            return false
+        }
     }
     
     override public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        audioFileManager.play (audioEngineManager: playContext.audioEngineManager, userInitiated: userInitiated)
+        fileURLAudioManager.play (playContext: playContext, audioSettings: audioSettings)
     }
     
     override public func playAt (playContext: PlayContext, atTime: Double, audioSettings: AudioSettings? = nil) {
-        audioFileManager.playAt (audioEngineManager: playContext.audioEngineManager, atTime: atTime, audioSettings: audioSettings)
+        fileURLAudioManager.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
     }
     
     override public func isPlaying (playContext: PlayContext) -> Bool {
-        return audioFileManager.isPlaying (audioEngineManager: playContext.audioEngineManager)
+        return fileURLAudioManager.isPlaying (playContext: playContext)
     }
     
     override public func pause (playContext: PlayContext, userInitiated: Bool) {
-        audioFileManager.pause (audioEngineManager: playContext.audioEngineManager, userInitiated: userInitiated)
+        fileURLAudioManager.pause (playContext: playContext, userInitiated: userInitiated)
     }
     
     override public func stop (playContext: PlayContext) {
-        audioFileManager.stop (audioEngineManager: playContext.audioEngineManager)
+        fileURLAudioManager.stop (playContext: playContext)
     }
     
     override public func getDuration () -> TimeInterval {
@@ -242,6 +251,6 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
     override public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
-        return audioFileManager.getCurrentTime (audioEngineManager: playContext.audioEngineManager)
+        return fileURLAudioManager.getCurrentTime (playContext: playContext)
     }
 }

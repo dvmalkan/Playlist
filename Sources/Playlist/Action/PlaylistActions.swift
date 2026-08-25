@@ -1,6 +1,5 @@
 //
 //  PlaylistActions.swift
-//  Playlist
 //
 //  Created by Deepak Malkan on 8/6/26.
 //
@@ -109,7 +108,6 @@ public final class PlayPlaylistAction: BaseAction {
 
     public override func perform (actionContext: ActionContext) throws {
         let playlistManager = actionContext.playlistManager
-        let playlist = playlistManager.getPlaylist(id: playlistID)
         playlistManager.set (selectedId: playlistID, propagateChange: true)
         
         let playablesManager = actionContext.playablesManager

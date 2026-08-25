@@ -26,13 +26,19 @@ public enum ErrorPlaylistSQLite: Error {
     case InvalidPlayableKey(String)
 }
 
-public enum ErrorFolderPlaylist : Error {
+public enum ErrorFolderPlaylist: Error {
     case ExportError(String)
     case ImportError(String)
     case DeleteError(String)
 }
 
-public enum ErrorAction : Error {
+public enum ErrorAction: Error {
     case PerformError(String)
     case PerformAsyncError(String)
+}
+
+public enum ErrorAVAudioFilePrepare: Error {
+    case AudioFileFailure(String)
+    case AudioEngineFailure(String)
+
 }

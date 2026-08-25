@@ -29,15 +29,19 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
     
     override public func prepareToPlay (playContext: PlayContext) -> Bool {
         self.switchToMusicPlayerManager = false
-        let prepareStatus = audioFileManager.prepareToPlay (audioEngineManager: playContext.audioEngineManager)
-        switch prepareStatus {
-        case .Success:
+        do {
+            try audioFileManager.prepareToPlay (playContext: playContext)
             return true
-        case .AudioFileFailure: // If the audioFile could not be created, then do not try to switch to MusicPlayer here.
-            return false
-        case .AudioEngineFailure:
-            self.switchToMusicPlayerManager = true
-            return musicPlayerManager.prepareToPlay ()
+        } catch {
+            switch error {
+            case ErrorAVAudioFilePrepare.AudioFileFailure: // If the audioFile could not be created, then do not try to switch to MusicPlayer here.
+                return false
+            case ErrorAVAudioFilePrepare.AudioEngineFailure:
+                self.switchToMusicPlayerManager = true
+                return musicPlayerManager.prepareToPlay ()
+            default:
+                return false
+            }
         }
     }
     
@@ -45,7 +49,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             musicPlayerManager.play ()
         } else {
-            audioFileManager.play (audioEngineManager: playContext.audioEngineManager, userInitiated: userInitiated, audioSettings: audioSettings)
+            audioFileManager.play (playContext: playContext, audioSettings: audioSettings)
         }
     }
     
@@ -53,7 +57,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             musicPlayerManager.playAt (atTime)
         } else {
-            audioFileManager.playAt (audioEngineManager: playContext.audioEngineManager, atTime: atTime, audioSettings: audioSettings)
+            audioFileManager.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
         }
     }
     
@@ -61,7 +65,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             return musicPlayerManager.isPlaying ()
         } else {
-            return audioFileManager.isPlaying (audioEngineManager: playContext.audioEngineManager)
+            return audioFileManager.isPlaying (playContext: playContext)
         }
     }
     
@@ -69,7 +73,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             musicPlayerManager.pause ()
         } else {
-            audioFileManager.pause (audioEngineManager: playContext.audioEngineManager, userInitiated: userInitiated)
+            audioFileManager.pause (playContext: playContext, userInitiated: userInitiated)
         }
     }
     
@@ -77,7 +81,7 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             musicPlayerManager.stop ()
         } else {
-            audioFileManager.stop (audioEngineManager: playContext.audioEngineManager)
+            audioFileManager.stop (playContext: playContext)
         }
     }
     
@@ -85,9 +89,9 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         if switchToMusicPlayerManager {
             return musicPlayerManager.currentTime ()
         } else {
-            return audioFileManager.getCurrentTime (audioEngineManager: playContext.audioEngineManager)
+            return audioFileManager.getCurrentTime (playContext: playContext)
         }
     }
-}
+} // MediaAudioPlayableItem
 
 #endif

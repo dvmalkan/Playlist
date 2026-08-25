@@ -22,7 +22,7 @@ public final class PreviewPlayAction: BaseAction {
     }
 
     public override func perform (actionContext: ActionContext) throws {
-        let playContext = PlayContext (audioEngineManager: actionContext.previewAudioEngineManager)
+        let playContext = actionContext.getPlayContext ()
         if playable.prepareToPlay (playContext: playContext) {
             playable.play (playContext: playContext)
             
@@ -47,7 +47,7 @@ public final class PreviewStopAction: BaseAction {
     }
 
     public override func perform (actionContext: ActionContext) throws {
-        let playContext = PlayContext (audioEngineManager: actionContext.previewAudioEngineManager)
+        let playContext = actionContext.getPlayContext ()
         playable.stop (playContext: playContext)
         NotificationCenter.default.post (name: .previewPlayableStop, object: playable)
         FinishedPlayingNotifier.shared.inPreview = false

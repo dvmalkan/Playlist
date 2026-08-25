@@ -8,9 +8,9 @@
 import AVKit
 import MyUtilLib
 
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
-public class AVAudioPlayerManager {
+@available(macOS 13.0, *)
+@available(iOS 16.0, *)
+public class AVAudioPlayerManager: AVFileURLAudio {
     private let fileURL: URL
     private var audioPlayer: AVAudioPlayer?
     private var audioPlayerHandler: AVAudioPlayerHandler?
@@ -40,7 +40,10 @@ public class AVAudioPlayerManager {
         }
     }
     
-    public func play () {
+    public func prepareToPlay (playContext: PlayContext) throws {
+    }
+    
+    public func play (playContext: PlayContext, audioSettings: AudioSettings?) {
         if self.audioPlayer == nil {
             guard let audioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {
                 AppLog.error ("Cannot get Audio Player")
@@ -56,20 +59,20 @@ public class AVAudioPlayerManager {
         self.audioPlayer?.play ()
     }
     
-    public func playAt (atTime: Double) {
+    public func playAt (playContext: PlayContext, atTime: Double, audioSettings: AudioSettings?) {
         self.audioPlayer?.currentTime = atTime
     }
     
-    public func isPlaying () -> Bool {
+    public func isPlaying (playContext: PlayContext) -> Bool {
         guard let audioPlayer = self.audioPlayer else { return false }
         return audioPlayer.isPlaying
     }
     
-    public func pause () {
+    public func pause (playContext: PlayContext, userInitiated: Bool) {
         self.audioPlayer?.pause ()
     }
     
-    public func stop () {
+    public func stop (playContext: PlayContext) {
         self.audioPlayer?.stop ()
             
         // On stopping,discard the audioPlayer. This ensures that audioplayer objects do not proliferate.
@@ -78,7 +81,7 @@ public class AVAudioPlayerManager {
         self.audioPlayer = nil
     }
     
-    public func getCurrentTime () -> TimeInterval {
+    public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
         if self.audioPlayer != nil {
             return self.audioPlayer!.currentTime
         }

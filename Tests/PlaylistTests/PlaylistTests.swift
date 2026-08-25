@@ -11,7 +11,7 @@ import Testing
 @Suite("Playlist")
 struct PlaylistTests {
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     static func getAllPlaylist () -> FolderPlaylist? {
         let folder = "/Users/deepakmalkan/Music/Music/Media.localized"
         let folderURL = URL (fileURLWithPath: folder)
@@ -24,7 +24,7 @@ struct PlaylistTests {
         }
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     static func getPlaylistManager () -> PlaylistManager? {
         guard let allPlaylist = PlaylistTests.getAllPlaylist () else { return nil }
         
@@ -34,19 +34,19 @@ struct PlaylistTests {
         return playlistManager
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testAllPlaylist () async throws {
         let allPlaylist = PlaylistTests.getAllPlaylist ()
         #expect (allPlaylist?.getPlayables () != nil)
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testPlaylistManager () async throws {
         let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testSmartPlaylist () async throws {
         let playlistManager = PlaylistTests.getPlaylistManager ()
         #expect (playlistManager != nil)
@@ -61,7 +61,7 @@ struct PlaylistTests {
             #expect (smartPlayables!.count > 0)
             
             let playable = smartPlayables![0]
-            playable.play ()
+            playable.play (playContext: PlayContext ())
         }
         catch {
             #expect (Bool(false))

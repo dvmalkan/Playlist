@@ -7,9 +7,9 @@
 
 import AVFoundation
 import MyUtilLib
-import UIKit
 
-@available(macOS 12.0, *)
+#if os(iOS)
+
 @available(iOS 15.0, *)
 // AVAudioEngineManager works in conjunction with AvAudioFileManager to play an AVAudioFile.
 // Typically, there are only few instances of an AVAudioEngineManager, each instance having a specific purpose.
@@ -313,8 +313,8 @@ public class AVAudioEngineManager {
         return true
     }
 
-    public func play (userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        playAt (atFrame: currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
+    public func play (audioSettings: AudioSettings? = nil) {
+        playAt (atFrame: currentFramePosition, audioSettings: audioSettings)
     }
     
     private func activateForPlayback () -> Bool {
@@ -336,14 +336,14 @@ public class AVAudioEngineManager {
     }
     
     // PlayAt from given frame position
-    private func playAt (atFrame: AVAudioFramePosition, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
+    private func playAt (atFrame: AVAudioFramePosition, audioSettings: AudioSettings? = nil) {
         guard let audioFile else { return }
         
         if let audioSettings {
             self.audioSettings = audioSettings
         }
         
-        guard let engine, let playerNode else { return }
+        guard let playerNode else { return }
 
         installTrackingTap ()
 
@@ -387,13 +387,13 @@ public class AVAudioEngineManager {
     }
     
     // PlayAt from atTime in seconds
-    public func playAt (atTime: Double, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
+    public func playAt (atTime: Double, audioSettings: AudioSettings? = nil) {
         guard let audioFile else { return }
         
         let fileSampleRate = audioFile.processingFormat.sampleRate
         self.currentFramePosition = AVAudioFramePosition (atTime * fileSampleRate)
 
-        playAt (atFrame: self.currentFramePosition, userInitiated: userInitiated, audioSettings: audioSettings)
+        playAt (atFrame: self.currentFramePosition, audioSettings: audioSettings)
     }
     
     public func isPlaying (audioFile: AVAudioFile) -> Bool {
@@ -417,8 +417,6 @@ public class AVAudioEngineManager {
     public func stop () {
         self.isScheduledCompletionExpected = false
         
-        guard let playerNode = playerNode else { return }
-        
         uninstallTrackingTap ()
 
         // Stop playback
@@ -434,3 +432,5 @@ public class AVAudioEngineManager {
     }
     
 } // AVAudioEnginePlayerManager
+
+#endif

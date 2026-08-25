@@ -24,14 +24,14 @@ struct PlaylistDbTests {
             }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     private func createDb (baseName: String) throws -> PlaylistDb {
         let dbURL = getDbURL (baseName: baseName)
         try deleteDb (dbName: dbURL.path)
         return try openOrCreateDb (dbURL: dbURL)
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     private func openOrCreateDb (dbURL: URL) throws -> PlaylistDb {
         let playlistDb = PlaylistDb (dbURL: dbURL)
         try playlistDb.openOrCreate ()
@@ -48,7 +48,7 @@ struct PlaylistDbTests {
         return fileURL!
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -58,7 +58,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateEmptyStaticPlaylistDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -71,7 +71,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateEmptySmartPlaylistDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -85,7 +85,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateStaticPlaylistDb1 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -102,7 +102,7 @@ struct PlaylistDbTests {
         #expect (Bool(false))
         }
     }
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateStaticPlaylistDb2 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -130,7 +130,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateSmartPlaylistDb1 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -145,7 +145,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testCreateSmartPlaylistDb2 () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -162,7 +162,7 @@ struct PlaylistDbTests {
         }
     }
 
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testRenamePlaylistDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -176,7 +176,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testUpdateFilterExpression () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -190,7 +190,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15.0, *)
+    @available(iOS 16.0, *)
     @Test func testDeleteSmartPlaylist () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -206,7 +206,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testStaticPlaylistLoad () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -240,7 +240,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testSmartPlaylistLoad () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")
@@ -263,7 +263,7 @@ struct PlaylistDbTests {
         }
     }
     
-    @available(iOS 15, *)
+    @available(iOS 16, *)
     @Test func testPlaylistLastPlayDb () async throws {
         do {
             let playlistDb = try createDb (baseName: "\(#function)")

@@ -5,23 +5,17 @@
 //  Created by Deepak Malkan on 8/21/26.
 //
 
+#if os(iOS)
+
 import AVFoundation
 import MyUtilLib
 
+@available(iOS 16.0, *)
 // AVAudioFileManager works in conjuction with an instance of an AVAudioEngineManager.
 // Each AVAudioFileManager instance manages one AVAudioFile instance.
 // One AVAudioFileManager instance is associated with one PlayableItem that uses the engine to play audio.
-enum PrepareStatus {
-    case Success
-    case AudioFileFailure
-    case AudioEngineFailure
-}
-
-@available(macOS 12.0, *)
-@available(iOS 15.0, *)
-class AVAudioFileManager {
+class AVAudioFileManager : AVFileURLAudio {
     private let fileURL: URL
-    
     private var audioFile: AVAudioFile?
 
     init (fileURL: URL) {
@@ -43,61 +37,62 @@ class AVAudioFileManager {
         }
     }
     
-    func prepareToPlay (audioEngineManager: AVAudioEngineManager) -> PrepareStatus {
+    func prepareToPlay (playContext: PlayContext) throws {
         // We do a 2-step preparation.
         // In the first step, if the audioFile cannot be prepared, then it means
         // we are dealing with a DRM item. In which case a higher level caller needs to switch
         // the Playable's PlayableItem to MediaControllerPlayableItem.
         if prepareAudioFile () == false {
-            return .AudioFileFailure
+            throw ErrorAVAudioFilePrepare.AudioFileFailure ("Cannot prepare audio file. Possible DRM issue")
         }
-        guard let audioFile else { return .AudioFileFailure }
+        guard let audioFile else {
+            throw ErrorAVAudioFilePrepare.AudioFileFailure ("Cannot prepare audio file. Possible DRM issue")
+        }
         
         // In the second step, if engineManager cannot be prepareed, then switch to MPMusicPlayerManager.
         // Typically, the engineManager cannot be prepared when the app is in the background state and the player
         // switches from a MediaControllerPlayableItem to on that uses the AVAudioFileManager. In the background
         // mode, the preparation of the engineManager can fail.
+        let audioEngineManager = playContext.audioEngineManager
         if audioEngineManager.prepareToPlay (audioFile: audioFile) == false {
-            /*
-            let player = AVPlayer (url: fileURL)
-            player.play ()
-             */
-            return .AudioEngineFailure
+            throw ErrorAVAudioFilePrepare.AudioEngineFailure ("Cannot prepare engine. Possibly app is in background mode")
         }
-        
-        return .Success
     }
 
-    public func play (audioEngineManager: AVAudioEngineManager, userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        guard let audioFile else { return }
-        audioEngineManager.play (userInitiated: userInitiated, audioSettings: audioSettings)
+    public func play (playContext: PlayContext, audioSettings: AudioSettings? = nil) {
+        let audioEngineManager = playContext.audioEngineManager
+        audioEngineManager.play (audioSettings: audioSettings)
     }
     
     // PlayAt from atTime in seconds
-    public func playAt (audioEngineManager: AVAudioEngineManager, atTime: Double, userInitiated: Bool = true, audioSettings: AudioSettings? = nil) {
-        guard let audioFile else { return }
-        audioEngineManager.playAt (atTime: atTime, userInitiated: userInitiated, audioSettings: audioSettings)
+    public func playAt (playContext: PlayContext, atTime: Double, audioSettings: AudioSettings? = nil) {
+        let audioEngineManager = playContext.audioEngineManager
+        audioEngineManager.playAt (atTime: atTime, audioSettings: audioSettings)
     }
     
-    public func isPlaying (audioEngineManager: AVAudioEngineManager) -> Bool {
+    public func isPlaying (playContext: PlayContext) -> Bool {
         guard let audioFile else { return false }
+        let audioEngineManager = playContext.audioEngineManager
         return audioEngineManager.isPlaying (audioFile: audioFile)
     }
     
-    public func pause (audioEngineManager: AVAudioEngineManager, userInitiated: Bool) {
-        guard let audioFile else { return }
+    public func pause (playContext: PlayContext, userInitiated: Bool) {
+        let audioEngineManager = playContext.audioEngineManager
         audioEngineManager.pause (userInitiated: userInitiated)
     }
     
-    public func stop (audioEngineManager: AVAudioEngineManager) {
-        guard let audioFile else { return }
+    public func stop (playContext: PlayContext) {
+        let audioEngineManager = playContext.audioEngineManager
         audioEngineManager.stop ()
         self.audioFile = nil
     }
 
-    public func getCurrentTime  (audioEngineManager: AVAudioEngineManager) -> TimeInterval {
-        guard let audioFile else { return 0 }
+    public func getCurrentTime  (playContext: PlayContext) -> TimeInterval {
+        let audioEngineManager = playContext.audioEngineManager
+        if audioFile == nil { return 0 }
         return audioEngineManager.getCurrentTime ()
     }
     
 } // AVAudioFileManager
+
+#endif
