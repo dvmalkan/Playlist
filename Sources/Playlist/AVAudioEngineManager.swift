@@ -176,10 +176,10 @@ public class AVAudioEngineManager {
     private func uninstallTrackingTap () {
         trackingTapInstalled = false
         
-        guard let engine else { return }
-        
-        let mixerNode = engine.mainMixerNode
-        mixerNode.removeTap (onBus: 0)
+        if let engine {
+            let mixerNode = engine.mainMixerNode
+            mixerNode.removeTap (onBus: 0)
+        }
     }
     
     private func logAudioUnit (audioUnit: AVAudioUnit) {
@@ -301,49 +301,52 @@ public class AVAudioEngineManager {
         FinishedPlayingNotifier.shared.raiseNotification ()
     }
     
-    public func prepareToPlay (audioFile: AVAudioFile) -> Bool {
-        if self.audioFile != nil {
+    private func prepareEngine () throws {
+        do {
+            if let engine, !engine.isRunning {
+                let session = AVAudioSession.sharedInstance ()
+                try session.setCategory (.playback, mode: .default)
+                try session.setActive (true)
+                
+                try engine.start ()
+            }
+        } catch {
+            AppLog.error ("AVAudioEngineManager: Could not activate for playback - \(error)")
+            throw ErrorAVAudioFilePrepare.AudioEngineFailure ("Cannot prepare engine. Possibly app is in background mode")
+        }
+    }
+    
+    public func prepareToPlay (audioFile: AVAudioFile) throws {
+        if self.audioFile != nil && self.audioFile != audioFile {
             self.stop ()
         }
+        
         self.audioFile = audioFile
         
-        guard activateForPlayback () else { return false }
-        
+        try prepareEngine ()
+
         self.currentFramePosition = AVAudioFramePosition (0.0)
-        return true
     }
 
     public func play (audioSettings: AudioSettings? = nil) {
         playAt (atFrame: currentFramePosition, audioSettings: audioSettings)
     }
     
-    private func activateForPlayback () -> Bool {
-        let session = AVAudioSession.sharedInstance ()
-
-        do {
-            try session.setCategory (.playback, mode: .default)
-            try session.setActive (true)
-
-            if let engine, !engine.isRunning {
-                try engine.start ()
-            }
-            return true
-
-        } catch {
-            AppLog.error ("AVAudioEngineManager: Could not activate for playback - \(error)")
-            return false
-        }
-    }
-    
     // PlayAt from given frame position
     private func playAt (atFrame: AVAudioFramePosition, audioSettings: AudioSettings? = nil) {
-        guard let audioFile else { return }
-        
         if let audioSettings {
             self.audioSettings = audioSettings
         }
         
+        guard let audioFile else { return }
         guard let playerNode else { return }
+        
+        // We need to call to prepareEngine here too as it may been stopped (as a result of a pause call).
+        do {
+            try prepareEngine ()
+        } catch {
+            // Not sure what to do here for failure.
+        }
 
         installTrackingTap ()
 
@@ -403,8 +406,15 @@ public class AVAudioEngineManager {
     }
     
     public func pause (userInitiated: Bool) {
-        guard let playerNode else { return }
-        playerNode.pause ()
+        // We need to pause both the playerNode and engine.
+        // playerNode is paused to ensure that "isPlaying () function returns the current result.
+        // engine is paused to ensure the NowPlaying shows correct pause/play state.
+        if let playerNode {
+            playerNode.pause ()
+        }
+        if let engine {
+            engine.pause ()
+        }
         
         uninstallTrackingTap ()
         

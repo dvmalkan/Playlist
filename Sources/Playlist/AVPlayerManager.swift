@@ -5,9 +5,9 @@
 //  Created by Deepak Malkan on 1/6/25.
 //
 
-/* AVPlayerManager is no longer used.
 import AVKit
 
+// This player manager is no longer used. But kept around in a compilable state.
 public class AVPlayerManager {
     private let fileURL: URL
     private var audioPlayer: AVPlayer?
@@ -71,5 +71,3 @@ public class AVPlayerManager {
         return seconds
     }
 }
-
-*/

@@ -167,7 +167,7 @@ final class MPMusicPlayerManager {
             AppLog.info ("ApplicationMusicPlayer: Next Track")
             clearStopVariables ()
             NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
-        } else if playbackState == .paused && lastObservedPlayerState != .paused {
+        } else if (playbackState == .paused || playbackState == .interrupted) && lastObservedPlayerState != .paused {
             AppLog.info ("ApplicationMusicPlayer: Pausing")
             lastObservedPlayerState = .paused
             NotificationCenter.default.post (name: .mediaControllerPause, object: nil)

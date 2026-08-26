@@ -700,8 +700,8 @@ public class PlayablesManager: ObservableObject {
 
         // Static metadata
         nowPlayingInfo[MPMediaItemPropertyTitle] = selectedListPlayable.playable.playableItem.getTitle ()
-        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty(property: .Album)
-        nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty(property: .Artist)
+        nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = selectedListPlayable.playable.playableItem.getProperty (property: .Album)
+        nowPlayingInfo[MPMediaItemPropertyArtist] = selectedListPlayable.playable.playableItem.getProperty (property: .Artist)
 
         // Duration and timing
         let duration = selectedListPlayable.playable.getDuration ()
@@ -710,8 +710,8 @@ public class PlayablesManager: ObservableObject {
         nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
 
         // Playback state (critical for OS play/pause button state)
-        // nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = self.isPlaying ? 1.0 : 0.0
-        // nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+        nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = self.isPlaying ? 1.0 : 0.0
+        nowPlayingInfo[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
 
 #if os(iOS)
         // Extracted from: https://stackoverflow.com/questions/66056233/how-to-set-artwork-image-for-mpnowplayinginfocenter

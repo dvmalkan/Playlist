@@ -24,16 +24,15 @@ class AVAudioFileManager : AVFileURLAudio {
     
     // prepare self.audioFile, if needed
     // return true if audioFile is already set, or successfully setup. Else return false
-    private func prepareAudioFile () -> Bool {
-        guard audioFile == nil else { return true }
+    private func prepareAudioFile () throws {
+        guard audioFile == nil else { return }
         
         do {
             self.audioFile = try AVAudioFile (forReading: fileURL)
-            return true
         } catch {
             AppLog.error ("AvAudioFileManager: Failed to read audio file: \(error)")
             self.audioFile = nil
-            return false
+            throw ErrorAVAudioFilePrepare.AudioFileFailure ("Cannot prepare audio file. Possible DRM issue")
         }
     }
     
@@ -42,9 +41,7 @@ class AVAudioFileManager : AVFileURLAudio {
         // In the first step, if the audioFile cannot be prepared, then it means
         // we are dealing with a DRM item. In which case a higher level caller needs to switch
         // the Playable's PlayableItem to MediaControllerPlayableItem.
-        if prepareAudioFile () == false {
-            throw ErrorAVAudioFilePrepare.AudioFileFailure ("Cannot prepare audio file. Possible DRM issue")
-        }
+        try prepareAudioFile ()
         guard let audioFile else {
             throw ErrorAVAudioFilePrepare.AudioFileFailure ("Cannot prepare audio file. Possible DRM issue")
         }
@@ -54,9 +51,7 @@ class AVAudioFileManager : AVFileURLAudio {
         // switches from a MediaControllerPlayableItem to on that uses the AVAudioFileManager. In the background
         // mode, the preparation of the engineManager can fail.
         let audioEngineManager = playContext.audioEngineManager
-        if audioEngineManager.prepareToPlay (audioFile: audioFile) == false {
-            throw ErrorAVAudioFilePrepare.AudioEngineFailure ("Cannot prepare engine. Possibly app is in background mode")
-        }
+        try audioEngineManager.prepareToPlay (audioFile: audioFile)
     }
 
     public func play (playContext: PlayContext, audioSettings: AudioSettings? = nil) {
