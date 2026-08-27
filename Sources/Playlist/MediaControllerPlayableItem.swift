@@ -19,7 +19,7 @@ import MyUtilLib
 public class MediaControllerPlayableItem: MediaPlayableItem {
     private let musicPlayerManager: MPMusicPlayerManager
 
-    public override var userSource: PlayableLibrarySource { return .APPLE_USER_LIBRARY }
+    public override var userSource: PlayableLibrarySource { return .APPLE_MUSIC_LIBRARY }
     
     deinit {
         musicPlayerManager.stop ()

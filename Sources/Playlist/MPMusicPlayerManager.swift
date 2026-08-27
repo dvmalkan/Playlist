@@ -178,19 +178,23 @@ final class MPMusicPlayerManager {
         } else if index < middleTrack {
             AppLog.info ("ApplicationMusicPlayer: Previous Track")
             clearStopVariables ()
-            NotificationCenter.default.post (name: .mediaControllerPlayPrevious, object: nil)
+            NotificationCenter.default.post (name: .musicControllerPlayPrevious, object: nil)
         } else if index > middleTrack {
             AppLog.info ("ApplicationMusicPlayer: Next Track")
             clearStopVariables ()
-            NotificationCenter.default.post (name: .mediaControllerPlayNext, object: nil)
-        } else if (playbackState == .paused || playbackState == .interrupted) && lastObservedPlayerState != .paused {
+            NotificationCenter.default.post (name: .musicControllerPlayNext, object: nil)
+        } else if playbackState == .paused && lastObservedPlayerState != .paused {
             AppLog.info ("ApplicationMusicPlayer: Pausing")
             lastObservedPlayerState = .paused
-            NotificationCenter.default.post (name: .mediaControllerPause, object: nil)
+            NotificationCenter.default.post (name: .musicControllerPause, object: nil)
         } else if playbackState == .playing && lastObservedPlayerState != .playing {
             AppLog.info ("ApplicationMusicPlayer: Playing")
             lastObservedPlayerState = .playing
-            NotificationCenter.default.post (name: .mediaControllerPlay, object: nil)
+            NotificationCenter.default.post (name: .musicControllerPlay, object: nil)
+        } else if playbackState == .interrupted && lastObservedPlayerState != .interrupted {
+            AppLog.info ("ApplicationMusicPlayer: Interrupted`")
+            lastObservedPlayerState = .interrupted
+            NotificationCenter.default.post (name: .musicControllerInterrupted, object: nil)
         }
     }
 }
@@ -198,9 +202,10 @@ final class MPMusicPlayerManager {
 #endif
 
 public extension Notification.Name {
-    static let mediaControllerPlay = Notification.Name ("mediaControllerPlay")
-    static let mediaControllerPause = Notification.Name ("mediaControllerPause")
-    static let mediaControllerPlayNext = Notification.Name ("mediaControllerPlayNext")
-    static let mediaControllerPlayPrevious = Notification.Name ("mediaControllerPlayPrevious")
+    static let musicControllerPlay = Notification.Name ("musicControllerPlay")
+    static let musicControllerPause = Notification.Name ("musicControllerPause")
+    static let musicControllerInterrupted = Notification.Name ("musicControllerInterrupted")
+    static let musicControllerPlayNext = Notification.Name ("musicControllerPlayNext")
+    static let musicControllerPlayPrevious = Notification.Name ("musicControllerPlayPrevious")
 }
 

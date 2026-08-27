@@ -45,6 +45,7 @@ public class PlayablesManager: ObservableObject {
 
     private var inEditMode: Bool?
     private var userInitiatedPause: Bool
+    private var musicControllerInterrupted: Bool
     
     public var sortOrder: PlayableSortOrder
     @Published public private(set) var groupBy: GroupBy
@@ -72,6 +73,7 @@ public class PlayablesManager: ObservableObject {
         self.repeatCurrent = false
         self.isLikedOrDisliked = .None
         self.userInitiatedPause = false
+        self.musicControllerInterrupted = false
         self.localFolderPlaylistChangeCount = 0
         
         // Now properly set the basePlaylist
@@ -83,10 +85,11 @@ public class PlayablesManager: ObservableObject {
     
     deinit {
         NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayNext, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayPrevious, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPlayNext, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPlayPrevious, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPause, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerInterrupted, object: nil)
         NotificationCenter.default.removeObserver (self, name: .groupByChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .folderPlaylistChange, object: nil)
     }
@@ -444,7 +447,7 @@ public class PlayablesManager: ObservableObject {
     }
     
     private func updateIsPlaying () {
-        let isPlaying = self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying (playContext: playContext)
+        let isPlaying = self.musicControllerInterrupted || self.selectedListPlayable != nil && self.selectedListPlayable!.playable.isPlaying (playContext: playContext)
         self.isPlaying = isPlaying
     }
     
@@ -494,24 +497,32 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
-    @objc private func handleMediaControllerPlayNext (notification: NSNotification) {
+    @objc private func handleMusicControllerPlayNext (notification: NSNotification) {
         self.playNext ()
     }
     
-    @objc private func handleMediaControllerPlayPrevious (notification: NSNotification) {
+    @objc private func handleMusicControllerPlayPrevious (notification: NSNotification) {
         self.playPrevious ()
     }
     
-    @objc private func handleMediaControllerPlay (notification: NSNotification) {
+    @objc private func handleMusicControllerInterrupted (notification: NSNotification) {
+        self.musicControllerInterrupted = true
+        self.isPlaying = false
+    }
+
+    @objc private func handleMusicControllerPlay (notification: NSNotification) {
+        self.musicControllerInterrupted = false
+        
         self.play (fromStart: false)
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPause), name: .mediaControllerPause, object: nil)
+        
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPause), name: .musicControllerPause, object: nil)
     }
     
-    @objc private func handleMediaControllerPause (notification: NSNotification) {
+    @objc private func handleMusicControllerPause (notification: NSNotification) {
         self.pause ()
-        NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector (self.handleMediaControllerPlay), name: .mediaControllerPlay, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .musicControllerPause, object: nil)
+        NotificationCenter.default.addObserver (self, selector: #selector (self.handleMusicControllerPlay), name: .musicControllerPlay, object: nil)
     }
     
     @objc private func handlePreviewPlayablePlay (notification: NSNotification) {
@@ -843,9 +854,10 @@ public class PlayablesManager: ObservableObject {
         if !didRegisterPlaybackObservers {
             // In this function, we register only the Pause observer and not the Play observer - assumption is that we are preparing to play.
             NotificationCenter.default.addObserver (self, selector: #selector(self.handleFinishedPlaying), name: .finishedPlaying, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPause), name: .mediaControllerPause, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayNext), name: .mediaControllerPlayNext, object: nil)
-            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMediaControllerPlayPrevious), name: .mediaControllerPlayPrevious, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPause), name: .musicControllerPause, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPlayNext), name: .musicControllerPlayNext, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPlayPrevious), name: .musicControllerPlayPrevious, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerInterrupted), name: .musicControllerInterrupted, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.handlePreviewPlayablePlay), name: .previewPlayablePlay, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.handlePreviewPlayableStop), name: .previewPlayableStop, object: nil)
             didRegisterPlaybackObservers = true
@@ -855,10 +867,11 @@ public class PlayablesManager: ObservableObject {
     private func unregisterPlaybackObservers () {
         if didRegisterPlaybackObservers {
             NotificationCenter.default.removeObserver (self, name: .finishedPlaying, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayNext, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlayPrevious, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .mediaControllerPause, object: nil)
-            NotificationCenter.default.removeObserver (self, name: .mediaControllerPlay, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .musicControllerPlayNext, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .musicControllerPlayPrevious, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .musicControllerPause, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .musicControllerInterrupted, object: nil)
             NotificationCenter.default.removeObserver (self, name: .previewPlayablePlay, object: nil)
             NotificationCenter.default.removeObserver (self, name: .previewPlayableStop, object: nil)
             didRegisterPlaybackObservers = false
