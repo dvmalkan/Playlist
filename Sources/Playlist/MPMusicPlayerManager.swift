@@ -22,6 +22,7 @@ final class MPMusicPlayerManager {
 
     private let mediaItem: MPMediaItem
     private var inQueue = false
+    private var queuePositioningDone = false
     private var playbackTimer: Timer?
     private let middleTrack = 1
     private var lastObservedPlayerState: MPMusicPlaybackState = .stopped
@@ -55,6 +56,7 @@ final class MPMusicPlayerManager {
 
         musicPlayer.setQueue (with: collection)
         inQueue = true
+        queuePositioningDone = false
     }
 
     private func clearQueue () {
@@ -79,6 +81,7 @@ final class MPMusicPlayerManager {
             // We have a queue of three mediaitems.  By playing the middle item of the queue,
             // we have the ability to detect when the mpMusicPlayerController wants to shift to previous or next song.
             musicPlayer.skipToNextItem ()
+            queuePositioningDone = false
         } else {
             musicPlayer.play ()
         }
@@ -106,7 +109,9 @@ final class MPMusicPlayerManager {
     }
 
     func stop () {
-        if !isNowPlayingItem () { return }
+        if !isNowPlayingItem () {
+            return
+        }
 
         clearStopVariables ()
     }
@@ -149,8 +154,19 @@ final class MPMusicPlayerManager {
     // We simulate the notifications by checking status thru' a timer.
     // Raise status events.
     @objc private func timerCallback () {
-        let currentTime = musicPlayer.currentPlaybackTime
         let index = musicPlayer.indexOfNowPlayingItem
+        if !queuePositioningDone {
+            // Do not take any action until index is middleTrack.
+            // Sometimes, applicationMusicPlayer takes some time to get to the middleTrack.
+            // This is because is works asynchronously.
+            if index == middleTrack {
+                queuePositioningDone = true
+            } else {
+                return
+            }
+        }
+        
+        let currentTime = musicPlayer.currentPlaybackTime
         let duration = mediaItem.playbackDuration
         let playbackState = musicPlayer.playbackState
 
