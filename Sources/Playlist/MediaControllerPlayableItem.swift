@@ -46,7 +46,7 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         }
 
     override public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) {
-        NotificationCenter.default.post (name: .mediaPlayer, object: nil)   // notification name defined in PlayerType
+        NotificationCenter.default.post (name: .mpMusicPlayer, object: nil)   // notification name defined in PlayerType
         musicPlayerManager.play ()
     }
     
