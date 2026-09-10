@@ -84,8 +84,11 @@ class AVAudioFileManager : AVFileURLAudio {
 
     public func getCurrentTime  (playContext: PlayContext) -> TimeInterval {
         let audioEngineManager = playContext.audioEngineManager
-        if audioFile == nil { return 0 }
-        return audioEngineManager.getCurrentTime ()
+        if audioFile == nil {
+            return 0
+        }
+        let currentTime = audioEngineManager.getCurrentTime ()
+        return currentTime
     }
     
 } // AVAudioFileManager

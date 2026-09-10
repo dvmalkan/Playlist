@@ -108,15 +108,18 @@ public final class PlayPlaylistAction: BaseAction {
 
     public override func perform (actionContext: ActionContext) throws {
         let playlistManager = actionContext.playlistManager
-        playlistManager.set (selectedId: playlistID, propagateChange: true)
-        
-        let playablesManager = actionContext.playablesManager
-        let listPlayables = playablesManager.getListPlayables (filterText: playablesManager.filterText)
-        if listPlayables.count > 0 {
-            playablesManager.selectedListPlayable = listPlayables[0]
+        if playlistManager.set (selectedId: playlistID, propagateChange: true) {
+            guard let basePlaylist = playlistManager.getPlaylist (id: playlistID) else { return }
+            
+            let playablesManager = actionContext.playablesManager
+            playablesManager.set (basePlaylist: basePlaylist, propagateChange: true)
+            
+            let listPlayables = playablesManager.getListPlayables (filterExpression: playablesManager.filterTextField)
+            if listPlayables.count > 0 {
+                playablesManager.selectedListPlayable = listPlayables[0]
+                playablesManager.play (fromStart: true)
+            }
         }
-
-        playablesManager.play (fromStart: true)
     }
 }
 

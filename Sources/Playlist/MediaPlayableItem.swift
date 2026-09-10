@@ -9,6 +9,7 @@
 import Foundation
 import MediaPlayer
 import SwiftUI
+import MyUtilLib
 
 // A PlayableItem that represents an music/audio item in the user's media library.
 // The item is based on MPMediaItem which is available only on iOS.
@@ -76,8 +77,18 @@ public class MediaPlayableItem: PlayableItem {
     }
     
     override public func getDuration () -> TimeInterval {
-        guard let duration = mediaItem.value (forProperty: MPMediaItemPropertyPlaybackDuration) as? NSNumber else { return 0 }
-        return TimeInterval (truncating: duration)
+        guard let duration = mediaItem.value (forProperty: MPMediaItemPropertyPlaybackDuration) as? NSNumber else {
+            return 0
+        }
+
+        let value = duration.doubleValue
+
+        if !value.isFinite {
+            AppLog.error ("⚠️ Invalid media duration: \(value) mediaItem: \(mediaItem.title)")
+            return 0
+        }
+
+        return value
     }
 } // MediaPlayableItem
 #endif

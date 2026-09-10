@@ -82,9 +82,15 @@ public class AVAudioPlayerManager: AVFileURLAudio {
     }
     
     public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
-        if self.audioPlayer != nil {
-            return self.audioPlayer!.currentTime
+        guard let audioPlayer = self.audioPlayer else { return 0.0 }
+
+        let currentTime = audioPlayer.currentTime
+
+        guard currentTime.isFinite, currentTime >= 0.0 else {
+            AppLog.error ("⚠️ Invalid AVAudioPlayer current time: \(currentTime)")
+            return 0.0
         }
-    return 0
+
+        return currentTime
     }
 }

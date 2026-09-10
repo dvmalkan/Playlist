@@ -274,8 +274,6 @@ public class AVAudioEngineManager {
 
         newEngine.prepare ()
 
-        self.engineSampleRate = newEngine.outputNode.outputFormat (forBus: 0).sampleRate
-
         self.engine = newEngine
         self.playerNode = newPlayerNode
         self.eqUnit = newEQUnit
@@ -467,9 +465,26 @@ public class AVAudioEngineManager {
         self.audioFile = nil
     }
 
-    public func getCurrentTime  () -> TimeInterval {
+    public func getCurrentTime () -> TimeInterval {
+        if engineSampleRate <= 0.0 {
+            if let engine {
+                self.engineSampleRate = engine.outputNode.outputFormat (forBus: 0).sampleRate
+            }
+        }
+            
+        guard engineSampleRate > 0.0 else {
+            AppLog.info ("⚠️ getCurrentTime: engineSampleRate is zero, cannot compute current time")
+            return 0.0
+        }
+
         let currentTime = Double (currentFramePosition) / engineSampleRate
-        return currentTime > 0.0 ? currentTime : 0.0
+
+        guard currentTime.isFinite, currentTime >= 0.0 else {
+            AppLog.error ("⚠️ Invalid current time: frame = \(currentFramePosition), sampleRate = \(engineSampleRate), time = \(currentTime)")
+            return 0.0
+        }
+
+        return currentTime
     }
     
 } // AVAudioEnginePlayerManager

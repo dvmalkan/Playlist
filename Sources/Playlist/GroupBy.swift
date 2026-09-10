@@ -6,13 +6,14 @@
 //
 
 import Foundation
+import AppIntents
 
 public enum GroupBySortMethod {
     case ByWeight
     case ByValue
 }
 
-public enum GroupBy: String, CaseIterable, Identifiable {
+public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     
     public var id: String { self.rawValue }
     
@@ -59,7 +60,33 @@ public enum GroupBy: String, CaseIterable, Identifiable {
             return GroupBySortMethod.ByWeight
         }
     }
-}
+    
+    @available(iOS 16.0, *)
+    public static let typeDisplayRepresentation =
+            TypeDisplayRepresentation(name: "Group By")
+
+    @available(iOS 16.0, *)
+    public static let caseDisplayRepresentations: [GroupBy: DisplayRepresentation] = [
+        .None:
+            DisplayRepresentation ( title: "None", image: .init(systemName: "rectangle")),
+        .Automatic:
+            DisplayRepresentation (title: "Automatic", image: .init(systemName: "wand.and.stars")),
+        .Album:
+            DisplayRepresentation (title: "Album", image: .init(systemName: "square.stack")),
+        .Artist:
+            DisplayRepresentation (title: "Artist", image: .init(systemName: "person")),
+        .Composer:
+            DisplayRepresentation (title: "Composer", image: .init(systemName: "pianokeys")),
+        .PlayCount:
+            DisplayRepresentation (title: "Play Count", image: .init(systemName: "number")),
+        .Genre:
+            DisplayRepresentation (title: "Genre", image: .init(systemName: "guitars")),
+        .Year:
+            DisplayRepresentation (title: "Year", image: .init(systemName: "calendar")),
+        .Source:
+            DisplayRepresentation (title: "Source", image: .init(systemName: "externaldrive"))
+    ]
+} // GroupBy
 
 @available(macOS 10.15, *)
 @available(iOS 13.0, *)
@@ -89,7 +116,7 @@ public class GroupByModel : Equatable, ObservableObject {
             setCurrentFrom (groupBy: groupBy, propagateChange: propagateChange)
             return
         }
-        throw ErrorGroupByModel.CannotSetCurrentGroupBy ("Could not set currentGroupBy from \(rawValue)")
+        throw ErrorGroupByModel.CannotSetCurrentGroupBy ("Could not set GroupBy from \(rawValue)")
     }
     
     // Return the list of stored GroupBy's and the current GroupBy

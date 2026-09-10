@@ -121,9 +121,15 @@ final class MPMusicPlayerManager {
     }
 
     func currentTime () -> TimeInterval {
-        if !isNowPlayingItem () { return 0 }
+        guard isNowPlayingItem () else { return 0.0 }
 
-        return musicPlayer.currentPlaybackTime
+        let currentTime = musicPlayer.currentPlaybackTime
+        guard currentTime.isFinite, currentTime >= 0.0 else {
+            AppLog.error ("⚠️ Invalid MusicPlayer current time: \(currentTime)")
+            return 0.0
+        }
+
+        return currentTime
     }
 
     // Start the playback tracking with a timer

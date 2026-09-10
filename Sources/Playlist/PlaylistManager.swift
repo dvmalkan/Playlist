@@ -60,14 +60,17 @@ public class PlaylistManager: ObservableObject {
         return nil
     }
     
-    public func set (selectedId: UUID, propagateChange: Bool = false) {
-        if self.selectedId == selectedId { return }
+    // Return true if the selectedId was changed, false otherwise.
+    public func set (selectedId: UUID, propagateChange: Bool = false) -> Bool {
+        if self.selectedId == selectedId { return false }
         
         self.selectedId = selectedId
         
         if propagateChange {
             NotificationCenter.default.post (name: .playlistSelectedChange, object: self)
         }
+        
+        return true
     }
     
     private func loadMetadataEnd () {

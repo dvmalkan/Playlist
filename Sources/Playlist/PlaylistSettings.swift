@@ -109,15 +109,11 @@ public class PlaylistSettings {
         self.setSortShuffleLowerLimit (sortShuffleFactor: sortShuffleFactor)
     }
     
-    public func set (currentGroupByString: String, propagateChange: Bool = false) {
+    public func set (currentGroupByString: String, propagateChange: Bool = false) throws {
         self.currentGroupByString = currentGroupByString
         
-        do {
-            try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: propagateChange)
-            UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
-        } catch {
-            AppLog.error ("Error setting current GroupBy: \(error)")
-        }
+        try self.groupByModel.setCurrentFrom (rawValue: currentGroupByString, propagateChange: propagateChange)
+        UserDefaults.standard.set (currentGroupByString, forKey: CURRENT_GROUP_BY_KEY)
     }
     
     public func set (currentAudioLocationString: String, propagateChange: Bool = false) {

@@ -234,20 +234,26 @@ public class FileURLPlayableItem: PlayableItem {
     }
     
     override public func getDuration () -> TimeInterval {
-        if self.duration == nil {
-            // For duration, we do not use self.audioPlayerManager. Instead we create a temp audio player, get & cache the duration.
-            // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
-            // number of audioPlayer objects may be simultaneously in existence.
-            guard let tmpAudioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: self.url!) else {
-                return 0
-            }
-            self.duration = tmpAudioPlayer.duration
-            //let cmTime = tmpAudioPlayer.currentItem?.duration ?? CMTime.zero
-            //let seconds = CMTimeGetSeconds (cmTime)  // Convert CMTime to second
-            // self.duration = seconds
+        if let duration = self.duration {
+            return duration.isFinite ? duration : 0
         }
-        
-        return self.duration!
+
+        // For duration, we do not use self.audioPlayerManager. Instead we create a temp audio player, get & cache the duration.
+        // After getting the duration, we release the tmpAudioPlayer object. We need to do this, since only a limited
+        // number of audioPlayer objects may be simultaneously in existence.
+        guard let url = self.url,
+              let tmpAudioPlayer = AVAudioPlayerManager.createAVAudioPlayer(fileURL: url) else {
+            return 0
+        }
+
+        let duration = tmpAudioPlayer.duration
+        guard duration.isFinite else {
+            print("⚠️ Invalid audio duration:", duration, "URL:", url)
+            return 0
+        }
+
+        self.duration = duration
+        return duration
     }
     
     override public func getCurrentTime (playContext: PlayContext) -> TimeInterval {
