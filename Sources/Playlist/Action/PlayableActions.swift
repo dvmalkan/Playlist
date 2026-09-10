@@ -157,9 +157,12 @@ public final class ToggleRepeatPlayableAction: BaseAction {
     }
 }
 
+// Apply Filter Expression onto current active Playlist.
+// Replaces any existing filter expression on the Playlist.
+// If the filter expression is empty, it clears any existing filter expression on the Playlist.
 @available(iOS 16.0, *)
 @available(macOS 13.0, *)
-public final class ApplyFilterExpressionAction: BaseAction {
+public final class ApplyFilterExpressionPlayableAction: BaseAction {
     private let filterExpression: String
 
     public override var name: String { "Apply Filter Expression" }
@@ -170,8 +173,7 @@ public final class ApplyFilterExpressionAction: BaseAction {
     
     public override func perform (actionContext: ActionContext) throws {
         let playablesManager = actionContext.playablesManager
-        playablesManager.filterTextField = filterExpression
-        // NotificationCenter.default.post (name: .playablesFilterTextChange, object: playablesManager.filterText)
+        playablesManager.set (filterTextField: filterExpression, propagateChange: true)
 
         let listPlayables = playablesManager.getListPlayables (filterExpression: playablesManager.filterTextField)
         if listPlayables.count > 0 {

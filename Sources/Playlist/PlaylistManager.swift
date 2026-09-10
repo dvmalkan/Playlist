@@ -32,7 +32,7 @@ public class PlaylistManager: ObservableObject {
     private var playlistDict: [String: Playlist]?
     
     @Published public var selectedId: UUID?
-    @Published public var filterText: String = ""
+    @Published public var filterTextField: String = ""
 
     public init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
@@ -326,7 +326,7 @@ public class PlaylistManager: ObservableObject {
     }
 
     // TBD: Should cache the sortedplaylist, to improve speed
-    public func getPlaylists (filterText: String) -> [Playlist] {
+    public func getPlaylists (filterExpression: String) -> [Playlist] {
         var playlists = [Playlist] ()
         
         if playlistDict == nil { return playlists }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
@@ -336,7 +336,7 @@ public class PlaylistManager: ObservableObject {
         }
         
         // Filter the playlists
-        let processor = SetExpressionProcessor (inputExpression: filterText)
+        let processor = SetExpressionProcessor (inputExpression: filterExpression)
         let filterPlaylists = playlists.filter {
             let (result, _) = try! processor.evaluate (setElement: $0)
             return result

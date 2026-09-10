@@ -114,6 +114,13 @@ public class PlayablesManager: ObservableObject {
         }
     }
     
+    public func set (filterTextField: String, propagateChange: Bool = false) {
+        self.filterTextField = filterTextField
+        if propagateChange {
+            NotificationCenter.default.post (name: .playablesFilterTextChange, object: self.filterTextField)
+        }
+    }
+    
     public func set (sortOrder: PlayableSortOrder, propagateChange: Bool = false) {
         if self.sortOrder == sortOrder { return }
         
@@ -923,6 +930,7 @@ public extension Notification.Name {
     static let playablesSelectedChange = Notification.Name ("playablesSelectedChange")
     static let playablesSelectedLikeDislikeChange = Notification.Name ("playablesSelectedLikeDislikeChange")
     static let playablesSelectedPlayCountChange = Notification.Name ("playablesSelectedPlayCountChange")
+    static let playablesFilterTextChange = Notification.Name ("playablesFilterTextChange")
 }
 
 #if os(iOS)
