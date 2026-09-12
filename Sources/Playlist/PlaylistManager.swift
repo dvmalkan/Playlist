@@ -306,12 +306,14 @@ public class PlaylistManager: ObservableObject {
         }
     }
         
-    private func comparePlaylists (playlist0: Playlist, playlist1: Playlist) -> ComparisonResult {
-        // Check if playlist0 or palylist1 is the allPlaylist. This is always the first playlist in the list.
-        if playlist0.name == ALL_PLAYLIST_NAME {
-            return .orderedAscending
-        } else if playlist1.name == ALL_PLAYLIST_NAME {
-            return .orderedDescending
+    private func comparePlaylists (playlist0: Playlist, playlist1: Playlist, prioritizeAll: Bool = true) -> ComparisonResult {
+        if prioritizeAll {
+            // Check if playlist0 or palylist1 is the allPlaylist. This is always the first playlist in the list.
+            if playlist0.name == ALL_PLAYLIST_NAME {
+                return .orderedAscending
+            } else if playlist1.name == ALL_PLAYLIST_NAME {
+                return .orderedDescending
+            }
         }
         
         let time0 = playlist0.lastPlayTime ?? playlist0.createTime
@@ -377,6 +379,22 @@ public class PlaylistManager: ObservableObject {
             }
         }
         return nil
+    }
+    
+    public func getLastPlayedPlaylist () -> Playlist? {
+        if playlistDict == nil { return nil }       // Do not use guard here, otherwise playlistDict will be copied, it being a value type.
+        var lastPlayedPlaylist: Playlist? = nil
+        for playlist in playlistDict!.values {
+            if lastPlayedPlaylist == nil {
+                lastPlayedPlaylist = playlist
+            } else {
+                let compareResult = comparePlaylists (playlist0: playlist, playlist1: lastPlayedPlaylist!, prioritizeAll: false)
+                if compareResult == ComparisonResult.orderedAscending {
+                    lastPlayedPlaylist = playlist
+                }
+            }
+        }
+        return lastPlayedPlaylist
     }
     
     // A native playlist is one created by the user in the App, i.e. native to the App.
