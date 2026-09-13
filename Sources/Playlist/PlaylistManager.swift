@@ -32,7 +32,7 @@ public class PlaylistManager: ObservableObject {
     private var playlistDict: [String: Playlist]?
     
     public private(set) var selectedId: UUID?
-    @Published public var filterTextField: String = ""
+    public private(set) var filterTextField: String = ""
 
     public init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
         self.allPlaylist = allPlaylist
@@ -73,6 +73,17 @@ public class PlaylistManager: ObservableObject {
         
         return true
     }
+    
+    public func set (filterTextField: String, propagateChange: Bool = false) {
+        if self.filterTextField == filterTextField { return }
+        
+        self.filterTextField = filterTextField
+        
+        if propagateChange {
+            NotificationCenter.default.post (name: .playlistFilterTextChange, object: nil)
+        }
+    }
+
     
     private func loadMetadataEnd () {
         objectWillChange.send ()
@@ -430,4 +441,5 @@ public extension Notification.Name {
     static let playlistDelete = Notification.Name ("playlistDelete")
     static let playlistRename = Notification.Name ("playlistRename")
     static let playlistSelectedChange = Notification.Name ("playlistSelectedChange")
+    static let playlistFilterTextChange = Notification.Name ("playlistFilterTextChange")
 }
