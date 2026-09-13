@@ -31,7 +31,7 @@ public class PlaylistManager: ObservableObject {
     // Note: This is indeed allowed by Apple Music for its playlists.
     private var playlistDict: [String: Playlist]?
     
-    @Published public var selectedId: UUID?
+    public private(set) var selectedId: UUID?
     @Published public var filterTextField: String = ""
 
     public init (allPlaylist: Playlist, settings: PlaylistSettings, playlistDb: PlaylistDb? = nil) {
@@ -61,13 +61,14 @@ public class PlaylistManager: ObservableObject {
     }
     
     // Return true if the selectedId was changed, false otherwise.
+    @discardableResult
     public func set (selectedId: UUID, propagateChange: Bool = false) -> Bool {
         if self.selectedId == selectedId { return false }
         
         self.selectedId = selectedId
         
         if propagateChange {
-            NotificationCenter.default.post (name: .playlistSelectedChange, object: self)
+            NotificationCenter.default.post (name: .playlistSelectedChange, object: nil)
         }
         
         return true

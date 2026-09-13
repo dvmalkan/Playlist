@@ -79,6 +79,8 @@ public class PlayablesManager: ObservableObject {
         // Now properly set the basePlaylist
         self.set (basePlaylist: basePlaylist, propagateChange: false)
         
+        // The following observers are always required regardless of the "play" state of a Playable.
+        NotificationCenter.default.addObserver (self, selector: #selector (self.playlistSelectedChange), name: .playlistSelectedChange, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.groupByChange), name: .groupByChange, object: nil)
         NotificationCenter.default.addObserver (self, selector: #selector (self.folderPlaylistChange), name: .folderPlaylistChange, object: nil)
     }
@@ -90,6 +92,7 @@ public class PlayablesManager: ObservableObject {
         NotificationCenter.default.removeObserver (self, name: .musicControllerPause, object: nil)
         NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
         NotificationCenter.default.removeObserver (self, name: .musicControllerInterrupted, object: nil)
+        NotificationCenter.default.removeObserver (self, name: .playlistSelectedChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .groupByChange, object: nil)
         NotificationCenter.default.removeObserver (self, name: .folderPlaylistChange, object: nil)
     }
@@ -864,7 +867,14 @@ public class PlayablesManager: ObservableObject {
             }
         }
     }
-    
+    @objc func playlistSelectedChange (notification: NSNotification) {
+        guard let selectedId = playlistManager.selectedId else { return }
+        
+        if let basePlaylist = playlistManager.getPlaylist (id: selectedId) {
+            self.set (basePlaylist: basePlaylist, propagateChange: true)
+        }
+    }
+
     @objc func groupByChange (notification: NSNotification) {
         if self.groupBy == settings.groupByModel.currentGroupBy { return }
         
