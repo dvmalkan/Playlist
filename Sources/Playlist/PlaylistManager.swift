@@ -9,6 +9,8 @@ import Foundation
 import SetExpression
 
 // A PlaylistManager manages & provides the list of Playlists that a PlaylistView lists.
+// It is also an ObservableObject. This notion is useful at the GUI level, to have the ability to silently react when some parameter
+// of PlayableManager changes, without having to specifically catch a notification.
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public class PlaylistManager: ObservableObject {

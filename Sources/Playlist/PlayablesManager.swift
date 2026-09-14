@@ -11,6 +11,8 @@ import MyUtilLib
 fileprivate let CURRENT_PLAYLIST_NAME = "current"
 
 // A PlayablesManager manages & provides the list of playables that a PlayableView lists.
+// It is also an ObservableObject. This notion is useful at the GUI level, to have the ability to silently react when some parameter
+// of PlayableManager changes, without having to specifically catch a notification.
 // Notes:
 // * We create listPlayables only once. Once created, it is cached in listPlayableDict.
 // * We reuse the same listPlayables on resorting or regrouping.
