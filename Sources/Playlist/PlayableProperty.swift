@@ -7,8 +7,12 @@
 
 import SetExpression
 
-/// List of common properties
-public enum PlayableProperty: String {
+// MARK: - Playable Property
+/// PlayableProperty is a enumeration of common properties.
+/// There are multiple different ways to get the list of properties depending on the context.
+/// For one, it is a CaseIterable. getAll can be combined with a few filters such as isSessionEditable, isUserEditable.
+/// Then further there are methods to a targeted list of properties, such as those can be used in a SetExpression, etc. There are separate methods for each.
+public enum PlayableProperty: String, CaseIterable {
     case Album = "album"
     case Artist = "artist"
     case AlbumArtist = "albumartist"
@@ -26,70 +30,123 @@ public enum PlayableProperty: String {
     case DiscCount = "discCount"
     case DiscNumber = "discNumber"
     case CreateTime = "createTime"
-
     
-    // Returns true if the property can be edited within a run of the music player.
-    // A property is considered editable if it can be changed by the user. For example .Like can be set on a Playable by the user.
-    // A property is also considered editable if it is changed by the App. For example .PlayCount is updated when a Playable is played completely by the user.
-    func isSessionEditable () -> Bool {
-        return [.Like, .Dislike, .PlayCount].contains(self)
-    }
-    
-    // Get all PlayableProperty's that can be matched against a simple "value" expression
-    static func getAllForSetExpression () -> [PlayableProperty] {
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .UserSource, .Language, .Title, .Track]
-    }
-    
-    // Get all PlayableProperty's that can be matched against a range
-    static func getAllForRangeExpression () -> [PlayableProperty] {
-        return [.Year, .PlayCount]
-    }
-    
-    // Get all PlayableProperty's that can be matched against propertyname:value expression
-    static func getAllForPropertySetExpression () -> [PlayableProperty] {
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track, .DiscCount, .DiscNumber]
-    }
-    
-    func getSetExpressionPropertyType () -> SetExpressionPropertyType {
+    public var type: PlayablePropertyType {
         switch self {
-        case .Album:
+        case .Album, .Artist, .AlbumArtist, .Composer, .Genre, .UserSource, .Language, .Name, .Title:
             return .Text
-        case .Artist:
-            return .Text
-        case .AlbumArtist:
-            return .Text
-        case .Composer:
-            return .Text
-        case .Dislike:
+        case .Dislike, .Like:
             return .Boolean
-        case .Genre:
-            return .Text
-        case .UserSource:
-            return .Text
-        case .Language:
-            return .Text
-        case .Like:
-            return .Boolean
-        case .Name:
-            return .Text
-        case .PlayCount:
-            return .Integer
-        case .Title:
-            return .Text
-        case .Track:
-            return .Integer
-        case .Year:
-            return .Integer
-        case .DiscCount:
-            return .Integer
-        case .DiscNumber:
+        case .PlayCount, .Track, .Year, .DiscCount, .DiscNumber:
             return .Integer
         case .CreateTime:
             return .Date
         }
     }
     
-    // This should line up with the getAllForPropertySetExpression
+    public var category: PlayablePropertyCategory {
+        switch self {
+        case .Album, .Artist, .AlbumArtist, .Composer, .Genre, .UserSource, .Language, .Name, .Title, .Track, .Year, .DiscCount, .DiscNumber:
+            return .Tag
+        case .Dislike, .Like:
+            return .AppUserManaged
+        case .PlayCount, .CreateTime:
+            return .AppComputed
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .Album:
+            return "Album"
+        case .Artist:
+            return "Artist"
+        case .AlbumArtist:
+            return "Album Artist"
+        case .Composer:
+            return "Composer"
+        case .Dislike:
+            return "Dislike"
+        case .Genre:
+            return "Genre"
+        case .Language:
+            return "Language"
+        case .Like:
+            return "Like"
+        case .Title:
+            return "Title"
+        case .Track:
+            return "Track"
+        case .Year:
+            return "Year"
+        case .DiscCount:
+            return "Disc Count"
+        case .DiscNumber:
+            return "Disc Number"
+        default:
+            return rawValue
+        }
+    }
+    
+    /// Returns a list of properties that can be edited.
+    ///
+    /// A property is considered editable if it can be changed by the user.
+    /// For example, .Album` can be changed on a `Playable` by the user.
+    ///
+    /// The order of the properties in the returned array represents the order by which the properties will be presented in the Tag Editor.
+    ///
+    /// .PlayCount is not listed as editable. This is maintained/changed by the app. The user has no control over this property, except by playing the song.
+    public static func getAllEditable () -> [PlayableProperty] {
+        return [.Title, .Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Like, .Dislike, .Language, .Track]
+    }
+    
+    /// Check if property can be edited.
+    public func isEditable () -> Bool {
+        return PlayableProperty.getAllEditable().contains (self)
+    }
+    
+    /// Check if property can be multi-edited in the Tag Editor. This case occurs if the user selects >1 Playable to edit. Not all properties can be then edited by the user to the same value.
+    public func canBeMultiEdited () -> Bool {
+        switch self {
+        case .Title:
+            return false
+        default:
+            return isEditable ()
+        }
+    }
+    
+    /// Returns all `PlayableProperty` values that can be matched against a simple `"value"` expression.
+    static func getAllForSetExpression () -> [PlayableProperty] {
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .UserSource, .Language, .Title, .Track]
+    }
+    
+    /// Returns all `PlayableProperty` values that can be matched against a range expression.
+    static func getAllForRangeExpression () -> [PlayableProperty] {
+        return [.Year, .PlayCount]
+    }
+    
+    /// Returns all `PlayableProperty` values that can be matched against a `propertyName:value` expression.
+    static func getAllForPropertySetExpression () -> [PlayableProperty] {
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .Name, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track, .DiscCount, .DiscNumber]
+    }
+    
+    func getSetExpressionPropertyType () -> SetExpressionPropertyType {
+        switch type
+        {
+        case .Text:
+            return .Text
+        case .Integer:
+            return .Integer
+        case .Boolean:
+            return .Boolean
+        case .Date:
+            return .Date
+        }
+    }
+    
+    /// Returns property definitions for properties supported by property set expressions.
+    ///
+    /// This should stay aligned with `getAllForPropertySetExpression()`.
     static func getPlayablePropertyDefinitions () -> [SetExpressionPropertyDefinition] {
         return [
             SetExpressionPropertyDefinition (name: PlayableProperty.Album.rawValue,       type: .Text),
@@ -110,5 +167,19 @@ public enum PlayableProperty: String {
             SetExpressionPropertyDefinition (name: PlayableProperty.DiscNumber.rawValue,  type: .Integer),
     ]
     }
+} // PlayableProperty
+
+// MARK: - Playable Property Type
+public enum PlayablePropertyType {
+    case Text
+    case Integer
+    case Boolean
+    case Date
 }
 
+// MARK: - Playable Property Category
+public enum PlayablePropertyCategory {
+    case Tag            // Expected come from the music file
+    case AppUserManaged // Created and owned by the App, but can be modified by the user (such as Like/Dislike)
+    case AppComputed    // Created, owned and computed by the App. Cannot be modified by the user (such as PlayCount)
+}
