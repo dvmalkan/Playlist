@@ -98,18 +98,17 @@ public class FileURLPlayableItem: PlayableItem {
         self.createTime = createTime
     }
 
-    override public func getProperty (property: PlayableProperty) -> String? {
+    override public func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
         if property == .CreateTime {
             if let createTime = self.getCreateTime () {
                 return createTime
             }
         }
         
-        let modifiedProperty = property == .Name ? .Title : property
-        if let value = getMetadataProperty (property: modifiedProperty) {
+        if let value = getMetadataProperty (property: property) {
             return value
         } else {
-            return super.getProperty (property: modifiedProperty)
+            return super.getProperty (property: property)
         }
     }
     

@@ -30,7 +30,7 @@ public class PlayablesManager: ObservableObject {
     private let playlistDb: PlaylistDb?
 
     private var currentPlaylist: SmartPlaylist
-    private var listPlayableDict: [UUID: ListPlayable]
+    private var listPlayableDict: [Int64: ListPlayable]
     private var listPlayables: [ListPlayable]?
     private var listPlayableGroupDict: [String: ListPlayableGroup]
     private var listPlayableGroups: [ListPlayableGroup]?
@@ -67,7 +67,7 @@ public class PlayablesManager: ObservableObject {
         self.groupBy = settings.groupByModel.currentGroupBy
         
         self.currentPlaylist = try! SmartPlaylist (name: CURRENT_PLAYLIST_NAME, description: "", basePlaylist: basePlaylist)
-        self.listPlayableDict = [UUID: ListPlayable] ()
+        self.listPlayableDict = [Int64: ListPlayable] ()
         self.listPlayables = nil
         self.listPlayableGroupDict = [String: ListPlayableGroup] ()
         self.listPlayableGroups = nil
@@ -777,11 +777,11 @@ public class PlayablesManager: ObservableObject {
         MPNowPlayingInfoCenter.default ().nowPlayingInfo = nowPlayingInfo
     }
     
-    public func isSelectedLikedImageName () -> String {
+    public func getSelectedLikedImageName () -> String {
         return self.isLikedOrDisliked == .Like ? "hand.thumbsup.fill" : "hand.thumbsup"
     }
     
-    public func isSelectedDislikedImageName () -> String {
+    public func getSelectedDislikedImageName () -> String {
         return self.isLikedOrDisliked == .Dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown"
     }
 
@@ -869,6 +869,18 @@ public class PlayablesManager: ObservableObject {
             }
         }
     }
+    
+    public func setProperty (playables: [Playable], playableProperty: PlayableProperty, value: String) {
+        for playable in playables {
+            do {
+                try playable.playableItem.setProperty (property: playableProperty, value: value)
+            } catch {
+                AppLog.error ("Cannot set property \(playableProperty) for \(playable.playableItem.getTitle ()) to \(value)")
+            }
+        }
+        
+    }
+    
     @objc func playlistSelectedChange (notification: NSNotification) {
         guard let selectedId = playlistManager.selectedId else { return }
         

@@ -26,6 +26,10 @@ public enum ErrorPlaylistSQLite: Error {
     case InvalidPlayableKey(String)
 }
 
+public enum ErrorSetProperty: Error {
+    case InvalidProperty (String)
+}
+
 public enum ErrorFolderPlaylist: Error {
     case ExportError(String)
     case ImportError(String)

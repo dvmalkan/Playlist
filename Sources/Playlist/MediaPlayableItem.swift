@@ -44,7 +44,7 @@ public class MediaPlayableItem: PlayableItem {
         return Image (uiImage: uiImage)
     }
     
-    public override func getProperty (property: PlayableProperty) -> String? {
+    override public func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
         switch property {
         case .Album:
             return mediaItem.albumTitle
@@ -58,8 +58,6 @@ public class MediaPlayableItem: PlayableItem {
             return mediaItem.genre
         case .Language:
             return nil // not supported by MPMediaItem
-        case .Name:
-            return mediaItem.title
         case .Title:
             return mediaItem.title
         case .Track:

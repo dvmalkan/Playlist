@@ -214,9 +214,18 @@ public class PlayableItem {
         return "Unknown Title"
     }
     
-    // Depend on the sub-type to override to most of the properties.
-    // A few (such as the settable properties managed by the App) are implemented here.
-    public func getProperty (property: PlayableProperty) -> String? {
+    /// Returns the value of the specified property.
+    ///
+    /// Most properties are provided by the playable subtype. Properties that are
+    /// managed directly by the app, including settable properties, are handled here.
+    ///
+    /// - Parameters:
+    ///   - property: The property whose value should be returned.
+    ///   - getOriginal: If `true`, returns the original value of the property,
+    ///     ignoring any override set using `setProperty`. Defaults to `false`.
+    ///
+    /// - Returns: The property value, or `nil` if the property has no value.
+    public func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
         switch property {
         case .Title:
             // If the sub-type does not find it's title, then build up a title from URL
@@ -243,6 +252,9 @@ public class PlayableItem {
         case .Dislike:
             let likeOrDislike = getLikeOrDislike ()
             return likeOrDislike == .Dislike ? "true" : "false"
+        case .LikeDislike:
+            let likeOrDislike = getLikeOrDislike ()
+            return likeOrDislike.getStringValue ()
         case .UserSource:
             return self.userSource.rawValue
         case .CreateTime:
@@ -264,6 +276,24 @@ public class PlayableItem {
         }
     }
     
+    /// Set property, if it can be set, is implemented as a property override, for properties of type Tag.
+    /// So as a property override, it doesn't touch the original property value of the item.
+    /// Depend on the sub-types to decide if the property can be overridden.
+    /// It is upto individual items to first check for the override value, before extracting the original value.
+    /// If a particular property cannot be set on the item, then an appropriate error is thrown.
+    public func setProperty (property: PlayableProperty, value: String) throws {
+        switch property {
+        case .Like:
+            setLike (value: value)
+        case .Dislike:
+            setDislike (value: value)
+        case .LikeDislike:
+            setLikeDislike (value: value)
+        default:
+            throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value)")
+        }
+    }
+        
     // playCount can only be incremented.
     public func incrementPlayCount () {
         do {
@@ -303,6 +333,33 @@ public class PlayableItem {
         return self.likeOrDislike!
     }
     
+    private func setLikeOrDislike (likeOrDislike: PlayableLikeOrDislike) {
+        self.likeOrDislike = likeOrDislike
+        
+        do {
+            try playlistDb?.updatePlayableLikeOrDislike (playableKey: self.playableKey, likeOrDislike: likeOrDislike)
+        } catch {
+            AppLog.error ("Could not set PlayableItem likeOrDislike: \(error)")
+        }
+    }
+    
+    
+    private func setLikeOrDislike (setLike: Bool, value: Bool) {
+        var likeOrDislike = getLikeOrDislike ()
+        
+        if setLike {
+            if value == true {
+                likeOrDislike = .Like
+            }
+        } else {
+            if value == false {
+                likeOrDislike = .Dislike
+            }
+        }
+        
+        setLikeOrDislike (likeOrDislike: likeOrDislike)
+    }
+    
     private func toggleLikeOrDislike (toggleLike: Bool) {
         var likeOrDislike = getLikeOrDislike ()
         
@@ -320,13 +377,28 @@ public class PlayableItem {
             }
         }
         
-        self.likeOrDislike = likeOrDislike
-        
-        do {
-            try playlistDb?.updatePlayableLikeOrDislike (playableKey: self.playableKey, likeOrDislike: likeOrDislike)
-        } catch {
-            AppLog.error ("Could not set PlayableItem likeOrDislike: \(error)")
+        setLikeOrDislike (likeOrDislike: likeOrDislike)
+    }
+    
+    public func setLike (value: String) {
+        guard let boolValue = value.bool else {
+            // TBD: Should raise an error actually.
+            return
         }
+        setLikeOrDislike (setLike: true, value: boolValue)
+    }
+    
+    public func setDislike (value: String) {
+        guard let boolValue = value.bool else {
+            // TBD: Should raise an error actually.
+            return
+        }
+        setLikeOrDislike (setLike: false, value: boolValue)
+    }
+    
+    public func setLikeDislike (value: String) {
+        let likeOrDislike = PlayableLikeOrDislike.fromString(value: value)
+        setLikeOrDislike (likeOrDislike: likeOrDislike)
     }
     
     public func toggleLike () {

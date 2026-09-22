@@ -30,9 +30,9 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     public func getPlayableProperty () -> PlayableProperty {
         switch self {
         case .Automatic:
-            return PlayableProperty.Name
+            return PlayableProperty.Title
         case .None:
-            return PlayableProperty.Name
+            return PlayableProperty.Title
         case .Album:
             return PlayableProperty.Album
         case .Artist:

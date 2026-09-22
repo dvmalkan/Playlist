@@ -8,14 +8,32 @@
 import Foundation
 import SetExpression
 import MyUtilLib
+import Atomics
+
+
+private let playableSequence = ManagedAtomic<Int64>(0)
+/// Generates the next unique sequence number.
+///
+/// Sequence numbers are monotonically increasing for the lifetime of the
+/// sequence generator. The operation is thread-safe and may be called
+/// concurrently from multiple threads or tasks.
+///
+/// The first sequence number generated is `1`. Sequence numbers are not
+/// persisted and are reset when the sequence generator is recreated.
+///
+/// - Returns: The next sequence number in the sequence.
+func nextPlayableSequenceID () -> Int64 {
+    playableSequence.wrappingIncrementThenLoad (ordering: .relaxed)
+}
 
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
 /// The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
+/// The 'id' is essentially a sequence number. Thus if there a total of 'n' Playables, then each Playable will get a sequence number id from 1 thru' 'n'.
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public final class Playable: SetElement, Hashable, Identifiable {
-    public var id: UUID
+    public let id: Int64
     public private(set) var playableItem: PlayableItem
     public var key: PlayableKey { playableItem.playableKey }
     
@@ -24,14 +42,14 @@ public final class Playable: SetElement, Hashable, Identifiable {
     public private(set) var matchDetails: MatchDetails?
 
     public init (playableItem: PlayableItem) {
-        self.id = UUID ()
+        self.id = nextPlayableSequenceID ()
         self.playableItem = playableItem
     }
     
     // Copy constructor. It is a shallow copy, does not copy PlayableItem
     public init (playable: Playable) {
-        // Do not create a new playable id in shallow copy.
-        // Retain the original id to retain the fact that the playableItem did not change.
+        // Do not create new playable ids in shallow copy.
+        // Retain the original ids to retain the fact that the playableItem did not change.
         self.id = playable.id
         self.playableItem = playable.playableItem
         self.matchDetails = playable.matchDetails
@@ -124,10 +142,10 @@ public final class Playable: SetElement, Hashable, Identifiable {
                 
                 let stringMatch = operand.match (with: propertyValue)
                 if stringMatch != .noMatch {
-                    if playableProperty == .Name {
-                        // For name match, do not include name of operand in MatchDetails
-                        // This allows all operands that match against "name" to be grouped together.
-                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                    if playableProperty == .Title {
+                        // For title match, do not include name of operand in MatchDetails
+                        // This allows all operands that match against "title" to be grouped together.
+                        return OperandEvalResult.True (MatchDetails (details: "Title", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     } else {
                         return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     }
@@ -146,10 +164,10 @@ public final class Playable: SetElement, Hashable, Identifiable {
                 
                 let stringMatch = operand.match (with: propertyValue)
                 if stringMatch != .noMatch  && stringMatch != .partialMatch {
-                    if playableProperty == .Name {
-                        // For name match, do not include name of operand in MatchDetails
-                        // This allows all operands that match against "name" to be grouped together.
-                        return OperandEvalResult.True (MatchDetails (details: "Name", stringMatch: stringMatch, properties: getMatchedPropertySet(playableProperty: playableProperty)))
+                    if playableProperty == .Title {
+                        // For title match, do not include title of operand in MatchDetails
+                        // This allows all operands that match against "title" to be grouped together.
+                        return OperandEvalResult.True (MatchDetails (details: "Title", stringMatch: stringMatch, properties: getMatchedPropertySet(playableProperty: playableProperty)))
                     } else {
                         return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: stringMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
                     }
