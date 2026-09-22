@@ -1,0 +1,48 @@
+//
+//  OverrideMetadata.swift
+//  Playlist
+//
+//  Created by Deepak Malkan on 9/22/26.
+//
+
+import Foundation
+
+final class OverrideMetadata {
+    private var metadataDict: [String: String] = [:]
+
+    init () {
+    }
+
+    init (jsonString: String) {
+        guard let data = jsonString.data (using: .utf8),
+              let json = try? JSONSerialization.jsonObject (with: data),
+              let dictionary = json as? [String: String]
+        else {
+            return
+        }
+
+        metadataDict = dictionary
+    }
+
+    func set (value: String?, forKey key: String) {
+        if let value {
+            metadataDict[key] = value
+        } else {
+            metadataDict.removeValue (forKey: key)
+        }
+    }
+
+    func getValue (forKey key: String) -> String? {
+        metadataDict[key]
+    }
+
+    var jsonString: String {
+        guard let data = try? JSONSerialization.data (withJSONObject: metadataDict),
+              let string = String (data: data, encoding: .utf8)
+        else {
+            return "{}"
+        }
+
+        return string
+    }
+}

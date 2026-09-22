@@ -137,7 +137,7 @@ public enum PlayableProperty: String, CaseIterable {
     /// the app. The user has no control over this property, except by
     /// playing the song.
     public static func getAllEditable () -> [PlayableProperty] {
-        return [.Title, .Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .LikeDislike, .Language, .Track]
+        return [.Title, .Album, .Artist, .AlbumArtist, .Composer, .Genre, .Year, .LikeDislike, .Language, .Track]
     }
     
     /// Check if the property can be edited.

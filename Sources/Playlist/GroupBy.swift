@@ -21,10 +21,12 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     case Automatic = "Automatic"
     case Album = "Album"
     case Artist = "Artist"
+    case AlbumArtist = "Album Artist"
     case Composer = "Composer"
     case PlayCount = "PlayCount"
     case Genre = "Genre"
     case Year = "Year"
+    case Language = "Language"
     case Source = "Source"
 
     public func getPlayableProperty () -> PlayableProperty {
@@ -37,6 +39,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             return PlayableProperty.Album
         case .Artist:
             return PlayableProperty.Artist
+        case .AlbumArtist:
+            return PlayableProperty.AlbumArtist
         case .Composer:
             return PlayableProperty.Composer
         case .PlayCount:
@@ -45,6 +49,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             return PlayableProperty.Genre
         case .Year:
             return PlayableProperty.Year
+        case .Language:
+            return PlayableProperty.Language
         case .Source:
             return PlayableProperty.UserSource
         }
@@ -52,9 +58,7 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     
     public func getSortMethod () -> GroupBySortMethod {
         switch self {
-        case .PlayCount:
-            return GroupBySortMethod.ByValue
-        case .Year:
+        case .PlayCount, .Year:
             return GroupBySortMethod.ByValue
         default:
             return GroupBySortMethod.ByWeight
@@ -73,6 +77,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             DisplayRepresentation (title: "Automatic", image: .init(systemName: "wand.and.stars")),
         .Album:
             DisplayRepresentation (title: "Album", image: .init(systemName: "square.stack")),
+        .AlbumArtist:
+            DisplayRepresentation (title: "Album Artist", image: .init(systemName: "person.2")),
         .Artist:
             DisplayRepresentation (title: "Artist", image: .init(systemName: "person")),
         .Composer:
@@ -83,6 +89,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             DisplayRepresentation (title: "Genre", image: .init(systemName: "guitars")),
         .Year:
             DisplayRepresentation (title: "Year", image: .init(systemName: "calendar")),
+        .Language:
+            DisplayRepresentation (title: "Language", image: .init(systemName: "globe")),
         .Source:
             DisplayRepresentation (title: "Source", image: .init(systemName: "externaldrive"))
     ]

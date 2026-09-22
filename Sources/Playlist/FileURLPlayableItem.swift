@@ -105,11 +105,21 @@ public class FileURLPlayableItem: PlayableItem {
             }
         }
         
+        if !getOriginal { // Means that getting the override property value is allowed
+            if let value = getOverrideProperty (property: property) {
+                return value
+            }
+        }
+        
         if let value = getMetadataProperty (property: property) {
             return value
         } else {
             return super.getProperty (property: property)
         }
+    }
+    
+    override func supportsOverride (property: PlayableProperty) -> Bool {
+        property.category == .Tag
     }
     
     public func loadMetadata () {

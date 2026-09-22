@@ -140,6 +140,9 @@ public class PlayableItem {
     // The last time the playable was played. Stored as a ISO 8601 string.
     private var lastPlayTime: String?
     
+    // The override property holder - mainly for tag category properties.
+    private var overrideMetadata = OverrideMetadata ()
+    
     public init (playableKey: PlayableKey, playlistDb: PlaylistDb?) {
         self.playableKey = playableKey
         self.playlistDb = playlistDb
@@ -216,8 +219,9 @@ public class PlayableItem {
     
     /// Returns the value of the specified property.
     ///
-    /// Most properties are provided by the playable subtype. Properties that are
-    /// managed directly by the app, including settable properties, are handled here.
+    /// Most properties are provided by the playable subtype. In this case, the subtype nees to
+    /// override the function.
+    /// Properties that are managed directly by the app, including settable properties, are handled here.
     ///
     /// - Parameters:
     ///   - property: The property whose value should be returned.
@@ -276,8 +280,18 @@ public class PlayableItem {
         }
     }
     
+    func getOverrideProperty (property: PlayableProperty) -> String? {
+        return overrideMetadata.getValue (forKey: property.rawValue)
+    }
+    
+    /// Check if the properfy's value can be overridden. By default return false. Individual sub-types can decide
+    /// to allow the override.
+    func supportsOverride (property: PlayableProperty) -> Bool {
+        return false
+    }
+    
     /// Set property, if it can be set, is implemented as a property override, for properties of type Tag.
-    /// So as a property override, it doesn't touch the original property value of the item.
+    /// A property override doesn't touch the original property value (typically stored in the file, such as metadata in the a .mp3 file) of the item.
     /// Depend on the sub-types to decide if the property can be overridden.
     /// It is upto individual items to first check for the override value, before extracting the original value.
     /// If a particular property cannot be set on the item, then an appropriate error is thrown.
@@ -290,7 +304,10 @@ public class PlayableItem {
         case .LikeDislike:
             setLikeDislike (value: value)
         default:
-            throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value)")
+            if !supportsOverride (property: property) {
+                throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value)")
+            }
+            overrideMetadata.set (value: value, forKey: property.rawValue)
         }
     }
         
