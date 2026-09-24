@@ -82,7 +82,7 @@ public class MediaPlayableItem: PlayableItem {
         let value = duration.doubleValue
 
         if !value.isFinite {
-            AppLog.error ("⚠️ Invalid media duration: \(value) mediaItem: \(mediaItem.title)")
+            AppLog.error ("⚠️ Invalid media duration: \(value) for Playable: \(getTitle ())")
             return 0
         }
 

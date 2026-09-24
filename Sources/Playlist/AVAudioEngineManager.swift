@@ -7,15 +7,16 @@
 
 import AVFoundation
 import MyUtilLib
+import Atomics
 
 #if os(iOS)
 
-private final class ScheduleState {
-    var completionExpected = true
+private final class ScheduleState: Sendable {
+    let completionExpected = ManagedAtomic<Bool> (true)
 }
 
 @available(iOS 15.0, *)
-// AVAudioEngineManager works in conjunction with AvAudioFileManager to play an AVAudioFile.
+// AVAudioEngineManager works in conjunction with AVAudioFileManager to play an AVAudioFile.
 // Typically, there are only few instances of an AVAudioEngineManager, each instance having a specific purpose.
 // Each AVAudioEngineManager instance manages one AVAudioEngine instance.
 public class AVAudioEngineManager {
@@ -40,19 +41,12 @@ public class AVAudioEngineManager {
     // This is required to let some asynchronous elements of the app initialization to finish, before the engine can be started up.
     private var needsInitialEngineDelay = true
     
-    // Monotonically increasing generation token for scheduled playback.
-    // Any call that cancels the current schedule (stop/reset) must increment this token
-    // to invalidate completions from the prior generation. A completion is only honored
-    // if the token captured at schedule time matches the current token.
-    private var scheduleStopToken: Int = 0
-
     // Expectation for a natural end of the currently scheduled segment.
     // - Set to true immediately before scheduleSegment (same generation as the captured token).
     // - Set to false whenever we cancel the schedule (stop/reset) or handle a non-user pause
     //   that does not resume.
-    // All reads/writes occur on the main queue, and completion classification first validates
-    // the captured token against `scheduleStopToken` before consulting this flag.
-    // There is one instance of ScheduleState for each ScheduleSegment to ensure that states across ScheduleSegments do not get mixed up.
+    // There is one instance of ScheduleState for each ScheduleSegment to ensure that states across
+    // ScheduleSegments do not get mixed up. All reads/writes occur on the main queue.
     private var currentScheduleState: ScheduleState?
 
     public init () {
@@ -296,15 +290,8 @@ public class AVAudioEngineManager {
     private func stopPlayerNode () {
         guard let playerNode else { return }
         
-        self.scheduleStopToken &+= 1
-        
         playerNode.stop ()
         playerNode.reset ()
-    }
-    
-    private func completionHandler () {
-        AppLog.info ("✅ Natural completion")
-        FinishedPlayingNotifier.shared.raiseNotification ()
     }
     
     private func prepareEngine () throws {
@@ -384,27 +371,18 @@ public class AVAudioEngineManager {
         
         stopPlayerNode ()
         
-        // Capture the current generation token; the completion will only be honored if this matches
-        // the token at completion time (i.e., no intervening stop/reset occurred).
-        let stopToken = scheduleStopToken
-        
         // Create state belonging specifically to this scheduleSegment call.
         let scheduleState = ScheduleState ()
         self.currentScheduleState = scheduleState
 
         // Define a main-queue handler that safely accesses self
-        let handleCompletionOnMain: () -> Void = { [weak self] in
-            guard let self = self else { return }
+        let handleCompletionOnMain: @Sendable () -> Void = {
             
-            // Main-thread classification: ignore completions from canceled generations, then consult expectation.
-            guard stopToken == self.scheduleStopToken else { return }
-            
-            if scheduleState.completionExpected {
-                self.completionHandler ()
-                // This setting isn't really required - as after completionHandler is called, the scheduleState's job is done.
-                scheduleState.completionExpected = false
+            if scheduleState.completionExpected.load (ordering: .acquiring) {
+                AppLog.info ("✅ Natural completion")
+                FinishedPlayingNotifier.shared.raiseNotification ()
             } else {
-                AppLog.info ("⚠️ Completion ignored (expectation was false) — non‑natural/spurious")
+                AppLog.info ("⚠️ Completion ignored")
             }
         }
 
@@ -449,13 +427,13 @@ public class AVAudioEngineManager {
         if !userInitiated {
             // If the pause is not userInitiated, then the current scheduled segment must not be treated as
             // naturally completed.
-            currentScheduleState?.completionExpected = false
+            currentScheduleState?.completionExpected.store (false, ordering: .releasing)
         }
     }
     
     public func stop () {
-        currentScheduleState?.completionExpected = false
-        
+        currentScheduleState?.completionExpected.store (false, ordering: .releasing)
+
         uninstallTrackingTap ()
 
         // Stop playback
