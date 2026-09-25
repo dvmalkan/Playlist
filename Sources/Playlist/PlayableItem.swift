@@ -227,9 +227,10 @@ public class PlayableItem {
     ///   - property: The property whose value should be returned.
     ///   - getOriginal: If `true`, returns the original value of the property,
     ///     ignoring any override set using `setProperty`. Defaults to `false`.
+    ///   - forDisplay: If 'true', returns a value amenable for display purposes. Currently only date type properties support this.
     ///
     /// - Returns: The property value, or `nil` if the property has no value.
-    public func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
+    public func getProperty (property: PlayableProperty, getOriginal: Bool = false, forDisplay: Bool = false) -> String? {
         switch property {
         case .Title:
             // If the sub-type does not find it's title, then build up a title from URL
@@ -261,14 +262,18 @@ public class PlayableItem {
             return likeOrDislike.getStringValue ()
         case .UserSource:
             return self.userSource.rawValue
-        case .CreateTime:
-            // For a PlayableItem that has a URL, return the URL's creationDate as its CreateTime.
+        case .DateAdded:
+            // For a PlayableItem that has a URL, return the URL's creationDate as its Date Added.
             // This is not generally the right value to return. Simply a fallback value.
             if let url = self.url {
                 do {
                     let values = try url.resourceValues (forKeys: [.creationDateKey])
                     if let creationDate = values.creationDate {
-                        return creationDate.ISO8601Format ()
+                        if forDisplay {
+                            return creationDate.condensedString ()
+                        } else {
+                            return creationDate.ISO8601Format ()
+                        }
                     }
                 } catch {
                     // do nothing. Fall thru'
@@ -290,24 +295,44 @@ public class PlayableItem {
         return false
     }
     
-    /// Set property, if it can be set, is implemented as a property override, for properties of type Tag.
-    /// A property override doesn't touch the original property value (typically stored in the file, such as metadata in the a .mp3 file) of the item.
-    /// Depend on the sub-types to decide if the property can be overridden.
-    /// It is upto individual items to first check for the override value, before extracting the original value.
-    /// If a particular property cannot be set on the item, then an appropriate error is thrown.
-    public func setProperty (property: PlayableProperty, value: String) throws {
+    public func isPropertyOverridden (property: PlayableProperty) -> Bool {
+        return overrideMetadata.hasValue (forKey: property.rawValue)
+    }
+    
+    // if value is
+    private func setOverrideProperty (property: PlayableProperty, value: String?) throws {
+        if property.category != .Tag || !supportsOverride (property: property) {
+            throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value ?? "")")
+        }
+        
+        overrideMetadata.set (forKey: property.rawValue, value: value)
+    }
+    
+    
+
+    /// Two categories of properties can be set:
+    /// (1) For properties of category AppUserManaged, the the value is updated in-place (not as an override).
+    /// (2) For Properties of category Tag - If it can be set, then it is implemented as a property override
+    ///     A property override doesn't touch the original property value (typically stored in the file, such as metadata in the a .mp3 file) of the item.
+    ///     Depend on the sub-types to decide if the property can be overridden.
+    ///     If a particular property cannot be set or overridden on the item, then an appropriate error is thrown.
+    ///     It is upto the individual items to first check for the override value, before extracting the original value.
+    public func setProperty (property: PlayableProperty, value: String?) throws {
         switch property {
         case .Like:
-            setLike (value: value)
-        case .Dislike:
-            setDislike (value: value)
-        case .LikeDislike:
-            setLikeDislike (value: value)
-        default:
-            if !supportsOverride (property: property) {
-                throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value)")
+            if let value {
+                setLike (value: value)
             }
-            overrideMetadata.set (value: value, forKey: property.rawValue)
+        case .Dislike:
+            if let value {
+                setDislike (value: value)
+            }
+        case .LikeDislike:
+            if let value {
+                setLikeDislike (value: value)
+            }
+        default:
+            try setOverrideProperty (property: property, value: value)
         }
     }
         
@@ -445,15 +470,13 @@ public class PlayableItem {
         self.lastPlayTime = lastPlayTime
     }
     
-    // Not all PlayableItem types support createTime. Currently only those that
-    // are imported by the user support createTime.
-    public func getCreateTime () -> String? {
-        // By default, return nil. The types that support createTime need to override this func.
+    public func getDateAdded () -> String? {
+        // By default, return nil. The types that support date added need to override this func.
         return nil
     }
     
     // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
-    public func set (createTime: String?) {
-        // By default do nothing. The types that support createTime need to override this func
+    public func set (dateAdded: String?) {
+        // By default do nothing. The types that support date added need to override this func
     }
 } // PlayableItem

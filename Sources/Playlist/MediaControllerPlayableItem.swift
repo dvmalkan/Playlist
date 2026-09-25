@@ -30,12 +30,15 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         super.init (playableKey: playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     
-    public override func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
+    public override func getProperty (property: PlayableProperty, getOriginal: Bool = false, forDisplay: Bool = false) -> String? {
         switch property {
-        // For a DRM PlayableItem, return dateAdded as the CreateTime.
-        case .CreateTime:
+        case .DateAdded:
             let date = mediaItem.dateAdded
-            return date.ISO8601Format ()
+            if forDisplay {
+                return date.condensedString ()
+            } else {
+                return date.ISO8601Format ()
+            }
         default:
             return super.getProperty (property: property)
         }

@@ -17,6 +17,9 @@ import SetExpression
 ///
 /// Some properties, such as LikeDislike, are logical properties used by the
 /// Tag Editor and may represent more than one underlying Playable property.
+///
+/// The rawValue is a persistent identifier for the property and must not be changed.
+/// For such properties the rawValue is used as the JSON key in the override metadata.
 
 public enum PlayableProperty: String, CaseIterable {
     case Album = "album"
@@ -35,7 +38,7 @@ public enum PlayableProperty: String, CaseIterable {
     case Year = "year"
     case DiscCount = "discCount"
     case DiscNumber = "discNumber"
-    case CreateTime = "createTime"
+    case DateAdded = "dateAdded"
     
     /// The type of value represented by the property.
     public var type: PlayablePropertyType {
@@ -49,7 +52,7 @@ public enum PlayableProperty: String, CaseIterable {
             return .Enum
         case .PlayCount, .Track, .Year, .DiscCount, .DiscNumber:
             return .Integer
-        case .CreateTime:
+        case .DateAdded:
             return .Date
         }
     }
@@ -63,7 +66,7 @@ public enum PlayableProperty: String, CaseIterable {
             return .Tag
         case .Dislike, .Like, .LikeDislike:
             return .AppUserManaged
-        case .PlayCount, .CreateTime:
+        case .PlayCount, .DateAdded:
             return .AppComputed
         }
     }
@@ -162,17 +165,17 @@ public enum PlayableProperty: String, CaseIterable {
     /// `"value"` expression.
     static func getAllForSetExpression () -> [PlayableProperty] {
         
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .UserSource, .Language, .Title, .Track]
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .DateAdded, .Year, .UserSource, .Language, .Title, .Track]
     }
     
     /// Returns a list of properties that can be matched against a range expression.
     static func getAllForRangeExpression () -> [PlayableProperty] {
-        return [.Year, .PlayCount]
+        return [.Year, .PlayCount, .DateAdded]
     }
     
     /// Returns a list of properties that can be matched against a propertyName:value` expression.
     static func getAllForPropertySetExpression () -> [PlayableProperty] {
-        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .Year, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track, .DiscCount, .DiscNumber]
+        return [.Album, .Composer, .Artist, .AlbumArtist, .Genre, .DateAdded, .Year, .PlayCount, .Like, .Dislike, .UserSource, .Language, .Title, .Track, .DiscCount, .DiscNumber]
     }
     
     /// Returns the SetExpression property type for this property.
@@ -204,6 +207,7 @@ public enum PlayableProperty: String, CaseIterable {
             SetExpressionPropertyDefinition (name: PlayableProperty.Artist.rawValue, type: .Text),
             SetExpressionPropertyDefinition (name: PlayableProperty.AlbumArtist.rawValue, type: .Text),
             SetExpressionPropertyDefinition (name: PlayableProperty.Genre.rawValue, type: .Text),
+            SetExpressionPropertyDefinition (name: PlayableProperty.DateAdded.rawValue, type: .Date),
             SetExpressionPropertyDefinition (name: PlayableProperty.Year.rawValue, type: .Integer),
             SetExpressionPropertyDefinition (name: PlayableProperty.PlayCount.rawValue, type: .Integer),
             SetExpressionPropertyDefinition (name: PlayableProperty.Like.rawValue, type: .Boolean),

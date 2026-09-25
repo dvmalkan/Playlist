@@ -222,7 +222,7 @@ public class FolderPlaylist: Playlist {
         if let (importedURL, copiedOver) = try await sourceURL.copy (destinationFolderURL: self.url) {
             if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
                 do {
-                    try playlistDb?.updateLocalPlayableCreateTime (playableKey: playable.playableItem.playableKey)
+                    try playlistDb?.updateLocalPlayableDateAdded (playableKey: playable.playableItem.playableKey)
                 }
                 catch {
                     // If updateLocalPlayableCreateTime fails, do nothing. Do not throw error.

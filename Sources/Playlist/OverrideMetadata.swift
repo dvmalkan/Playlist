@@ -24,7 +24,7 @@ final class OverrideMetadata {
         metadataDict = dictionary
     }
 
-    func set (value: String?, forKey key: String) {
+    func set (forKey key: String, value: String?) {
         if let value {
             metadataDict[key] = value
         } else {
@@ -34,6 +34,10 @@ final class OverrideMetadata {
 
     func getValue (forKey key: String) -> String? {
         metadataDict[key]
+    }
+    
+    func hasValue (forKey key: String) -> Bool {
+        return metadataDict[key] != nil
     }
 
     var jsonString: String {

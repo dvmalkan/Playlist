@@ -11,6 +11,15 @@ import MyUtilLib
 import Atomics
 
 
+private func getDate (string: String) -> Date? {
+    let formatter = DateFormatter ()
+    formatter.calendar = Calendar (identifier: .gregorian)
+    formatter.locale = Locale (identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone (secondsFromGMT: 0)
+    formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+    return formatter.date (from: string)
+}
+
 private let playableSequence = ManagedAtomic<Int64>(0)
 /// Generates the next unique sequence number.
 ///
@@ -180,6 +189,20 @@ public final class Playable: SetElement, Hashable, Identifiable {
 
     // SetElement::evaluateDateRangeOperand
     public func evaluateDateRangeOperand (from: Date, to: Date) -> OperandEvalResult {
+        let playableProperties = PlayableProperty.getAllForRangeExpression ()
+        for playableProperty in playableProperties {
+            if playableProperty.type == .Date {
+                if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                    guard let propertyDate = getDate (string: propertyValue) else {
+                        return OperandEvalResult.False
+                    }
+                    if propertyDate >= from && propertyDate <= to {
+                        let dateValueOnly = String (propertyValue.prefix(10))   // Remove the time-portion in the value.
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(dateValueOnly)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                    }
+                }
+            }
+        }
         return OperandEvalResult.False
     }
 
@@ -187,12 +210,14 @@ public final class Playable: SetElement, Hashable, Identifiable {
     public func evaluateIntegerRangeOperand (from: Int, to: Int) -> OperandEvalResult {
         let playableProperties = PlayableProperty.getAllForRangeExpression ()
         for playableProperty in playableProperties {
-            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
-                guard let propertyInt = Int (propertyValue) else {
-                    return OperandEvalResult.False
-                }
-                if propertyInt >= from && propertyInt <= to {
-                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+            if playableProperty.type == .Integer {
+                if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                    guard let propertyInt = Int (propertyValue) else {
+                        return OperandEvalResult.False
+                    }
+                    if propertyInt >= from && propertyInt <= to {
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                    }
                 }
             }
         }
@@ -201,6 +226,23 @@ public final class Playable: SetElement, Hashable, Identifiable {
 
     // SetElement::evaluatePropertyDateRangeOperand
     public func evaluatePropertyDateRangeOperand (property:String, from: Date, to: Date) -> OperandEvalResult {
+        let playableProperties = PlayableProperty.getAllForRangeExpression ()
+        for playableProperty in playableProperties {
+            if playableProperty.type == .Date {
+                let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
+                if comparisonResult != ComparisonResult.orderedSame { continue }
+                
+                if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                    guard let propertyDate = getDate (string: propertyValue) else {
+                        return OperandEvalResult.False
+                    }
+                    if propertyDate >= from && propertyDate <= to {
+                        let dateValueOnly = String (propertyValue.prefix(10))   // Remove the time-portion in the value.
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(dateValueOnly)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                    }
+                }
+            }
+        } // end for loop
         return OperandEvalResult.False
     }
     
@@ -208,18 +250,20 @@ public final class Playable: SetElement, Hashable, Identifiable {
     public func evaluatePropertyIntegerRangeOperand (property:String, from: Int, to: Int) -> OperandEvalResult {
         let playableProperties = PlayableProperty.getAllForRangeExpression ()
         for playableProperty in playableProperties {
-            let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
-            if comparisonResult != ComparisonResult.orderedSame { continue }
-            
-            if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
-                guard let propertyInt = Int (propertyValue) else {
-                    return OperandEvalResult.False
-                }
-                if propertyInt >= from && propertyInt <= to {
-                    return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+            if playableProperty.type == .Integer {
+                let comparisonResult = playableProperty.rawValue.localizedCaseInsensitiveCompare (property)
+                if comparisonResult != ComparisonResult.orderedSame { continue }
+                
+                if let propertyValue = self.playableItem.getProperty (property: playableProperty) {
+                    guard let propertyInt = Int (propertyValue) else {
+                        return OperandEvalResult.False
+                    }
+                    if propertyInt >= from && propertyInt <= to {
+                        return OperandEvalResult.True (MatchDetails (details: "\(playableProperty): \(propertyValue)", stringMatch: .exactMatch, properties: getMatchedPropertySet (playableProperty: playableProperty)))
+                    }
                 }
             }
-        }
+        } // end for loop
         return OperandEvalResult.False
     }
     

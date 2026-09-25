@@ -310,7 +310,7 @@ public class PlayablesManager: ObservableObject {
             }
         } else if groupBy != .None {
             let groupByProperty = groupBy.getPlayableProperty ()
-            value = playableItem.getProperty (property: groupByProperty)
+            value = playableItem.getProperty (property: groupByProperty, forDisplay: true)
         }
         return value
     }

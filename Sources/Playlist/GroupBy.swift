@@ -25,6 +25,7 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     case Composer = "Composer"
     case PlayCount = "PlayCount"
     case Genre = "Genre"
+    case DateAdded = "Date Added"
     case Year = "Year"
     case Language = "Language"
     case Source = "Source"
@@ -47,6 +48,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             return PlayableProperty.PlayCount
         case .Genre:
             return PlayableProperty.Genre
+        case .DateAdded:
+            return PlayableProperty.DateAdded
         case .Year:
             return PlayableProperty.Year
         case .Language:
@@ -58,7 +61,7 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
     
     public func getSortMethod () -> GroupBySortMethod {
         switch self {
-        case .PlayCount, .Year:
+        case .PlayCount, .DateAdded, .Year:
             return GroupBySortMethod.ByValue
         default:
             return GroupBySortMethod.ByWeight
@@ -87,6 +90,8 @@ public enum GroupBy: String, CaseIterable, Identifiable, AppEnum {
             DisplayRepresentation (title: "Play Count", image: .init(systemName: "number")),
         .Genre:
             DisplayRepresentation (title: "Genre", image: .init(systemName: "guitars")),
+        .DateAdded:
+            DisplayRepresentation (title: "Date Added", image: .init(systemName: "calendar")),
         .Year:
             DisplayRepresentation (title: "Year", image: .init(systemName: "calendar")),
         .Language:

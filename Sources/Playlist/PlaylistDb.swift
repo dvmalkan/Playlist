@@ -81,7 +81,7 @@ public class PlaylistDb {
     private let PLAYABLE_COUNT = "playable_count"
     private let PLAYABLE_LIKE_DISLIKE = "playable_like_dislike"
     private let PLAYABLE_LAST_PLAY_TIME = "playable_last_play_time"
-    private let LOCAL_PLAYABLE_CREATE_TIME = "local_playable_create_time"
+    private let LOCAL_PLAYABLE_DATE_ADDED = "local_playable_create_time"
     private let LOCAL_PLAYABLE_ATTRIBUTES = "local_playable_attributes"
 
     private let FILTER_EXPRESSION = "filter_expression"
@@ -536,14 +536,14 @@ public class PlaylistDb {
     private func createLocalPlayableAttributeTable () throws {
         // The LOCAL_PLAYABLE_ATTRIBUTE_TABLE (This table was added in version 6 of the db) has the three columns:
         // 1.   The Playable ID (key) - same as rowid of the Playable in the Main Playable Table.
-        // 2.   The Playable Create Time - string in ISO 860 format. Represents the time when the Playable was imported.
+        // 2.   The Playable Date Added - string in ISO 860 format. Represents the time when the Playable was imported/added.
         // 3.   The Playable Attributes - a JSON string of name-value pairs. Any attribute value here overrides the value stored elsewhere.
         //
         let createTableSQL = """
             CREATE TABLE IF NOT EXISTS \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE)
             (
                 \(PLAYABLE_ID) INTEGER PRIMARY KEY NOT NULL,
-                \(LOCAL_PLAYABLE_CREATE_TIME) TEXT,
+                \(LOCAL_PLAYABLE_DATE_ADDED) TEXT,
                 \(LOCAL_PLAYABLE_ATTRIBUTES) TEXT,
                 FOREIGN KEY(\(PLAYABLE_ID)) REFERENCES \(CURRENT_MAIN_PLAYABLE_TABLE)(rowid)
             );
@@ -1107,24 +1107,24 @@ public class PlaylistDb {
         return timeValue
     }
     
-    public func getLocalPlayableCreateTime (playableKey: PlayableKey) throws -> String? {
+    public func getLocalPlayableDateAdded (playableKey: PlayableKey) throws -> String? {
         guard playableKey.dbSource == .LOCAL_FOLDER else { return nil }
         
         guard let playableRowId = try checkPlayableRowId (playableKey: playableKey) else { return nil }
-        let querySQL = "SELECT \(LOCAL_PLAYABLE_CREATE_TIME) FROM \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE) WHERE \(PLAYABLE_ID)=\(playableRowId);"
+        let querySQL = "SELECT \(LOCAL_PLAYABLE_DATE_ADDED) FROM \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE) WHERE \(PLAYABLE_ID)=\(playableRowId);"
         let queryStatement = try prepareStatement (sqlString: querySQL)
         defer { sqlite3_finalize (queryStatement) }
         
         if sqlite3_step (queryStatement) == SQLITE_ROW {
-            let createTime = getTimeFieldAt (statement: queryStatement, atIndex: 0)
-            return createTime
+            let dateAdded = getTimeFieldAt (statement: queryStatement, atIndex: 0)
+            return dateAdded
         } else {
             return nil
         }
     }
     
     @discardableResult
-    public func updateLocalPlayableCreateTime (playableKey: PlayableKey) throws -> String {
+    public func updateLocalPlayableDateAdded (playableKey: PlayableKey) throws -> String {
         let now = Date ()
         let formatter = ISO8601DateFormatter ()
         // timeValue is a string in ISO 8601 format, such as "2024-10-10T12:34:56Z"
@@ -1135,7 +1135,7 @@ public class PlaylistDb {
         
         let insertOrReplaceSQL = """
             INSERT OR REPLACE INTO \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE)
-                (\(PLAYABLE_ID), \(LOCAL_PLAYABLE_CREATE_TIME))
+                (\(PLAYABLE_ID), \(LOCAL_PLAYABLE_DATE_ADDED))
                 VALUES (?, ?);
             """
         let statement = try prepareStatement (sqlString: insertOrReplaceSQL)

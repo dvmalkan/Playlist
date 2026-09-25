@@ -23,8 +23,8 @@ public class FileURLPlayableItem: PlayableItem {
     public override var userSource: PlayableLibrarySource { return .LOCAL_FOLDER_LIBRARY }
     public override var url: URL? { return fileURL }
     
-    // The time when the playable was created. Stored as a ISO 8601 string.
-    private var createTime: String?
+    // The time when the playable was added. Stored as a ISO 8601 string.
+    private var dateAdded: String?
 
     // Cache duration, since it needs to load the AudioPlayer to get duration, which is an expensive operation.
     private var duration: TimeInterval?
@@ -78,30 +78,34 @@ public class FileURLPlayableItem: PlayableItem {
     }
 
     
-    public override func getCreateTime () -> String? {
-        if self.createTime == nil {
+    public override func getDateAdded () -> String? {
+        if self.dateAdded == nil {
             if let playlistDb {
                 do {
-                    self.createTime = try playlistDb.getLocalPlayableCreateTime (playableKey: self.playableKey)
+                    self.dateAdded = try playlistDb.getLocalPlayableDateAdded (playableKey: self.playableKey)
                 } catch {
-                    AppLog.error ("Could not get FileURLPlayableItem createTime: \(error)")
+                    AppLog.error ("Could not get FileURLPlayableItem date added: \(error)")
                 }
             }
         }
         
-        return self.createTime
+        return self.dateAdded
     }
     
     
     // Input time format is ISO 8601 string format, such as "2024-10-03T12:34:56Z"
-    public override func set (createTime: String?) {
-        self.createTime = createTime
+    public override func set (dateAdded: String?) {
+        self.dateAdded = dateAdded
     }
 
-    override public func getProperty (property: PlayableProperty, getOriginal: Bool = false) -> String? {
-        if property == .CreateTime {
-            if let createTime = self.getCreateTime () {
-                return createTime
+    override public func getProperty (property: PlayableProperty, getOriginal: Bool = false, forDisplay: Bool = false) -> String? {
+        if property == .DateAdded {
+            if let createTime = self.getDateAdded () {
+                if forDisplay {
+                    return createTime.condensedDateString ()
+                } else {
+                    return createTime
+                }
             }
         }
         
@@ -114,7 +118,7 @@ public class FileURLPlayableItem: PlayableItem {
         if let value = getMetadataProperty (property: property) {
             return value
         } else {
-            return super.getProperty (property: property)
+            return super.getProperty (property: property, getOriginal: getOriginal, forDisplay: forDisplay)
         }
     }
     
