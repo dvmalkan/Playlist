@@ -141,11 +141,24 @@ public class PlayableItem {
     private var lastPlayTime: String?
     
     // The override property holder - mainly for tag category properties.
-    private var overrideMetadata = OverrideMetadata ()
+    private var overrideMetadata: OverrideMetadata
     
     public init (playableKey: PlayableKey, playlistDb: PlaylistDb?) {
         self.playableKey = playableKey
         self.playlistDb = playlistDb
+        
+        // Load the override metadata attributes if available.
+        do {
+            if let overrideAttributes = try playlistDb?.getLocalPlayableOverrideAttributes (playableKey: playableKey) {
+                self.overrideMetadata = OverrideMetadata (jsonString: overrideAttributes)
+            }
+            else {
+                self.overrideMetadata = OverrideMetadata ()
+            }
+        } catch {
+            AppLog.error ("Could not load override attributes for playable: \(playableKey.primaryID), error: \(error)")
+            self.overrideMetadata = OverrideMetadata ()
+        }
     }
     
     // if matchPrimary is false, then match with secondary.
@@ -208,7 +221,9 @@ public class PlayableItem {
     }
     
     // Need to be careful to change the logic of this function, as the title is used
-    // as secondary-id stored in the Sqlite db associated with a Playable.
+    // as secondary-id (for songs that have a media-item) stored in the Sqlite db associated with a Playable.
+    // Currently the secondary-id is not really used. In the event that it's leveraged, then we need either call
+    // mediaitem.title () directly wherever secondary-id is used, or change getTitle () to have a parameter to getOriginal = true.
     public func getTitle () -> String {
         if let value = getProperty (property: .Title) {
             return value
@@ -299,13 +314,14 @@ public class PlayableItem {
         return overrideMetadata.hasValue (forKey: property.rawValue)
     }
     
-    // if value is
+    // if value is nil, then remove the override property.
     private func setOverrideProperty (property: PlayableProperty, value: String?) throws {
         if property.category != .Tag || !supportsOverride (property: property) {
             throw ErrorSetProperty.InvalidProperty ("Cannot set property: \(property), value: \(value ?? "")")
         }
         
         overrideMetadata.set (forKey: property.rawValue, value: value)
+        try playlistDb?.updateLocalPlayableOverrideAttributes (playableKey: playableKey, overrideAttributes: overrideMetadata.jsonString)
     }
     
     

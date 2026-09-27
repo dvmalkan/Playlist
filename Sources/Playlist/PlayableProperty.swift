@@ -155,6 +155,9 @@ public enum PlayableProperty: String, CaseIterable {
     public func canBeMultiEdited () -> Bool {
         switch self {
         case .Title:
+            // There is no particular reason why a .Title cannot be multi-edited. But we force to edit it one at a time.
+            // It is more of a GUI thing, as it stops the user from changing the title of a host of songs to the same one in
+            // a single interaction.
             return false
         default:
             return isEditable ()

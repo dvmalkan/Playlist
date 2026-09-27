@@ -1149,6 +1149,40 @@ public class PlaylistDb {
         return timeValue
     }
     
+    public func getLocalPlayableOverrideAttributes (playableKey: PlayableKey) throws -> String? {
+        guard playableKey.dbSource == .LOCAL_FOLDER else { return nil }
+        
+        guard let playableRowId = try checkPlayableRowId (playableKey: playableKey) else { return nil }
+        let querySQL = "SELECT \(LOCAL_PLAYABLE_ATTRIBUTES) FROM \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE) WHERE \(PLAYABLE_ID)=\(playableRowId);"
+        let queryStatement = try prepareStatement (sqlString: querySQL)
+        defer { sqlite3_finalize (queryStatement) }
+        
+        if sqlite3_step (queryStatement) == SQLITE_ROW {
+            let overrideAttributes = getOptionalTextAt (statement: queryStatement, atIndex: 0)
+            return overrideAttributes
+        } else {
+            return nil
+        }
+    }
+    
+    public func updateLocalPlayableOverrideAttributes (playableKey: PlayableKey, overrideAttributes: String) throws {
+        let playableRowId = try getOrInsertPlayableRowId (playableKey: playableKey)
+        if playableRowId <= 0 { return }
+        
+        let insertOrReplaceSQL = """
+            INSERT OR REPLACE INTO \(LOCAL_PLAYABLE_ATTRIBUTE_TABLE)
+                (\(PLAYABLE_ID), \(LOCAL_PLAYABLE_ATTRIBUTES))
+                VALUES (?, ?);
+            """
+        let statement = try prepareStatement (sqlString: insertOrReplaceSQL)
+        defer { sqlite3_finalize (statement) }
+
+        try bindInt64 (statement: statement, valueIndex: 1, value: playableRowId)
+        try bindText (statement: statement, valueIndex: 2, value: overrideAttributes)
+        
+        try runStatement (statement: statement, normalReturn: SQLITE_DONE)
+    }
+    
     public func addStaticPlaylistPlayable (dbKey: String, playableKey: PlayableKey) throws {
         try beginTransaction ()
         

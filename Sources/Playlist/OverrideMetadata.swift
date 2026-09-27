@@ -6,12 +6,13 @@
 //
 
 import Foundation
+import MyUtilLib
 
+@available(iOS 16.0, *)
 final class OverrideMetadata {
     private var metadataDict: [String: String] = [:]
 
-    init () {
-    }
+    init () { }
 
     init (jsonString: String) {
         guard let data = jsonString.data (using: .utf8),
