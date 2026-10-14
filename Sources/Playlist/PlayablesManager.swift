@@ -8,17 +8,17 @@
 import MediaPlayer
 import MyUtilLib
 
-fileprivate let CURRENT_PLAYLIST_NAME = "current"
+fileprivate let CURRENT_PLAYLIST_NAME = "** current ** "
 
 // A PlayablesManager manages & provides the list of playables that a PlayableView lists.
-// It is also an ObservableObject. This notion is useful at the GUI level, to have the ability to silently react when some parameter
-// of PlayableManager changes, without having to specifically catch a notification.
+// It is also an ObservableObject. This notion is useful at the GUI level, to have the ability to silently react
+// when some parameter of PlayableManager changes, without having to specifically catch a notification.
 // Notes:
 // * We create listPlayables only once. Once created, it is cached in listPlayableDict.
-// * We reuse the same listPlayables on resorting or regrouping.
+// * We reuse the same listPlayables on re-sorting or re-grouping.
 // * The PlayableView is rather sensitive to change in listPlayable instances.
-//   I could figure out the cause of the sensitivity, since we explicitly propagate changes. But a number of problems were resolved once the
-//   listPlayable instances were re-used.
+//   I couldn't figure out the cause of the sensitivity, since we explicitly propagate changes.
+//   But a number of problems were resolved once the listPlayable instances were re-used.
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public class PlayablesManager: ObservableObject {
@@ -303,10 +303,11 @@ public class PlayablesManager: ObservableObject {
         let playable = listPlayable.playable
         let playableItem = playable.playableItem
         var value: String? = nil
-        let matchDetails = playable.matchDetails
         if groupBy == .Automatic {
-            if matchDetails != nil && matchDetails?.type != .Error {
-                value = playable.matchDetails?.details
+            if let matchDetails = playable.getMatchDetails (playlistKey: self.filterTextField == "" ? basePlaylist.key : CURRENT_PLAYLIST_NAME) {
+                if matchDetails.type != .Error {
+                    value = matchDetails.details
+                }
             }
         } else if groupBy != .None {
             let groupByProperty = groupBy.getPlayableProperty ()
@@ -350,7 +351,7 @@ public class PlayablesManager: ObservableObject {
             let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
-            let (unshuffledSortPriority, shuffledSortPriority) = listPlayable.calculateSortPriority (groupByProperty: groupByProperty, playlistSettings: self.settings)
+            let (unshuffledSortPriority, shuffledSortPriority) = listPlayable.calculateSortPriority (playlistKey: CURRENT_PLAYLIST_NAME, groupByProperty: groupByProperty, playlistSettings: self.settings)
             listPlayable.set (unShuffledSortPriority: unshuffledSortPriority, shuffledSortPriority:shuffledSortPriority)
         }
     }

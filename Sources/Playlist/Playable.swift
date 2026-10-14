@@ -37,6 +37,8 @@ func nextPlayableSequenceID () -> Int64 {
 
 /// A Playable is essentially a wrapper around a PlayableItem that can be played.
 /// There are no sub-types of Playable. It is a final class. The type of a Playable is determined by the type of its PlayableItem.
+/// Playable  ── one-to-one ──►  PlayableItem
+/// 
 /// The 'id' is just a run-time id, different from the persistent-id that is associated with the Playable's persistent storage.
 /// The 'id' is essentially a sequence number. Thus if there a total of 'n' Playables, then each Playable will get a sequence number id from 1 thru' 'n'.
 @available(macOS 13.0, *)
@@ -48,21 +50,26 @@ public final class Playable: SetElement, Hashable, Identifiable {
     
     // MatchDetails is set when processing an expression filter.
     // It stores details on how the Playable may have matched the expression filter.
-    public private(set) var matchDetails: MatchDetails?
+    // There can be one MatchDetails per Playlist that the Playable is part of.
+    // The MatchDetails is set when processing an expression filter for a Playlist.
+    // public private(set) var matchDetails: MatchDetails?
+    private var matchDetailsDict: [String: MatchDetails] = [:]
 
     public init (playableItem: PlayableItem) {
         self.id = nextPlayableSequenceID ()
         self.playableItem = playableItem
     }
     
+    /*
     // Copy constructor. It is a shallow copy, does not copy PlayableItem
     public init (playable: Playable) {
         // Do not create new playable ids in shallow copy.
         // Retain the original ids to retain the fact that the playableItem did not change.
         self.id = playable.id
         self.playableItem = playable.playableItem
-        self.matchDetails = playable.matchDetails
+        self.matchDetailsDict = playable.matchDetailsDict
     }
+     */
     
     // if matchPrimary is false, then match with secondary.
     public func matchesKey (playableKey: PlayableKey, matchPrimary: Bool = true) -> Bool {
@@ -139,8 +146,11 @@ public final class Playable: SetElement, Hashable, Identifiable {
         return matchedPropertySet
     }
     
-    public func set (matchDetails: MatchDetails?) {
-        self.matchDetails = matchDetails
+    public func getMatchDetails (playlistKey: String) -> MatchDetails? {
+        return self.matchDetailsDict[playlistKey]
+    }
+    public func set (playlistKey: String, matchDetails: MatchDetails?) {
+        self.matchDetailsDict[playlistKey] = matchDetails
     }
 
     // SetElement::evaluateAtomicOperand

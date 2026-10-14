@@ -92,7 +92,8 @@ public class SmartPlaylist: Playlist {
 
         self.playables = playables.filter {
             let (result, matchDetails) = try! processor.evaluate (setElement: $0)
-            $0.set (matchDetails: MatchDetails.Combine ($0.matchDetails, matchDetails, preferSecond: true))
+            let matchDetails0 = $0.getMatchDetails (playlistKey: self.key)
+            $0.set (playlistKey: self.key, matchDetails: MatchDetails.Combine (matchDetails0, matchDetails, preferSecond: true))
             return result
         }
         self.expressionPropertyNames = processor.getPropertyNamesFromExpression ()
@@ -115,7 +116,8 @@ public class SmartPlaylist: Playlist {
         }
         
         for playable in playables {
-            if let matchPropertyStrings = playable.matchDetails?.properties {
+            let matchDetails = playable.getMatchDetails (playlistKey: self.key)
+            if let matchPropertyStrings = matchDetails?.properties {
                 var matchProperties: Set<PlayableProperty> = []
                 for matchPropertyString in matchPropertyStrings {
                     if let playableProperty = PlayableProperty (rawValue: matchPropertyString) {

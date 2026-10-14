@@ -8,6 +8,14 @@ import Foundation
 
 // A ListPlayable is a playable that is displayed in a List view. It is a wrapper around Playable.
 // The main reason for a ListPlayable is to allow the same Playable be displayed in a List View multiple times.
+// ListPlayable  ── many-to-one ──►  Playable
+// This is the intent of ListPlayable. But currently, all the ListPlayables are stored in a dict with PlayablesManager.
+// This dict is keyed by the Playable's ID. This means that a Playable can only have one ListPlayable.
+// This is a limitation of the current implementation. In the future, we will change this to allow multiple ListPlayables
+// for the same Playable. See note in PlayablesManager.swift for more details on the need for the dict.
+//
+// The split between ListPlayable and Playable is also to separate the concerns of the List view from the Playable.
+// The ListPlayable is responsible for the List view, while the Playable is responsible for the Playable's data & behavior.
 //
 // Note:
 // 1. The positionID is not a fixed value. It changes depending on the position & number of the ListPlayable in its
@@ -18,7 +26,7 @@ import Foundation
 //    calculate the listPlayableGroups first & then setup the listPlayables from the groups. This will be done later.
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
-public class ListPlayable: Identifiable, Hashable, Equatable {
+public final class ListPlayable: Identifiable, Hashable, Equatable {
     public let stableID: UUID = UUID()
     
     public var positionID: Int
@@ -55,13 +63,12 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     }
         
     // The string match value is the raw value of the stringMatch property of the Playable's matchDetails multiplied by its stringMatchWeight.
-    private func getStringMatchWeight (groupByProperty: PlayableProperty, stringMatchWeight: Double) -> Double {
+    private func getStringMatchWeight (playlistKey: String, groupByProperty: PlayableProperty, stringMatchWeight: Double) -> Double {
         var value: Double = 0.0
         
-        let matchDetails = self.playable.matchDetails
-        if matchDetails != nil && matchDetails?.type != .Error {
-            let rawValue = self.playable.matchDetails?.stringMatch.rawValue
-            if let rawValue {
+        if let matchDetails = self.playable.getMatchDetails (playlistKey: playlistKey) {
+            if matchDetails.type != .Error {
+                let rawValue = matchDetails.stringMatch.rawValue
                 value = Double (rawValue) * stringMatchWeight
             }
         }
@@ -104,8 +111,8 @@ public class ListPlayable: Identifiable, Hashable, Equatable {
     // (4) The Playable's last play time. The more recent the playable's play time, the lower its sort priority.
     // (5) If the Playable is currently playing. In which case, it is pushed all the way to the top.
     // The function returns two values - the shuffled sort priority and the unshuffled sort priority
-    public func calculateSortPriority (groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> (Double, Double) {
-        let stringMatchWeight = getStringMatchWeight (groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
+    public func calculateSortPriority (playlistKey: String, groupByProperty: PlayableProperty, playlistSettings: PlaylistSettings) -> (Double, Double) {
+        let stringMatchWeight = getStringMatchWeight (playlistKey: playlistKey, groupByProperty: groupByProperty, stringMatchWeight: playlistSettings.sortStringMatchWeight)
         
         var playCountWeight = 0.0
         var lastPlayTimeWeight = 0.0

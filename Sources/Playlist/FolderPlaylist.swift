@@ -46,7 +46,7 @@ public enum ExportPolicy: String, CaseIterable, Identifiable {
 
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
-/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.o
+/// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.
 /// By virtue of being non-persistent, it means it is not an user created playlist.
 /// It is used to load all music files shared with the app. These music files are stored in a single folder managed by the app.
 /// The user cannot delete a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
