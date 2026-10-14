@@ -299,12 +299,17 @@ public class PlayablesManager: ObservableObject {
         self.listPlayables = listPlayables
     }
     
+    private func getMatchDetailsKey () -> String {
+        return self.filterTextField == "" ? basePlaylist.key : CURRENT_PLAYLIST_NAME
+    }
+    
     private func getGroupByPropertyValue (listPlayable: ListPlayable, groupBy: GroupBy) -> String? {
         let playable = listPlayable.playable
         let playableItem = playable.playableItem
         var value: String? = nil
         if groupBy == .Automatic {
-            if let matchDetails = playable.getMatchDetails (playlistKey: self.filterTextField == "" ? basePlaylist.key : CURRENT_PLAYLIST_NAME) {
+            let playlistKey = getMatchDetailsKey ()
+            if let matchDetails = playable.getMatchDetails (playlistKey: playlistKey) {
                 if matchDetails.type != .Error {
                     value = matchDetails.details
                 }
@@ -351,7 +356,8 @@ public class PlayablesManager: ObservableObject {
             let secondaryValue = getGroupBySecondaryPropertyValue (listPlayable: listPlayable, groupBy: groupBy)
             listPlayable.setGroupByPropertyValue (value: value, secondaryValue: secondaryValue)
             
-            let (unshuffledSortPriority, shuffledSortPriority) = listPlayable.calculateSortPriority (playlistKey: CURRENT_PLAYLIST_NAME, groupByProperty: groupByProperty, playlistSettings: self.settings)
+            let playlistKey = getMatchDetailsKey ()
+            let (unshuffledSortPriority, shuffledSortPriority) = listPlayable.calculateSortPriority (playlistKey: playlistKey, groupByProperty: groupByProperty, playlistSettings: self.settings)
             listPlayable.set (unShuffledSortPriority: unshuffledSortPriority, shuffledSortPriority:shuffledSortPriority)
         }
     }
