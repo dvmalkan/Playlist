@@ -290,6 +290,8 @@ public class AVAudioEngineManager {
     private func stopPlayerNode () {
         guard let playerNode else { return }
         
+        currentScheduleState?.completionExpected.store (false, ordering: .releasing)
+        
         playerNode.stop ()
         playerNode.reset ()
     }

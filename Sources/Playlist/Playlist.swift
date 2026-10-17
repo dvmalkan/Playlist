@@ -49,7 +49,8 @@ public class Playlist: SetElement, Hashable, Identifiable, ObservableObject {
     public let isReadOnly: Bool     // Read-only playlists cannot be modified, such as for a StaticPlaylist's its Playables list cannot be changed
     public let canBeRenamed: Bool   // Playlists can be renamed. This is independent of its isReadOnly property.
     public let canBeDeleted: Bool   // Playlists can be deleted. This is independent of its isReadOnly property.
-    public let isLocal: Bool        // All Playlists created through the app are local. Apple Music Playlists are not local.
+    // All Playlists managed by the app are tagged as local. Apple Music Playlists are not local.
+    public let isLocal: Bool
                                   
     public var selectionId: Int?    // SelectionId is used to identify a playlist within a UI list. It is not used for any other purpose.
 

@@ -10,7 +10,7 @@ import MyUtilLib
 
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
-public class AVAudioPlayerManager: @MainActor AVFileURLAudio {
+public class AVAudioPlayerManager: AVFileURLAudio {
     private let fileURL: URL
     private var audioPlayer: AVAudioPlayer?
     private var audioPlayerHandler: AVAudioPlayerHandler?
@@ -21,7 +21,6 @@ public class AVAudioPlayerManager: @MainActor AVFileURLAudio {
         self.audioPlayerHandler = nil
     }
     
-    @MainActor
     private func registerHandler () {
         if self.audioPlayer == nil {
             return
@@ -44,7 +43,6 @@ public class AVAudioPlayerManager: @MainActor AVFileURLAudio {
     public func prepareToPlay (playContext: PlayContext) throws {
     }
     
-    @MainActor
     public func play (playContext: PlayContext, audioSettings: AudioSettings?) {
         if self.audioPlayer == nil {
             guard let audioPlayer = AVAudioPlayerManager.createAVAudioPlayer (fileURL: fileURL) else {

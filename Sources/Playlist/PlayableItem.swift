@@ -11,114 +11,6 @@ import MediaPlayer
 
 fileprivate let DEFAULT_IMAGE_NAME = "waveform"
 
-@available(macOS 13.0, *)
-@available(iOS 16.0, *)
-// PlayableDbSource represents the source from which the Playable is loaded.
-// It is called Db, as this value is persisted in the SQLite Db.
-public enum PlayableDbSource: String, CaseIterable {
-    case MP_MEDIA = "M"
-    case LOCAL_FOLDER = "L"
-    
-    // Get prefix to attach to primary id in Playable's Sqlite table
-    public func getPrefix () -> String {
-        return "**\(self.rawValue)**-"    // Same format as that used for APPLE_MUSIC_PLAYLIST_KEY_PREFIX
-    }
-}
-
-@available(macOS 13.0, *)
-@available(iOS 16.0, *)
-// PlayableLibrarySource is similar to PlayableDbSource as it represents the source library of the Playable.
-// It is a user-facing categorization and is presented in the GUI, but not expected to be stored or persisted anywhere.
-public enum PlayableLibrarySource: String {
-    case APPLE_MUSIC_LIBRARY = "Apple Music"
-    case APPLE_USER_LIBRARY = "User Library"
-    case LOCAL_FOLDER_LIBRARY = "Local Library"
-    case UNKNOWN_LIBRARY = "Unknown Library"
-}
-
-@available(macOS 13.0, *)
-@available(iOS 16.0, *)
-public class PlayableKey {
-    // The source of the Playable from a persistence/db standpoint.
-    // Currently there are two sources which provide Playables -
-    // (a) The Apple Library. These consist of two user-level sub-sources - (both represented by MPMediaItem)
-    //      (i) one a DRM item controlled by Apple Music and
-    //      (ii) the other which represents a user-library item.
-    // (b) A Local Folder. Currently, the local folder is under the control of the App.
-    // dbSource is optional. If nil, then the source can be either (a) or (b) above
-    public let dbSource: PlayableDbSource?
-    
-    // The primary ID of a PlayableItem is:
-    // (1) For an Apple Library media item - the media-item's persistentID
-    // (2) For a Local Folder item - the relative file-path of the item (relative to the base-folder path-name)
-    // The combination of 'dbSource' + 'primaryID' needs to be unique.
-    public let primaryID: String
-    
-    // The secondary ID is optional.
-    // The secondary of a PlayableItem is:
-    // (1) For an Apple Library media item - its title (aka name).
-    //     We can revert to search by the title, if the persistentID changes.
-    //     Currently there isn't a good way to test if/when the persistentID changes.
-    //     It is possible that the persistentID can change, but under what conditions is unknown.
-    //     So for now we simply have a provision of a secondary ID as a backup id. But it is not used.
-    // (2) For a Local Folder item - there is no secondary key stored.
-    public let secondaryID: String?
-    
-    // When initializing do not allow a nil dbSource.
-    public init (dbSource: PlayableDbSource, primaryID: String, secondaryID: String? = nil) {
-        self.dbSource = dbSource
-        self.primaryID = primaryID
-        self.secondaryID = secondaryID
-    }
-    
-#if os(iOS)
-    public init (mediaItem: MPMediaItem) {
-        self.dbSource = .MP_MEDIA
-        
-        let mediaItemID = mediaItem.persistentID
-        self.primaryID = "\(mediaItemID)"
-        
-        self.secondaryID = mediaItem.title
-    }
-#endif
-    
-    public init (playableKey: PlayableKey) {
-        self.dbSource = playableKey.dbSource
-        self.primaryID = playableKey.primaryID
-        self.secondaryID = playableKey.secondaryID
-    }
-    
-    // Parses 'dbPrimaryKey' into dbSource & primaryID. The dbPrimaryKey syntax is **X**-primaryID, when X = dbSource enum.
-    private static func parse (dbPrimaryKey: String) -> (dbSource: PlayableDbSource?, primaryID: String) {
-        for dbSource in PlayableDbSource.allCases {
-            let dbSourcePrefix = dbSource.getPrefix ()
-            if dbPrimaryKey.hasPrefix (dbSourcePrefix) {
-                let startIndex = dbPrimaryKey.index (dbPrimaryKey.startIndex, offsetBy: dbSourcePrefix.count)
-                let primaryID = String (dbPrimaryKey[startIndex...])
-                return (dbSource: dbSource, primaryID: primaryID)
-            }
-        }
-        
-        // If dbPrimaryKey does not have a dbSource enum value wrapped around **X**- (where X = dbSource enum),
-        // then return a nil dbSource and dbPrimaryKey as the primaryID
-        return (dbSource: nil, primaryID: dbPrimaryKey)
-    }
-    
-    public func getDbPrimaryKey () -> String {
-        let dbSourcePrefix = self.dbSource?.getPrefix ()
-        return "\(dbSourcePrefix ?? "")\(self.primaryID)"
-        
-    }
-    
-    // 'dbPrimaryKey' represents the primary key string as stored in Playable's Sqlite table.
-    // It a composition of dbSource & primaryID
-    public init (dbPrimaryKey: String, secondaryID: String? = nil) {
-        (self.dbSource, self.primaryID) = PlayableKey.parse (dbPrimaryKey: dbPrimaryKey)
-        self.secondaryID = secondaryID
-    }
-    
-} // PlayableKey
-
 /// A base class that represents a music/audio item.
 /// A PlayableItem (together with its sub-types) has or provides the property data that in turn is extracted from the audio item file (such as an mp3), or specifically stored in the app's database.
 @available(macOS 13.0, *)
@@ -276,7 +168,7 @@ public class PlayableItem {
             let likeOrDislike = getLikeOrDislike ()
             return likeOrDislike.getStringValue ()
         case .UserSource:
-            return self.userSource.rawValue
+            return self.userSource.description
         case .DateAdded:
             // For a PlayableItem that has a URL, return the URL's creationDate as its Date Added.
             // This is not generally the right value to return. Simply a fallback value.

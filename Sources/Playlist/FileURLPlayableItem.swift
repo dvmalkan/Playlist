@@ -9,18 +9,23 @@ import SwiftUI
 import AVKit
 import MyUtilLib
 
-/// A PlayableItem that represents music/audio file with a URL (such as a file in a folder associated with the application, or embedded in the application target's resource bundle).
+/// FileURLPlayableItem represents music/audio file with a URL in a folder. Currently such a PlayableItem is sourced from two locations:
+/// (1) A file in a local folder associated with the application
+/// (2) A file embedded in the application target's resource bundle.
+/// A FileURLPlayableItem knows is containing Folder.
 /// It is used to load music items shared with the application or to test the Music Player in the simulator.
 /// FileURLPlayableItem extracts its properties from the audio file's metadata.
 /// The Item is played using AVAudioFile + AVAudioEngine. Should the AudioEngine fail to start, then there is no fallback.
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public class FileURLPlayableItem: PlayableItem {
-    var fileURL: URL
-    var metadataFormat: MetadataFormat?
-    var metadata: Metadata?
+    public let folderPlaylist: FolderPlaylist
+    public let fileURL: URL
+    
+    private var metadataFormat: MetadataFormat?
+    private var metadata: Metadata?
 
-    public override var userSource: PlayableLibrarySource { return .LOCAL_FOLDER_LIBRARY }
+    public override var userSource: PlayableLibrarySource { return .LOCAL_FOLDER_LIBRARY(folderPlaylist.name) }
     public override var url: URL? { return fileURL }
     
     // The time when the playable was added. Stored as a ISO 8601 string.
@@ -31,7 +36,8 @@ public class FileURLPlayableItem: PlayableItem {
     
     private var fileURLAudioManager: AVFileURLAudio
 
-    public init (playableKey: PlayableKey, fileURL: URL, playlistDb: PlaylistDb?) {
+    public init (playableKey: PlayableKey, folderPlaylist: FolderPlaylist, fileURL: URL, playlistDb: PlaylistDb?) {
+        self.folderPlaylist = folderPlaylist
         self.fileURL = fileURL
 #if os(iOS)
         self.fileURLAudioManager = AVAudioFileManager (fileURL: fileURL)

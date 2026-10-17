@@ -47,13 +47,18 @@ public enum ExportPolicy: String, CaseIterable, Identifiable {
 fileprivate let DEFAULT_IMAGE_NAME = "arrow.up.right.square"
 
 /// A FolderPlaylist is a non-persistent playlist that represents a Playlist created by loading music files in a Folder.
-/// By virtue of being non-persistent, it means it is not an user created playlist.
-/// It is used to load all music files shared with the app. These music files are stored in a single folder managed by the app.
-/// The user cannot delete a FolderPlaylist. Playables are added into it when a music file is shared with the app. The user has the ability to delete a Playable, in which case the physical
-/// music file is also deleted.
+/// By virtue of being non-persistent, it is not an user created playlist.
+///  Currently, the app supports two specific Folder Playlists -
+///  (1) Sample Folder, which is a playlist of music files embedded in the app bundle. It is used to load sample music files that are shipped with the app.
+///  (2) Local Folder which is a playlist of music files in the app's folder, stored locally on the device.
+///     It is used to load (as Playables) all music files imported by the user into the app. The music files stored sub-folders of the base local folder are also loaded.
+///     The user has the ability ways to edit properties of such Playables. The editing is done in a non-destructive manner,
+///         by storing the edited properties in a database (PlaylistDb). The original music file is not modified.
+///     The user also has the ability to /delete such Playable, in which case the physical music file is also deleted.
+/// The user cannot delete a FolderPlaylist.
 /// We can consider the following future enhancements to Playables in a FolderPlaylist:
-/// (1) Provide ways to add/edit properties. For now, properties need to be setup in the meta-data stored in the file.
-/// (2) Provide an ability to point to a cloud folder (such as on iCloud, OneDrive) and sync with music files on the cloud folder.
+/// - Provide an ability to point to a cloud folder (such as on iCloud, OneDrive) and sync with music files on the cloud folder.
+///
 @available(macOS 13.0, *)
 @available(iOS 16.0, *)
 public class FolderPlaylist: Playlist {
@@ -79,7 +84,7 @@ public class FolderPlaylist: Playlist {
         if self.needsRefresh {
             
             // Completely rebuild self.playables
-            self.playables = FolderPlaylist.buildPlayablesFromURL (folderURL: self.url, playlistDb: self.playlistDb)
+            self.playables = buildPlayables ()
             
             self.needsRefresh = false
         }
@@ -137,9 +142,9 @@ public class FolderPlaylist: Playlist {
         }
     }
     
-    private static func baseFilePathName (for fileURL: URL, in folderURL: URL) -> String? {
+    private func getBaseFilePathName (for fileURL: URL) -> String? {
         let filePath = fileURL.standardizedFileURL.path
-        var folderPath = folderURL.standardizedFileURL.path
+        var folderPath = self.url.standardizedFileURL.path
 
         if !folderPath.hasSuffix("/") {
             folderPath += "/"
@@ -150,17 +155,17 @@ public class FolderPlaylist: Playlist {
         return String (filePath.dropFirst (folderPath.count))
     }
     
-    private static func buildPlayableFromURL (fileURL: URL, sourceFolderURL: URL, playlistDb: PlaylistDb?) -> Playable? {
+    private func buildPlayableFromURL (fileURL: URL) -> Playable? {
         let fileString = fileURL.absoluteString
         do {
             let fileAttributes = try fileURL.resourceValues (forKeys:[.isRegularFileKey])
             if fileAttributes.isRegularFile! {
                 for suffix in SUPPORTED_AUDIO_EXTENSIONS {
                     if (fileString.hasSuffix (suffix)) {
-                        if let baseFilePathName = baseFilePathName (for: fileURL, in: sourceFolderURL) {
+                        if let baseFilePathName = getBaseFilePathName (for: fileURL) {
                             
                             let playableKey = PlayableKey (dbSource: .LOCAL_FOLDER, primaryID: baseFilePathName)
-                            let playableItem = FileURLPlayableItem (playableKey:playableKey, fileURL: fileURL, playlistDb: playlistDb)
+                            let playableItem = FileURLPlayableItem (playableKey:playableKey, folderPlaylist: self, fileURL: fileURL, playlistDb: playlistDb)
                             let playable = Playable (playableItem: playableItem)
                             return playable
                         }
@@ -173,15 +178,14 @@ public class FolderPlaylist: Playlist {
         return nil
     }
     
-    private static func buildPlayablesFromURL (folderURL: URL, playlistDb: PlaylistDb?) -> [Playable] {
+    private func buildPlayables () -> [Playable] {
         var playables = [Playable] ()
         
         do {
             let fileManager = FileManager.default
-            if let enumerator = fileManager.enumerator (at: folderURL,
-                includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
+            if let enumerator = fileManager.enumerator (at: self.url, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
                 for case let fileURL as URL in enumerator {
-                    if let playable = buildPlayableFromURL (fileURL: fileURL, sourceFolderURL: folderURL, playlistDb: playlistDb) {
+                    if let playable = buildPlayableFromURL (fileURL: fileURL) {
                         playables.append (playable)
                     }
                 }
@@ -220,7 +224,7 @@ public class FolderPlaylist: Playlist {
     // Return destination URL, if import is successful, else nil.
     public func importAudioFile (sourceURL: URL, propagateChange: Bool = false) async throws {
         if let (importedURL, copiedOver) = try await sourceURL.copy (destinationFolderURL: self.url) {
-            if let playable = FolderPlaylist.buildPlayableFromURL (fileURL: importedURL, sourceFolderURL: self.url, playlistDb: self.playlistDb) {
+            if let playable = buildPlayableFromURL (fileURL: importedURL) {
                 do {
                     try playlistDb?.updateLocalPlayableDateAdded (playableKey: playable.playableItem.playableKey)
                 }
