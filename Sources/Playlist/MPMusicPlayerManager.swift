@@ -134,14 +134,14 @@ final class MPMusicPlayerManager {
 
     // Start the playback tracking with a timer
     private func startPlaybackTimer () {
-        AppLog.info ("ApplicationMusicPlayer: Starting playbackTimer")
+        AppLog.info ("MusicPlayerController: Starting playbackTimer")
         if playbackTimer != nil { return }
         playbackTimer = Timer.scheduledTimer (timeInterval: 1.0, target: self, selector: #selector(timerCallback), userInfo: nil, repeats: true)
     }
 
     // Stop the playback tracking
     private func stopPlaybackTimer () {
-        AppLog.info ("ApplicationMusicPlayer: Stopping playbackTimer")
+        AppLog.info ("MusicPlayerController: Stopping playbackTimer")
         playbackTimer?.invalidate ()
         playbackTimer = nil
     }
@@ -164,7 +164,7 @@ final class MPMusicPlayerManager {
         if !queuePositioningDone {
             // Do not take any action until index is middleTrack.
             // Sometimes, applicationMusicPlayer takes some time to get to the middleTrack.
-            // This is because is works asynchronously.
+            // This is because it works asynchronously.
             if index == middleTrack {
                 queuePositioningDone = true
             } else {
@@ -178,27 +178,27 @@ final class MPMusicPlayerManager {
 
         // The 1.1 is a heuristic to catch the finishing of the item. Its .1 + the timerInterval of 1.0
         if duration > 0 && currentTime + 1.1 >= duration {
-            AppLog.info ("ApplicationMusicPlayer: Track finished or finishing.")
+            AppLog.info ("MusicPlayerController: Track finished or finishing.")
             clearStopVariables ()
             FinishedPlayingNotifier.shared.raiseNotification ()
         } else if index < middleTrack {
-            AppLog.info ("ApplicationMusicPlayer: Previous Track")
+            AppLog.info ("MusicPlayerController: Previous Track")
             clearStopVariables ()
             NotificationCenter.default.post (name: .musicControllerPlayPrevious, object: nil)
         } else if index > middleTrack {
-            AppLog.info ("ApplicationMusicPlayer: Next Track")
+            AppLog.info ("MusicPlayerController: Next Track")
             clearStopVariables ()
             NotificationCenter.default.post (name: .musicControllerPlayNext, object: nil)
         } else if playbackState == .paused && lastObservedPlayerState != .paused {
-            AppLog.info ("ApplicationMusicPlayer: Pausing")
+            AppLog.info ("MusicPlayerController: Pausing")
             lastObservedPlayerState = .paused
             NotificationCenter.default.post (name: .musicControllerPause, object: nil)
         } else if playbackState == .playing && lastObservedPlayerState != .playing {
-            AppLog.info ("ApplicationMusicPlayer: Playing")
+            AppLog.info ("MusicPlayerController: Playing")
             lastObservedPlayerState = .playing
             NotificationCenter.default.post (name: .musicControllerPlay, object: nil)
         } else if playbackState == .interrupted && lastObservedPlayerState != .interrupted {
-            AppLog.info ("ApplicationMusicPlayer: Interrupted`")
+            AppLog.info ("MusicPlayerController: Interrupted")
             lastObservedPlayerState = .interrupted
             NotificationCenter.default.post (name: .musicControllerInterrupted, object: nil)
         }

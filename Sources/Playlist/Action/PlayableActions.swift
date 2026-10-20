@@ -48,7 +48,7 @@ public final class PlayPlayableAction: BaseAction {
 public final class PlayPausePlayableAction: BaseAction {
     private let userInitiated: Bool
 
-    public override var name: String { "Pause" }
+    public override var name: String { "Play/Pause" }
     
     public init (userInitiated: Bool = true) {
         self.userInitiated = userInitiated
@@ -74,7 +74,7 @@ public final class PlayPreviousPlayableAction: BaseAction {
     
     public override func perform (actionContext: ActionContext) throws {
         let playablesManager = actionContext.playablesManager
-        playablesManager.playPrevious ()
+        playablesManager.playCurrentOrPrevious ()
     }
 }
 
