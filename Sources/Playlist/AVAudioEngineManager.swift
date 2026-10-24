@@ -324,7 +324,15 @@ public class AVAudioEngineManager {
             }
         } catch {
             AppLog.error ("AVAudioEngineManager: Could not activate for playback - \(error)")
-            throw ErrorAVAudioFilePrepare.AudioEngineFailure ("Cannot prepare engine. Possibly app is in background mode")
+            
+            // error has type any Error
+            let nsError = error as NSError
+
+            if nsError.domain == NSOSStatusErrorDomain && nsError.code == AVAudioSession.ErrorCode.cannotInterruptOthers.rawValue {
+                throw ErrorAVAudioFilePrepare.CannotInterruptOthers ("Cannot prepare engine. Possibly app is in background mode")
+            } else {
+                throw ErrorAVAudioFilePrepare.AudioEngineFailureUnknown ("Cannot prepare engine. Unknown error")
+            }
         }
     }
     

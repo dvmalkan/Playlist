@@ -87,24 +87,26 @@ public final class Playable: SetElement, Hashable, Identifiable {
     }
     
     // Return true if prepare is successful, else false
-    public func prepareToPlay (playContext: PlayContext) -> Bool {
+    public func prepareToPlay (playContext: PlayContext) throws {
 #if os(iOS)
-        if self.playableItem.prepareToPlay (playContext: playContext) { return true }
-        // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
-        // MediaControllerPlayableItem.
-        // This is a kludge to workaround:
-        //  * In the odd situation when the item is actually an Apple DRM song, but has an URL. If the item has a URL, then we create
-        //      a MediaAudioPlayableItem, but AVAudioEngine is the incorrect player and does not work.
-        //  * This kludge does not work in the situation when the playableItem is not a MediaAudioPlayableItem.
-        if let mediaAudioPlayableItem = self.playableItem as? MediaAudioPlayableItem {
-            let playableKey = playableItem.playableKey
-            let mediaItem = mediaAudioPlayableItem.mediaItem
-            let playlistDb = playableItem.playlistDb
-            self.playableItem = MediaControllerPlayableItem (playableKey:playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
-            
-            return self.playableItem.prepareToPlay (playContext: playContext)
-        } else {
-            return false
+        do {
+            try self.playableItem.prepareToPlay (playContext: playContext)
+        } catch {
+            // if prepareToPlay failed, then check if playableItem is MediaAudioPlayableItem. If so, then switch the item to
+            // MediaControllerPlayableItem.
+            // * This is a workaround for the odd situation when the item is actually an Apple DRM song, but has an URL.
+            //   If the item happens to have a URL, then we created a MediaAudioPlayableItem incorrectly.
+            // * This workaround does not work in the situation when the playableItem is not a MediaAudioPlayableItem.
+            if let mediaAudioPlayableItem = self.playableItem as? MediaAudioPlayableItem {
+                let playableKey = playableItem.playableKey
+                let mediaItem = mediaAudioPlayableItem.mediaItem
+                let playlistDb = playableItem.playlistDb
+                self.playableItem = MediaControllerPlayableItem (playableKey:playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
+                
+                try self.playableItem.prepareToPlay (playContext: playContext)
+            } else {
+                throw error
+            }
         }
 #endif
 #if os(macOS)

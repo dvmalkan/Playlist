@@ -223,13 +223,8 @@ public class FileURLPlayableItem: PlayableItem {
         metadata.printData ()
     }
     
-    override public func prepareToPlay (playContext: PlayContext) -> Bool {
-        do {
-            try fileURLAudioManager.prepareToPlay (playContext: playContext)
-            return true
-        } catch {
-            return false
-        }
+    override public func prepareToPlay (playContext: PlayContext) throws {
+        try fileURLAudioManager.prepareToPlay (playContext: playContext)
     }
     
     override public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) {

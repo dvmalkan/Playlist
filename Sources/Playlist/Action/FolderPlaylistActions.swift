@@ -23,12 +23,11 @@ public final class PreviewPlayAction: BaseAction {
 
     public override func perform (actionContext: ActionContext) throws {
         let playContext = actionContext.getPlayContext ()
-        if playable.prepareToPlay (playContext: playContext) {
-            playable.play (playContext: playContext)
+        try playable.prepareToPlay (playContext: playContext)
+        playable.play (playContext: playContext)
             
-            NotificationCenter.default.post (name: .previewPlayablePlay, object: playable)
-            FinishedPlayingNotifier.shared.inPreview = true
-        }
+        NotificationCenter.default.post (name: .previewPlayablePlay, object: playable)
+        FinishedPlayingNotifier.shared.inPreview = true
     }
 }
 

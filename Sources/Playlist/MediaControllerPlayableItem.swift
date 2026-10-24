@@ -44,8 +44,8 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
         }
     }
         
-    override public func prepareToPlay (playContext: PlayContext) -> Bool {
-            return musicPlayerManager.prepareToPlay ()
+    override public func prepareToPlay (playContext: PlayContext) throws {
+            musicPlayerManager.prepareToPlay ()
         }
 
     override public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) {

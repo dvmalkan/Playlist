@@ -65,9 +65,8 @@ final class MPMusicPlayerManager {
         inQueue = false
     }
 
-    func prepareToPlay () -> Bool {
+    func prepareToPlay () {
         musicPlayer.currentPlaybackTime = 0
-        return true
     }
 
     func play () {

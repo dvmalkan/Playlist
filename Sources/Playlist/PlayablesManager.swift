@@ -490,8 +490,32 @@ public class PlayablesManager: ObservableObject {
         let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
         
         if fromStart {
-            if !selectedPlayable.prepareToPlay (playContext: playContext) {
-                return
+            var sleepInterval = 0.1 // Start with a short sleep interval
+            while true {
+                do {
+                    try selectedPlayable.prepareToPlay (playContext: playContext)
+                    break
+                } catch {
+                    AppLog.error ("PlayablesManager: Cannot prepareToPlay for selectedPlayable: \(selectedPlayable.key.primaryID) failed")
+                    
+                    switch error {
+                    case ErrorAVAudioFilePrepare.CannotInterruptOthers:
+                        // If prepareToPlay fails, then try again after a short wait.
+                        // This is to handle the case where the audio file is not yet ready for playback, or
+                        // if the app is in the background and the audio session cannot be activated.
+                        // In such cases, prepareToPlay can fail.
+                        Thread.sleep (forTimeInterval: sleepInterval)
+                        
+                        // For the next cycles, increase the sleep interval to a large interval.
+                        // This is to control the number of retries in case of a persistent failure.
+                        sleepInterval = 5.0
+                    default:    // Any other error, then we should not retry, since the error is not recoverable.
+                        // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
+                        // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
+                        // what situation this failure would occur
+                        return
+                    }
+                }
             }
         }
             
@@ -507,7 +531,7 @@ public class PlayablesManager: ObservableObject {
         self.userPaused = false
         
         self.registerPlaybackObservers ()
-    }
+    } // play
     
     @objc private func handleFinishedPlaying (notification: NSNotification) {
         self.incrementSelectedPlayCount (propagateChange: true)

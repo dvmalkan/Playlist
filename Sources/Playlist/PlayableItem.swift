@@ -69,9 +69,9 @@ public class PlayableItem {
     }
     
     // Depend on sub-type to override
-    // Return false = prepareToPlay failed, true = success
-    @discardableResult
-    public func prepareToPlay (playContext: PlayContext) -> Bool { return false }
+    public func prepareToPlay (playContext: PlayContext) throws {
+        throw CodeError.NotImplemented ("PlayableItem.prepareToPlay is not implemented for \(type(of: self))")
+    }
     
     // Depend on sub-type to overrride
     public func play (playContext: PlayContext, userInitiated: Bool, audioSettings: AudioSettings? = nil) { }

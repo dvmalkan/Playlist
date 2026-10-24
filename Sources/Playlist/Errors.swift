@@ -5,6 +5,10 @@
 //  Created by Deepak Malkan on 10/9/24.
 //
 
+public enum CodeError: Error {
+    case NotImplemented(String)
+}
+
 public enum ErrorPlaylist: Error {
     case RenameError(String)
     case CreateError(String)
@@ -43,6 +47,6 @@ public enum ErrorAction: Error {
 
 public enum ErrorAVAudioFilePrepare: Error {
     case AudioFileFailure(String)
-    case AudioEngineFailure(String)
-
+    case CannotInterruptOthers(String)
+    case AudioEngineFailureUnknown(String)
 }

@@ -27,20 +27,17 @@ public class MediaAudioPlayableItem: MediaPlayableItem {
         super.init (playableKey: playableKey, mediaItem: mediaItem, playlistDb: playlistDb)
     }
     
-    override public func prepareToPlay (playContext: PlayContext) -> Bool {
+    override public func prepareToPlay (playContext: PlayContext) throws {
         self.switchToMusicPlayerManager = false
         do {
             try audioFileManager.prepareToPlay (playContext: playContext)
-            return true
         } catch {
             switch error {
-            case ErrorAVAudioFilePrepare.AudioFileFailure: // If the audioFile could not be created, then do not try to switch to MusicPlayer here.
-                return false
-            case ErrorAVAudioFilePrepare.AudioEngineFailure:
+            case ErrorAVAudioFilePrepare.CannotInterruptOthers:
                 self.switchToMusicPlayerManager = true
-                return musicPlayerManager.prepareToPlay ()
-            default:
-                return false
+                musicPlayerManager.prepareToPlay ()
+            default: // For another other case, simply re-throw the error
+                throw error
             }
         }
     }
