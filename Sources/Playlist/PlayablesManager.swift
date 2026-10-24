@@ -491,6 +491,11 @@ public class PlayablesManager: ObservableObject {
         
         if fromStart {
             var sleepInterval = 0.1 // Start with a short sleep interval
+            
+            // There is a possibility of an infinite loop, without recourse in the sutation when CannotInterruptOthers error
+            // is thrown when the app is not in the background. The expectation is that the loop ends when the app gets into
+            // the foreground and the prepareToPlay succeeds. Only recourse the user has if prepareToPlay continues to fail
+            // with CannotInterruptOthers error regardless of background/foreground mode is to kill the app.
             while true {
                 do {
                     try selectedPlayable.prepareToPlay (playContext: playContext)
