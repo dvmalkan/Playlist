@@ -113,7 +113,7 @@ public final class PlayPlaylistAction: BaseAction {
             let listPlayables = playablesManager.getListPlayables (filterExpression: playablesManager.filterTextField)
             if listPlayables.count > 0 {
                 playablesManager.selectedListPlayable = listPlayables[0]
-                playablesManager.play (fromStart: true)
+                try playablesManager.play (fromStart: true)
             }
         }
     }

@@ -39,7 +39,7 @@ public final class PlayPlayableAction: BaseAction {
     
     public override func perform (actionContext: ActionContext) throws {
         let playablesManager = actionContext.playablesManager
-        playablesManager.play (fromStart: fromStart, userInitiated: userInitiated)
+        try playablesManager.play (fromStart: fromStart, userInitiated: userInitiated)
     }
 }
 
@@ -59,7 +59,7 @@ public final class PlayPausePlayableAction: BaseAction {
         if playablesManager.isPlaying {
             playablesManager.pause (userInitiated: userInitiated)
         } else {
-            playablesManager.play (fromStart: false, userInitiated: userInitiated)
+            try playablesManager.play (fromStart: false, userInitiated: userInitiated)
         }
     }
 }
@@ -178,7 +178,7 @@ public final class ApplyFilterExpressionPlayableAction: BaseAction {
         let listPlayables = playablesManager.getListPlayables (filterExpression: playablesManager.filterTextField)
         if listPlayables.count > 0 {
             playablesManager.selectedListPlayable = listPlayables[0]
-            playablesManager.play (fromStart: true)
+            try playablesManager.play (fromStart: true)
         }
     }
 }

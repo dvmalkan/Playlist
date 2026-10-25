@@ -467,7 +467,35 @@ public class PlayablesManager: ObservableObject {
         self.isPlaying = isPlaying
     }
     
-    public func play (fromStart: Bool, userInitiated: Bool = true) {
+    public func play (listPlayable: ListPlayable) {
+        if listPlayable.playable.isPlaying (playContext: playContext) { return }
+        
+        do {
+            self.selectedListPlayable = listPlayable
+            try play (fromStart: true)
+            updateForSelectedChange (propagateChange: true)
+        } catch {
+            switch error {
+            case ErrorAVAudioFilePrepare.CannotInterruptOthers:
+                // This is to handle the case where the audio file is not yet ready for playback, or
+                // if the app is in the background and the audio session cannot be activated.
+                // In such cases, prepareToPlay can fail.
+                    
+                // Try to play next
+                playNext ()
+                break
+                        
+            default:
+                // Any other error, then we should not retry, since the error may not be recoverable.
+                // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
+                // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
+                // what situation this failure would occur
+                break
+            }
+        }
+    }
+    
+    public func play (fromStart: Bool, userInitiated: Bool = true) throws {
         // If paused by the user, but play is not initiated by user, then do nothing
         if userPaused && !userInitiated { return }
         
@@ -490,37 +518,11 @@ public class PlayablesManager: ObservableObject {
         let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
         
         if fromStart {
-            var sleepInterval = 0.1 // Start with a short sleep interval
-            
-            // There is a possibility of an infinite loop, without recourse in the sutation when CannotInterruptOthers error
-            // is thrown when the app is not in the background. The expectation is that the loop ends when the app gets into
-            // the foreground and the prepareToPlay succeeds. Only recourse the user has if prepareToPlay continues to fail
-            // with CannotInterruptOthers error regardless of background/foreground mode is to kill the app.
-            while true {
-                do {
-                    try selectedPlayable.prepareToPlay (playContext: playContext)
-                    break
-                } catch {
-                    AppLog.error ("PlayablesManager: Cannot prepareToPlay for selectedPlayable: \(selectedPlayable.key.primaryID) failed")
-                    
-                    switch error {
-                    case ErrorAVAudioFilePrepare.CannotInterruptOthers:
-                        // If prepareToPlay fails, then try again after a short wait.
-                        // This is to handle the case where the audio file is not yet ready for playback, or
-                        // if the app is in the background and the audio session cannot be activated.
-                        // In such cases, prepareToPlay can fail.
-                        Thread.sleep (forTimeInterval: sleepInterval)
-                        
-                        // For the next cycles, increase the sleep interval to a large interval.
-                        // This is to control the number of retries in case of a persistent failure.
-                        sleepInterval = 5.0
-                    default:    // Any other error, then we should not retry, since the error is not recoverable.
-                        // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
-                        // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
-                        // what situation this failure would occur
-                        return
-                    }
-                }
+            do {
+                try selectedPlayable.prepareToPlay (playContext: playContext)
+            } catch {
+                AppLog.error ("PlayablesManager: prepareToPlay failed for selectedPlayable: \(selectedPlayable.key.primaryID) failed")
+                throw error
             }
         }
             
@@ -542,7 +544,12 @@ public class PlayablesManager: ObservableObject {
         self.incrementSelectedPlayCount (propagateChange: true)
 
         if self.repeatCurrent {
-            self.play (fromStart: true)
+            do {
+                try self.play (fromStart: true)
+            } catch {
+                // Unexpected error. We just played this song and playing it again failed
+                AppLog.error ("PlayablesManager: Unexpected error in repeating current")
+            }
         } else {
             self.playNext ()
         }
@@ -564,10 +571,15 @@ public class PlayablesManager: ObservableObject {
     @objc private func handleMusicControllerPlay (notification: NSNotification) {
         self.musicControllerInterrupted = false
         
-        self.play (fromStart: false)
-        
-        NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
-        NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPause), name: .musicControllerPause, object: nil)
+        do {
+            try self.play (fromStart: false)
+            
+            NotificationCenter.default.removeObserver (self, name: .musicControllerPlay, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.handleMusicControllerPause), name: .musicControllerPause, object: nil)
+        } catch {
+            // Unexpected error.
+            AppLog.error ("PlayablesManager: Unexpected error in handling music controller play")
+        }
     }
     
     @objc private func handleMusicControllerPause (notification: NSNotification) {
@@ -619,7 +631,7 @@ public class PlayablesManager: ObservableObject {
         return listPlayableGroup.isExpanded
     }
     
-    private func setAndPlay (newListPlayable: ListPlayable) {
+    private func setAndPlay (newListPlayable: ListPlayable) throws {
         guard let selectedListPlayable else {
             AppLog.info ("PlayablesManager: selectedListPlayable is nil")
             return
@@ -629,11 +641,11 @@ public class PlayablesManager: ObservableObject {
             // Observers are kept for the lifetime of playback session; no per-track removal.
 
             self.selectedListPlayable = newListPlayable
-            play (fromStart: true)
+            try play (fromStart: true)
         } else {    // Else condition is true when a Playlist has only one Playable
             // In this case, we directly re-play the selection, since the List's
             // OnChange(selection) condition will not be triggered.
-            play (fromStart: true)
+            try play (fromStart: true)
         }
     }
     
@@ -660,25 +672,53 @@ public class PlayablesManager: ObservableObject {
         return (newId, recircle)
     }
     
+    private func playNextOrPreviousFrom (playNext: Bool, fromId: Int) {
+        let listPlayables = self.getListPlayables ()
+        let count = listPlayables.count
+        if count <= 0 { return }
+        
+        var playId = fromId
+        
+        var continueLoop = true
+        while continueLoop {
+            repeat {
+                let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
+                if newId == fromId { break }
+                
+                playId = newId
+            } while !isExpanded (id: playId)
+            
+            do {
+                try setAndPlay (newListPlayable: listPlayables[playId])
+                break
+            } catch {
+                switch error {
+                case ErrorAVAudioFilePrepare.CannotInterruptOthers:
+                    // This is to handle the case where the audio file is not yet ready for playback, or
+                    // if the app is in the background and the audio session cannot be activated.
+                    // In such cases, prepareToPlay can fail.
+                    
+                    // Essentially do nothing and the "while continueLoop" continues to try and play the next/previous
+                    break
+                        
+                default:
+                    // Any other error, then we should not retry, since the error may not be recoverable.
+                    // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
+                    // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
+                    // what situation this failure would occur
+                    continueLoop = false
+                    break
+                }
+            }
+        }
+    }
+    
     private func playNextOrPrevious (playNext: Bool) {
         guard let selectedListPlayable else {
             AppLog.info ("PlayablesManager: selectedListPlayable is nil")
             return
         }
-        
-        let listPlayables = self.getListPlayables ()
-        let count = listPlayables.count
-        if count <= 0 { return }
-        
-        var playId = selectedListPlayable.positionID
-        repeat {
-            let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
-            if newId == selectedListPlayable.positionID { break }
-            
-            playId = newId
-        } while !isExpanded (id: playId)
-                 
-        setAndPlay (newListPlayable: listPlayables[playId])
+        playNextOrPreviousFrom (playNext: playNext, fromId: selectedListPlayable.positionID)
     }
     
     public func playNext () {
@@ -695,8 +735,13 @@ public class PlayablesManager: ObservableObject {
         if let selectedListPlayable, selectedListPlayable.playable.getCurrentTime (playContext: playContext) < settings.playPreviousThreshold {
             playPrevious ()
         } else {
-            // Restart the current song
-            play (fromStart: true)
+            do {
+                // Restart the current song
+                try play (fromStart: true)
+            } catch {
+                // Unexpected error. We are only trying replay the current song.
+                AppLog.error ("PlayablesManager: Unexpected error in repeating current")
+            }
         }
     }
     
@@ -743,15 +788,39 @@ public class PlayablesManager: ObservableObject {
         let count = listPlayables.count
         if count <= 0 { return }
         
-        let newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.positionID, listPlayables: listPlayables, groupBy: groupBy, playNext: playNext)
-        if playNext {
-            setAndPlay (newListPlayable: listPlayables[newId])
-            return
+        var newId = getNextOrPreviousGroupId (currentId: selectedListPlayable.positionID, listPlayables: listPlayables, groupBy: groupBy, playNext: playNext)
+        if !playNext {
+            // If !playNext (i.e. playPrevious), we need to traverse to the top of the group
+            newId = getTopGroupId (currentId: newId, listPlayables: listPlayables)
         }
-        
-        // If !playNext (i.e. playPrevious), we need to traverse to the top of the group
-        let topId = getTopGroupId (currentId: newId, listPlayables: listPlayables)
-        setAndPlay (newListPlayable: listPlayables[topId])
+        do {
+            try setAndPlay (newListPlayable: listPlayables[newId])
+        } catch {
+           switch error {
+           case ErrorAVAudioFilePrepare.CannotInterruptOthers:
+               // This is to handle the case where the audio file is not yet ready for playback, or
+               // if the app is in the background and the audio session cannot be activated.
+               // In such cases, prepareToPlay can fail.
+                    
+               // We try to play the next/previous song.
+               //
+               // Note:
+               // If the user asked to play the previous group, then
+               // we will end up trying to play from the last song of the previous to previous group.
+               // This is an odd side-effect.
+               playNextOrPreviousFrom (playNext: playNext, fromId: newId)
+               break
+               
+           default:
+               // Any other error, then we should not retry, since the error may not be recoverable.
+               // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
+               // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
+               // what situation this failure would occur
+               //
+               // Do nothing.
+               break
+           }
+        }
     }
     
     public func hasGroups () -> Bool {

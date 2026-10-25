@@ -65,7 +65,7 @@ public class PlaylistSettings {
         }
     }
     
-    public private(set) var playPreviousThreshold: TimeInterval = 3.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
+    public private(set) var playPreviousThreshold: TimeInterval = 5.0 // in seconds, to play the previous song in the playlist. Beyond this time limit, it will restart the current song.
     
     public let sortStringMatchWeight: Double = 10   // Weight for string match in sorting
     public let sortPlayCountWeight: Double = 10     // Weight for "Play Count" property in sorting
