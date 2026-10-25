@@ -429,9 +429,12 @@ public class PlayablesManager: ObservableObject {
     // This function is only for internal use.
     private func getListPlayables (from: Int, to: Int) -> [ListPlayable] {
         var subListPlayables = [ListPlayable] ()
+        
         guard let listPlayables else { return subListPlayables }
         let count = listPlayables.count
-        if count < from { return subListPlayables }
+        guard from >= 0, to >= from, from < count, to < count else {
+            return subListPlayables
+        }
         
         for index in from...to {
             subListPlayables.append (listPlayables[index])
@@ -675,7 +678,8 @@ public class PlayablesManager: ObservableObject {
     private func playNextOrPreviousFrom (playNext: Bool, fromId: Int) {
         let listPlayables = self.getListPlayables ()
         let count = listPlayables.count
-        if count <= 0 { return }
+        // Defensive check
+        guard count > 0, (0..<count).contains(fromId) else { return }
         
         var playId = fromId
         
@@ -683,10 +687,15 @@ public class PlayablesManager: ObservableObject {
         while continueLoop {
             repeat {
                 let (newId, _) = getNextOrPreviousId (currentId: playId, count: count, playNext: playNext)
-                if newId == fromId { break }
+                if newId == fromId {
+                    continueLoop = false
+                    break
+                }
                 
                 playId = newId
             } while !isExpanded (id: playId)
+            
+            if !continueLoop { break }
             
             do {
                 try setAndPlay (newListPlayable: listPlayables[playId])
