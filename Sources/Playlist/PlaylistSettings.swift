@@ -38,7 +38,8 @@ public class PlaylistSettings {
     
     public private(set) var eqBoosts: EQBoosts
     
-    public var hasAppleMusicSubscription: Bool = false // If true, the app has an Apple Music subscription.
+    public var hasAppleMusicSubscription: Bool = false  // If true, the app has an Apple Music subscription.
+    public let showBetaFeatures: Bool = false           // Internal variable to control display of beta features
     
     // If true, load Apple Music playlists. If changed the App needs to be reloaded to reflect the change.
     public var loadAppleMusic: Bool {
