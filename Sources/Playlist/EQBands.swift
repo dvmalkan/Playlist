@@ -460,7 +460,7 @@ public struct EQGains {
     }
     
     public mutating func compute (speakerType: SpeakerType, audioLocation: AudioLocation, eqBoosts: EQBoosts) {
-        if audioLocation == .Default { return }
+        // if audioLocation == .Default { return }
         
         self = audioLocation.getEQGains ()
         let speakerEQGains = speakerType.getEQGains ()
