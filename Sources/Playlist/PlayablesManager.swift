@@ -518,7 +518,8 @@ public class PlayablesManager: ObservableObject {
         let audioLocation = self.settings.audioLocationModel.currentAudioLocation
         let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let eqBoosts = self.settings.eqBoosts
-        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
+        let vocalReductionFactor = self.settings.vocalReductionFactor
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor)
         
         if fromStart {
             do {
@@ -605,7 +606,8 @@ public class PlayablesManager: ObservableObject {
         let audioLocation = self.settings.audioLocationModel.currentAudioLocation
         let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let eqBoosts = self.settings.eqBoosts
-        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts)
+        let vocalReductionFactor = self.settings.vocalReductionFactor
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor)
         selectedListPlayable.playable.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated

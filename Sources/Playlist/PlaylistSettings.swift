@@ -16,7 +16,8 @@ let CURRENT_GROUP_BY_KEY = "currentGroupBy"
 let CURRENT_AUDIO_LOCATION_KEY = "currentAudioLocation"
 let CURRENT_SPEAKER_TYPE_KEY = "currentSpeakerType"
 let EQ_BASS_BOOST_SCALE_KEY = "eqBassBoostScale"
-let EQ_VOCAL_BOOST_SCALE_KEY = "eqVocalBoostScale"
+let EQ_MID_BOOST_SCALE_KEY = "eqMidBoostScale"
+let VOCAL_REDUCTION_KEY = "vocalReductionFactor"
 let EQ_TREBLE_BOOST_SCALE_KEY = "eqTrebleBoostScale"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
@@ -37,6 +38,8 @@ public class PlaylistSettings {
     private var currentSpeakerTypeString: String
     
     public private(set) var eqBoosts: EQBoosts
+    
+    public private(set) var vocalReductionFactor: Float
     
     public var hasAppleMusicSubscription: Bool = false  // If true, the app has an Apple Music subscription.
     public let showBetaFeatures: Bool = false           // Internal variable to control display of beta features
@@ -127,8 +130,10 @@ public class PlaylistSettings {
         
         self.eqBoosts = EQBoosts ()
         self.eqBoosts.bass = UserDefaults.standard.float (forKey: EQ_BASS_BOOST_SCALE_KEY)
-        self.eqBoosts.vocal = UserDefaults.standard.float (forKey: EQ_VOCAL_BOOST_SCALE_KEY)
+        self.eqBoosts.mid = UserDefaults.standard.float (forKey: EQ_MID_BOOST_SCALE_KEY)
         self.eqBoosts.treble = UserDefaults.standard.float (forKey: EQ_TREBLE_BOOST_SCALE_KEY)
+        
+        self.vocalReductionFactor = UserDefaults.standard.object (forKey: VOCAL_REDUCTION_KEY) == nil ? 1.0 : UserDefaults.standard.float (forKey: VOCAL_REDUCTION_KEY)
 
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY)
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY)
@@ -184,10 +189,10 @@ public class PlaylistSettings {
         }
     }
     
-    public func set (eqVocalBoost: Float, propagateChange:Bool = false) {
-        self.eqBoosts.vocal = eqVocalBoost
+    public func set (eqMidBoost: Float, propagateChange:Bool = false) {
+        self.eqBoosts.mid = eqMidBoost
         
-        UserDefaults.standard.set (eqBoosts.vocal, forKey: EQ_VOCAL_BOOST_SCALE_KEY)
+        UserDefaults.standard.set (eqBoosts.mid, forKey: EQ_MID_BOOST_SCALE_KEY)
         if propagateChange {
             NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
         }
@@ -200,6 +205,15 @@ public class PlaylistSettings {
         if propagateChange {
             NotificationCenter.default.post (name: .eqBoostsChange, object: self.eqBoosts)
         }
+    }
+    
+    public func set (vocalReductionFactor: Float, propagateChange: Bool = false) {
+        self.vocalReductionFactor = vocalReductionFactor
+        UserDefaults.standard.set (vocalReductionFactor, forKey: VOCAL_REDUCTION_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .vocalReductionFactorChange, object: self.vocalReductionFactor)
+        }
+
     }
     
     private func setSortShuffleLowerLimit (sortShuffleFactor: Double) {
@@ -247,5 +261,6 @@ public extension Notification.Name {
     static let prioritizeLikeDislikeChange = Notification.Name ("prioritizeLikeDislikeChange")
     static let prioritizePlayHistoryChange = Notification.Name ("prioritizePlayHistoryChange")
     static let eqBoostsChange = Notification.Name ("eqBoostsChange")
+    static let vocalReductionFactorChange = Notification.Name ("vocalReductionFactorChange")
     static let audioGroupListeningChange = Notification.Name ("audioGroupListeningChange")
 }

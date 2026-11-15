@@ -175,6 +175,7 @@ final class VirtualBassAudioUnit: AUAudioUnit {
     )
     
     nonisolated(unsafe) private static var registered: Bool = false
+    
     static func registerAudioUnit () {
         if registered { return }
 
@@ -237,9 +238,10 @@ extension VirtualBassAudioUnit {
     }
 } // VirtualBassAudioUnit
 
-// VirtualBassAudioUnitProvider is to workaround a compiler warning. The key is the @unchecked. AvAudioUnit is an async function,
-// which caused the compiler warning.
-// Ideally to remove the @unchecked, the caller class object will also need to be Sendable. But that is a significant change. TBD.
+// VirtualBassAudioUnitProvider is to workaround a compiler warning. The key is the @unchecked.
+// AvAudioUnit is an async function, which caused the compiler warning.
+// Ideally to remove the @unchecked, the caller class object will also need to be Sendable.
+// But that is a significant change. TBD.
 @available(macOS 12.0, *)
 @available(iOS 15.0, *)
 final class VirtualBassAudioUnitProvider: @unchecked Sendable {

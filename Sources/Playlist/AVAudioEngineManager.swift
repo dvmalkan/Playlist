@@ -28,6 +28,7 @@ public class AVAudioEngineManager {
     private var reverbUnit: AVAudioUnitReverb?
     private var delayUnit: AVAudioUnitDelay?
     private var virtualBassUnit: AVAudioUnit?
+    private var vocalReductionUnit: AVAudioUnit?
 
     private var audioSettings: AudioSettings
     
@@ -50,7 +51,7 @@ public class AVAudioEngineManager {
     private var currentScheduleState: ScheduleState?
 
     public init () {
-        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts ())
+        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts (), vocalReductionFactor: 1.0)
         
         setupEngine ()
     }
@@ -60,6 +61,7 @@ public class AVAudioEngineManager {
             NotificationCenter.default.removeObserver (self, name: .audioLocationChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .vocalReductionFactorChange, object: nil)
         }
     }
     
@@ -73,6 +75,7 @@ public class AVAudioEngineManager {
         let audioLocation = audioSettings.audioLocation
         let speakerType = audioSettings.speakerType
         let eqBoosts = audioSettings.eqBoosts
+        let vocalReductionFactor = audioSettings.vocalReductionFactor
 
         var eqGains = EQGains ()
         eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
@@ -120,6 +123,11 @@ public class AVAudioEngineManager {
         if let auVirtualBassUnit {
             auVirtualBassUnit.isActive = speakerType == .PhoneSpeaker || speakerType == .BuiltInSpeaker
         }
+        
+        let auVocalReductionUnit = vocalReductionUnit?.auAudioUnit as? VocalReductionAudioUnit
+        if let auVocalReductionUnit {
+            auVocalReductionUnit.reduction = vocalReductionFactor
+        }
     }
 
     @objc func audioLocationChange (notification: NSNotification) {
@@ -155,6 +163,17 @@ public class AVAudioEngineManager {
         applyAudioSettings (audioSettings: self.audioSettings)
     }
     
+    @objc func vocalReductionFactorChange (notification: NSNotification) {
+        // Expect notification.object to be a Float value
+        guard let vocalReductionFactor = notification.object as? Float else {
+            AppLog.error ("vocalReductionFactorChange: missing or invalid vocalReductionFactor value in userInfo")
+            return
+        }
+            
+        self.audioSettings.vocalReductionFactor = vocalReductionFactor
+        applyAudioSettings (audioSettings: self.audioSettings)
+    }
+
     private func installTrackingTap () {
         if trackingTapInstalled { return }
         guard let engine else { return }
@@ -242,8 +261,11 @@ public class AVAudioEngineManager {
         newDelayUnit.wetDryMix = 15         // mostly dry
         newDelayUnit.feedback = 10          // minimal echo
         
-        let provider = VirtualBassAudioUnitProvider ()
-        let newVirtualBassUnit = provider.avUnit
+        let virtualBassProvider = VirtualBassAudioUnitProvider ()
+        let newVirtualBassUnit = virtualBassProvider.avUnit
+        
+        let vocalReductionProvider = VocalReductionAudioUnitProvider ()
+        let newVocalReductionUnit = vocalReductionProvider.avUnit
 
         newEngine.attach (newPlayerNode)
         newEngine.attach (newEQUnit)
@@ -252,18 +274,29 @@ public class AVAudioEngineManager {
         if let newVirtualBassUnit {
             newEngine.attach (newVirtualBassUnit)
         }
+        if let newVocalReductionUnit {
+            newEngine.attach (newVocalReductionUnit)
+        }
 
         // First provide the raw music to the EQ unit, to shape the raw signal
         newEngine.connect (newPlayerNode, to: newEQUnit, format: nil)
         
-        // Delay before reverb
-        newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
+        // Next connect vocalreduction, and then delay
+        if let newVocalReductionUnit {
+            newEngine.connect (newEQUnit, to: newVocalReductionUnit, format: nil)
+            newEngine.connect (newVocalReductionUnit, to: newDelayUnit, format: nil)
+        } else {
+            newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
+        }
+        
+        // Next connect newVirtualBass, and then reverb
         if let newVirtualBassUnit {
-            newEngine.connect (newEQUnit, to: newVirtualBassUnit, format: nil)
+            newEngine.connect (newDelayUnit, to: newVirtualBassUnit, format: nil)
             newEngine.connect (newVirtualBassUnit, to: newReverbUnit, format: nil)
         } else {
             newEngine.connect (newDelayUnit, to: newReverbUnit, format: nil)
         }
+        
         newEngine.connect (newReverbUnit, to: newEngine.mainMixerNode, format: nil)
 
         newEngine.prepare ()
@@ -274,13 +307,15 @@ public class AVAudioEngineManager {
         self.reverbUnit = newReverbUnit
         self.delayUnit = newDelayUnit
         self.virtualBassUnit = newVirtualBassUnit
-        
+        self.vocalReductionUnit = newVocalReductionUnit
+
         applyAudioSettings (audioSettings: audioSettings)
         
         if !didRegisterObservers {
             NotificationCenter.default.addObserver (self, selector: #selector(self.audioLocationChange(notification:)), name: .audioLocationChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.vocalReductionFactorChange(notification:)), name: .vocalReductionFactorChange, object: nil)
             didRegisterObservers = true
         }
     }

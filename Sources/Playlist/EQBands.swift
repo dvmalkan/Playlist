@@ -10,7 +10,8 @@ import MyUtilLib
 
 // Nature of the problem to be solved:
 // ==================================
-// In a digitally mastered song, the digital file itself does not degrade — a 16-bit/24-bit file will always reproduce the same sound.
+// In a digitally mastered song, the digital file itself does not degrade —
+//  - a 16-bit/24-bit file will always reproduce the same sound.
 // What changes dramatically is the perceived output quality depending on the playback environment.
 // The degradation can be large. It is estimated that environment and playback system account for 60–90% of the perceived sound difference.
 //
@@ -233,13 +234,15 @@ import MyUtilLib
 //      ** Bass (60-250 Hz):
 //      This range adds fullness to sound. A substantial boost here enhances the presence of kick drums and bass guitars.
 //      It's important to balance the bass without causing muddiness.
-// * Mid Frequencies (250 Hz - 4 kHz): Contains most vocal sounds and many instruments, crucial for clarity in speech and music.
-// Within this we consider three ranges, cumulatively called the Vocal range - The Low-mid range, Mid range and High-Mid range as follows:
+// * Mid Frequencies (250 Hz - 4 kHz): Contains most vocal sounds and many instruments,
+//      crucial for clarity in speech and music.
+// Within this we consider three ranges, cumulatively called the Vocal range -
+//      The Low-mid range, Mid range and High-Mid range as follows:
 //      ** Low Mid Frequencies (250-1000 Hz):
 //      The range is crucial for warmth and clarity in vocals and instruments.
 //      It is essential to avoid excessive boosts that can create resonance or harshness.
-//      Moderate boosts ensure fullness in the sound, enhances lower vocal resonance and instrument richness without overwhelming
-//      the overall mix.
+//      Moderate boosts ensure fullness in the sound, enhances lower vocal resonance and instrument
+//          richness without overwhelming the overall mix.
 //      ** Mid Frequencies (1000-2000 Hz):
 //      This range is also critical for vocal clarity and instrument articulation, forming the core of many audio elements.
 //      A balanced boost ensures that speech and melodies can be easily understood
@@ -247,12 +250,14 @@ import MyUtilLib
 //      ** High Mid Frequencies (2000-4000 Hz):
 //      Slight boosts here maintain intelligibility and provide presence. This range is essential for clarifying speech in
 //      group settings or noisy environments.
-//      Slightly increased gains to help vocals and snare drums stand out. This range helps achieve intelligibility in dialogue
-//      and clarity for sounds that cut through the mix.
+//      Slightly increased gains to help vocals and snare drums stand out.
+//          This range helps achieve intelligibility in dialogue and clarity for sounds that cut through the mix.
 // * High Frequencies (4 kHz - 20 kHz): Adds brightness and detail, enhancing experiences in music and film.
-//      Adjustments focus on adding sparkle and detail without causing harshness, maintaining overall sound quality and clarity.
+//      Adjustments focus on adding sparkle and detail without causing harshness,
+//          maintaining overall sound quality and clarity.
 //      This is important in bringing detail to high-frequency instruments like cymbals and pianos.
-// Within this we consider three ranges, cumulatively called the Treble range. The Presence range, Brilliance range and Air range as follows:
+// Within this we consider three ranges, cumulatively called the Treble range.
+//      The Presence range, Brilliance range and Air range as follows:
 //      ** Presence (4000-6000 Hz):
 //      Presence refers to the clarity and definition of vocals and instruments.
 //      It highlights elements that make sounds more prominent in a mix, enhancing their intelligibility.
@@ -261,9 +266,11 @@ import MyUtilLib
 //      ** Brilliance (6000-12000 Hz):
 //      Brilliance signifies the higher frequencies that contribute to a sound’s sparkle and excitement.
 //      It enhances the brightness without causing harshness.
-//      Boosting brilliance can make music feel more alive and engaging, giving cymbals and high-frequency instruments a lively quality.
+//      Boosting brilliance can make music feel more alive and engaging,
+//          giving cymbals and high-frequency instruments a lively quality.
 //      ** Air (12000-20000 Hz):
-//      Air refers to the subtle high frequencies that add openness and space to a sound. It creates a sense of depth and ambiance.
+//      Air refers to the subtle high frequencies that add openness and space to a sound.
+//      It creates a sense of depth and ambiance.
 //      Increasing air can help create a feeling of spaciousness in a mix, often making it sound more three-dimensional and
 //      less compressed.
 
@@ -294,8 +301,10 @@ import MyUtilLib
 
 // How to handle boosting of the midrange frequencies:
 // ==================================================
-// Boosting the midrange, which corresponds to the fundamental frequencies, can enhance the core qualities of vocals and instruments.
-// However, careful consideration is needed when deciding how much to boost the harmonics also present in the higher frequencies.
+// Boosting the midrange, which corresponds to the fundamental frequencies,
+//  can enhance the core qualities of vocals and instruments.
+// However, careful consideration is needed when deciding how much to boost the harmonics also present
+//  in the higher frequencies.
 // Here are some guidelines:
 // ## Guidelines for Boosting Midrange and Harmonics
 // ### Understanding the Relationship
@@ -357,7 +366,8 @@ public func getAVAudioUnitEQ () -> AVAudioUnitEQ {
     return eqUnit
 }
 
-// Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands of an EQ Unit
+// Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands
+// of an EQ Unit.
 private func getEQBandFrequenciesOld () -> [Float] {
     
     // Return the bands frequencies at the geometric mean of its lower and upper frequency values.
@@ -374,7 +384,8 @@ private func getEQBandFrequenciesOld () -> [Float] {
         ]
 }
 
-// Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands of an EQ Unit
+// Return an array of 8 floats representing Sub-bass, Bass, Low-mid, Mid, High-mid, Presence, Brilliance & Air bands
+// of an EQ Unit
 private func getEQBandFrequencies () -> [Float] {
     
     return [
@@ -473,65 +484,65 @@ public struct EQGains {
         
         // Each EQ band receives influence from all three controls, but with different strengths depending on its frequency.
         // The final gain becomes:
-        // G_final = G_environment + (W_b * B + W_m * M + W_t * T)
+        // G_final = G_environment + (W_b * B + W_m * V + W_t * T)
         // Where:
         // G_environment = gain from location/speaker matrix
         // B = EQBoosts.bass
-        // M = EQBoosts.vocal/mid
+        // V = EQBoosts.mid
         // T = EQBoosts.treble
         
-        // Wb, Wm, Wt = weights for that band
+        // W_b, W_,, W_t = weights for that band
         
         struct EQWeights {
             let bass: Float
-            let vocal: Float
+            let mid: Float
             let treble: Float
         }
 
         let weights: [EQWeights] = [
-            .init (bass:1.0, vocal:0.0, treble:0.0),
-            .init (bass:0.9, vocal:0.1, treble:0.0),
-            .init (bass:0.3, vocal:0.7, treble:0.0),
-            .init (bass:0.1, vocal:1.0, treble:0.0),
-            .init (bass:0.0, vocal:1.2, treble:0.0),
-            .init (bass:0.0, vocal:0.6, treble:0.4),
-            .init (bass:0.0, vocal:0.2, treble:0.8),
-            .init (bass:0.0, vocal:0.0, treble:1.0)
+            .init (bass:1.0, mid:0.0, treble:0.0),
+            .init (bass:0.9, mid:0.1, treble:0.0),
+            .init (bass:0.3, mid:0.7, treble:0.0),
+            .init (bass:0.1, mid:1.0, treble:0.0),
+            .init (bass:0.0, mid:1.2, treble:0.0),
+            .init (bass:0.0, mid:0.6, treble:0.4),
+            .init (bass:0.0, mid:0.2, treble:0.8),
+            .init (bass:0.0, mid:0.0, treble:1.0)
         ]
 
         let bassBoost = eqBoosts.bass * 10
-        let vocalBoost = eqBoosts.vocal * 10
+        let midBoost = eqBoosts.mid * 10
         let trebleBoost = eqBoosts.treble * 10
 
-        self.subBass += weights[0].bass * bassBoost + weights[0].vocal * vocalBoost + weights[0].treble * trebleBoost
-        self.bass += weights[1].bass * bassBoost + weights[1].vocal * vocalBoost + weights[1].treble * trebleBoost
-        self.lowMid += weights[2].bass * bassBoost + weights[2].vocal * vocalBoost + weights[2].treble * trebleBoost
-        self.mid += weights[3].bass * bassBoost + weights[3].vocal * vocalBoost + weights[3].treble * trebleBoost
-        self.highMid += weights[4].bass * bassBoost + weights[4].vocal * vocalBoost + weights[4].treble * trebleBoost
-        self.presence += weights[5].bass * bassBoost + weights[5].vocal * vocalBoost + weights[5].treble * trebleBoost
-        self.brilliance += weights[6].bass * bassBoost + weights[6].vocal * vocalBoost + weights[6].treble * trebleBoost
-        self.air += weights[7].bass * bassBoost + weights[7].vocal * vocalBoost + weights[7].treble * trebleBoost
+        self.subBass += weights[0].bass * bassBoost + weights[0].mid * midBoost + weights[0].treble * trebleBoost
+        self.bass += weights[1].bass * bassBoost + weights[1].mid * midBoost + weights[1].treble * trebleBoost
+        self.lowMid += weights[2].bass * bassBoost + weights[2].mid * midBoost + weights[2].treble * trebleBoost
+        self.mid += weights[3].bass * bassBoost + weights[3].mid * midBoost + weights[3].treble * trebleBoost
+        self.highMid += weights[4].bass * bassBoost + weights[4].mid * midBoost + weights[4].treble * trebleBoost
+        self.presence += weights[5].bass * bassBoost + weights[5].mid * midBoost + weights[5].treble * trebleBoost
+        self.brilliance += weights[6].bass * bassBoost + weights[6].mid * midBoost + weights[6].treble * trebleBoost
+        self.air += weights[7].bass * bassBoost + weights[7].mid * midBoost + weights[7].treble * trebleBoost
     }
 } // EQGains
 
 /**
- Boost EQ gains separately for bass, vocal, and treble frequency ranges.
+ Boost EQ gains separately for bass, mid, and treble frequency ranges.
  
  - Parameters:
     - bassBoost: Boost factor for bass frequencies (subBass and bass bands).
-    - vocalBoost: Boost factor for vocal frequencies (lowMid, mid, and highMid bands).
+    - midBoost: Boost factor for mid level frequencies (lowMid, mid, and highMid bands).
     - trebleBoost: Boost factor for treble frequencies (presence, brilliance, and air bands).
  
  Each boost factor is a multiplier where values greater than 1.0 will increase the gain, and values between 0 and 1.0 will attenuate the gain.
  */
 public struct EQBoosts {
     public var bass: Float
-    public var vocal: Float
+    public var mid: Float
     public var treble: Float
     
-    public init (bass: Float = 1.0, vocal: Float = 1.0, treble: Float = 1.0) {
+    public init (bass: Float = 1.0, mid: Float = 1.0, treble: Float = 1.0) {
         self.bass = bass
-        self.vocal = vocal
+        self.mid = mid
         self.treble = treble
     }
 }
@@ -667,7 +678,6 @@ func adjustEQGainsOld (speakerType: SpeakerType, audioLocation: AudioLocation, g
 
     return eqGains
 }
-*/
 
 let DELTA_FLOAT: Float = 0.000001
 
@@ -716,3 +726,4 @@ private func addDecibels (_ dB1: Float?, _ dB2: Float) -> Float {
     let totalLinear = linear1 + linear2
     return linearToDecibel (totalLinear)
 }
+ */
