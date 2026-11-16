@@ -24,6 +24,7 @@ public class AVAudioEngineManager {
     private var playerNode: AVAudioPlayerNode?
     private var audioFile: AVAudioFile?
 
+    private var timePitchUnit: AVAudioUnitTimePitch?
     private var eqUnit: AVAudioUnitEQ?
     private var reverbUnit: AVAudioUnitReverb?
     private var delayUnit: AVAudioUnitDelay?
@@ -51,7 +52,7 @@ public class AVAudioEngineManager {
     private var currentScheduleState: ScheduleState?
 
     public init () {
-        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts (), vocalReductionFactor: 1.0)
+        self.audioSettings = AudioSettings (audioLocation: .Default, speakerType: .BuiltInSpeaker, eqBoosts: EQBoosts (), vocalReductionFactor: 1.0, pitchAdjustmentFactor: 0.0, speedAdjustmentFactor: 1.0)
         
         setupEngine ()
     }
@@ -62,12 +63,14 @@ public class AVAudioEngineManager {
             NotificationCenter.default.removeObserver (self, name: .speakerTypeChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .eqBoostsChange, object: nil)
             NotificationCenter.default.removeObserver (self, name: .vocalReductionFactorChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .pitchAdjustmentFactorChange, object: nil)
+            NotificationCenter.default.removeObserver (self, name: .speedAdjustmentFactorChange, object: nil)
         }
     }
     
     private func applyAudioSettings (audioSettings: AudioSettings) {
         // Apply to currently installed units if available
-        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit else {
+        guard let reverbUnit = self.reverbUnit, let delayUnit = self.delayUnit, let eqUnit = self.eqUnit, let timePitchUnit = self.timePitchUnit else {
             AppLog.error ("applyAudioSettings: audio units not available to update")
             return
         }
@@ -76,6 +79,11 @@ public class AVAudioEngineManager {
         let speakerType = audioSettings.speakerType
         let eqBoosts = audioSettings.eqBoosts
         let vocalReductionFactor = audioSettings.vocalReductionFactor
+        let pitchAdjustmentFactor = audioSettings.pitchAdjustmentFactor
+        let speedAdjustmentFactor = audioSettings.speedAdjustmentFactor
+
+        timePitchUnit.pitch = pitchAdjustmentFactor
+        timePitchUnit.rate = speedAdjustmentFactor
 
         var eqGains = EQGains ()
         eqGains.compute (speakerType: speakerType, audioLocation: audioLocation, eqBoosts: eqBoosts)
@@ -174,6 +182,28 @@ public class AVAudioEngineManager {
         applyAudioSettings (audioSettings: self.audioSettings)
     }
 
+    @objc func pitchAdjustmentFactorChange (notification: NSNotification) {
+        // Expect notification.object to be a Float value
+        guard let pitchAdjustmentFactor = notification.object as? Float else {
+            AppLog.error ("pitchAdjustmentFactorChange: missing or invalid pitchAdjustmentFactor value in userInfo")
+            return
+        }
+            
+        self.audioSettings.pitchAdjustmentFactor = pitchAdjustmentFactor
+        applyAudioSettings (audioSettings: self.audioSettings)
+    }
+
+    @objc func speedAdjustmentFactorChange (notification: NSNotification) {
+        // Expect notification.object to be a Float value
+        guard let speedAdjustmentFactor = notification.object as? Float else {
+            AppLog.error ("speedAdjustmentFactorChange: missing or invalid speedAdjustmentFactor value in userInfo")
+            return
+        }
+            
+        self.audioSettings.speedAdjustmentFactor = speedAdjustmentFactor
+        applyAudioSettings (audioSettings: self.audioSettings)
+    }
+
     private func installTrackingTap () {
         if trackingTapInstalled { return }
         guard let engine else { return }
@@ -222,13 +252,17 @@ public class AVAudioEngineManager {
     // The full engine pipeline targeted is as follows:
     // Audio Source
     //    ↓
-    // Pre-Gain / Volume Normalization
+    // Pre-Gain / Volume Normalization [TBD]
+    //    ↓
+    // Pitch / Speed Control [Done]
     //    ↓
     // Equalizer (EQ) [Done]
     //   ↓
+    // Voice Reduction Factor [Done]
+    //   ↓
     // Virtual Bass (EQ) (for small speakes) [Done]
     //   ↓
-    // Compressor (optional but powerful)
+    // Compressor (optional but powerful) [TBD]
     //    ↓
     // Delay [Done]
     //    ↓
@@ -245,17 +279,15 @@ public class AVAudioEngineManager {
         let newEngine = AVAudioEngine ()
         let newPlayerNode = AVAudioPlayerNode ()
         
+        let newTimePitchNode = AVAudioUnitTimePitch ()
         let newEQUnit = getAVAudioUnitEQ ()
-
+        
         let newReverbUnit = AVAudioUnitReverb ()
-        // logAudioUnit (audioUnit: newReverbUnit)
-
         // some defaults for reverb Unit
         newReverbUnit.loadFactoryPreset (.mediumRoom)
         newReverbUnit.wetDryMix = 0
         
         let newDelayUnit = AVAudioUnitDelay ()
-        
         // Some defaults for delay Unit
         newDelayUnit.delayTime = 0.02       // 200 ms
         newDelayUnit.wetDryMix = 15         // mostly dry
@@ -268,6 +300,7 @@ public class AVAudioEngineManager {
         let newVocalReductionUnit = vocalReductionProvider.avUnit
 
         newEngine.attach (newPlayerNode)
+        newEngine.attach (newTimePitchNode)
         newEngine.attach (newEQUnit)
         newEngine.attach (newReverbUnit)
         newEngine.attach (newDelayUnit)
@@ -278,10 +311,13 @@ public class AVAudioEngineManager {
             newEngine.attach (newVocalReductionUnit)
         }
 
-        // First provide the raw music to the EQ unit, to shape the raw signal
-        newEngine.connect (newPlayerNode, to: newEQUnit, format: nil)
+        // First provide the raw music to the time-pitch unit
+        newEngine.connect (newPlayerNode, to: newTimePitchNode, format: nil)
         
-        // Next connect vocalreduction, and then delay
+        // Provide the raw music to the EQ unit, to shape the raw signal
+        newEngine.connect (newTimePitchNode, to: newEQUnit, format: nil)
+        
+        // Connect vocalreduction, and then delay
         if let newVocalReductionUnit {
             newEngine.connect (newEQUnit, to: newVocalReductionUnit, format: nil)
             newEngine.connect (newVocalReductionUnit, to: newDelayUnit, format: nil)
@@ -289,7 +325,7 @@ public class AVAudioEngineManager {
             newEngine.connect (newEQUnit, to: newDelayUnit, format: nil)
         }
         
-        // Next connect newVirtualBass, and then reverb
+        // Connect newVirtualBass, and then reverb
         if let newVirtualBassUnit {
             newEngine.connect (newDelayUnit, to: newVirtualBassUnit, format: nil)
             newEngine.connect (newVirtualBassUnit, to: newReverbUnit, format: nil)
@@ -303,6 +339,7 @@ public class AVAudioEngineManager {
 
         self.engine = newEngine
         self.playerNode = newPlayerNode
+        self.timePitchUnit = newTimePitchNode
         self.eqUnit = newEQUnit
         self.reverbUnit = newReverbUnit
         self.delayUnit = newDelayUnit
@@ -316,6 +353,8 @@ public class AVAudioEngineManager {
             NotificationCenter.default.addObserver (self, selector: #selector(self.speakerTypeChange(notification:)), name: .speakerTypeChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.eqBoostsChange(notification:)), name: .eqBoostsChange, object: nil)
             NotificationCenter.default.addObserver (self, selector: #selector(self.vocalReductionFactorChange(notification:)), name: .vocalReductionFactorChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.pitchAdjustmentFactorChange(notification:)), name: .pitchAdjustmentFactorChange, object: nil)
+            NotificationCenter.default.addObserver (self, selector: #selector(self.speedAdjustmentFactorChange(notification:)), name: .speedAdjustmentFactorChange, object: nil)
             didRegisterObservers = true
         }
     }

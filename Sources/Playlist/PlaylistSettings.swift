@@ -18,6 +18,8 @@ let CURRENT_SPEAKER_TYPE_KEY = "currentSpeakerType"
 let EQ_BASS_BOOST_SCALE_KEY = "eqBassBoostScale"
 let EQ_MID_BOOST_SCALE_KEY = "eqMidBoostScale"
 let VOCAL_REDUCTION_KEY = "vocalReductionFactor"
+let PITCH_ADJUSTMENT_KEY = "pitchAdjustmentFactor"
+let SPEED_ADJUSTMENT_KEY = "speedAdjustmentFactor"
 let EQ_TREBLE_BOOST_SCALE_KEY = "eqTrebleBoostScale"
 let LOG_DIAGNOSTICS_KEY = "logDiagnostics"
 let LOAD_DUPLICATE_PLAYABLES_KEY = "loadDuplicatePlayables"
@@ -40,7 +42,9 @@ public class PlaylistSettings {
     public private(set) var eqBoosts: EQBoosts
     
     public private(set) var vocalReductionFactor: Float
-    
+    public private(set) var pitchAdjustmentFactor: Float
+    public private(set) var speedAdjustmentFactor: Float
+
     public var hasAppleMusicSubscription: Bool = false  // If true, the app has an Apple Music subscription.
     public let showBetaFeatures: Bool = false           // Internal variable to control display of beta features
     
@@ -134,6 +138,8 @@ public class PlaylistSettings {
         self.eqBoosts.treble = UserDefaults.standard.float (forKey: EQ_TREBLE_BOOST_SCALE_KEY)
         
         self.vocalReductionFactor = UserDefaults.standard.object (forKey: VOCAL_REDUCTION_KEY) == nil ? 1.0 : UserDefaults.standard.float (forKey: VOCAL_REDUCTION_KEY)
+        self.pitchAdjustmentFactor = UserDefaults.standard.float (forKey: PITCH_ADJUSTMENT_KEY)
+        self.speedAdjustmentFactor = UserDefaults.standard.object (forKey: SPEED_ADJUSTMENT_KEY) == nil ? 1.0 : UserDefaults.standard.float (forKey: SPEED_ADJUSTMENT_KEY)
 
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY)
         self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY)
@@ -213,7 +219,22 @@ public class PlaylistSettings {
         if propagateChange {
             NotificationCenter.default.post (name: .vocalReductionFactorChange, object: self.vocalReductionFactor)
         }
-
+    }
+    
+    public func set (pitchAdjustmentFactor: Float, propagateChange: Bool = false) {
+        self.pitchAdjustmentFactor = pitchAdjustmentFactor
+        UserDefaults.standard.set (pitchAdjustmentFactor, forKey: PITCH_ADJUSTMENT_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .pitchAdjustmentFactorChange, object: self.pitchAdjustmentFactor)
+        }
+    }
+    
+    public func set (speedAdjustmentFactor: Float, propagateChange: Bool = false) {
+        self.speedAdjustmentFactor = speedAdjustmentFactor
+        UserDefaults.standard.set (speedAdjustmentFactor, forKey: SPEED_ADJUSTMENT_KEY)
+        if propagateChange {
+            NotificationCenter.default.post (name: .speedAdjustmentFactorChange, object: self.speedAdjustmentFactor)
+        }
     }
     
     private func setSortShuffleLowerLimit (sortShuffleFactor: Double) {
@@ -262,5 +283,7 @@ public extension Notification.Name {
     static let prioritizePlayHistoryChange = Notification.Name ("prioritizePlayHistoryChange")
     static let eqBoostsChange = Notification.Name ("eqBoostsChange")
     static let vocalReductionFactorChange = Notification.Name ("vocalReductionFactorChange")
+    static let pitchAdjustmentFactorChange = Notification.Name ("pitchAdjustmentFactorChange")
+    static let speedAdjustmentFactorChange = Notification.Name ("speedAdjustmentFactorChange")
     static let audioGroupListeningChange = Notification.Name ("audioGroupListeningChange")
 }

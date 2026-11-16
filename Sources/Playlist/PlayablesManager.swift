@@ -519,7 +519,9 @@ public class PlayablesManager: ObservableObject {
         let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let eqBoosts = self.settings.eqBoosts
         let vocalReductionFactor = self.settings.vocalReductionFactor
-        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor)
+        let pitchAdjustmentFactor = self.settings.pitchAdjustmentFactor
+        let speedAdjustmentFactor = self.settings.speedAdjustmentFactor
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor, pitchAdjustmentFactor: pitchAdjustmentFactor, speedAdjustmentFactor: speedAdjustmentFactor)
         
         if fromStart {
             do {
@@ -607,7 +609,9 @@ public class PlayablesManager: ObservableObject {
         let speakerType = self.settings.speakerTypeModel.currentSpeakerType
         let eqBoosts = self.settings.eqBoosts
         let vocalReductionFactor = self.settings.vocalReductionFactor
-        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor)
+        let pitchAdjustmentFactor = self.settings.pitchAdjustmentFactor
+        let speedAdjustmentFactor = self.settings.speedAdjustmentFactor
+        let audioSettings = AudioSettings (audioLocation: audioLocation, speakerType: speakerType, eqBoosts: eqBoosts, vocalReductionFactor: vocalReductionFactor, pitchAdjustmentFactor: pitchAdjustmentFactor, speedAdjustmentFactor: speedAdjustmentFactor)
         selectedListPlayable.playable.playAt (playContext: playContext, atTime: atTime, audioSettings: audioSettings)
         
         // Update NowPlayingInfo, since atTime shown needs to be updated
