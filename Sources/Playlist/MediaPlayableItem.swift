@@ -15,8 +15,8 @@ import MyUtilLib
 // The item is based on MPMediaItem which is available only on iOS.
 // The item extracts its properties using the API supported  by MPMediaItem. It does not attempt to
 // look directly at the metadata that might be stored with the item.
-// The audio item is expected to represent a user (manually - such as thru' iTunes from a laptop/macbook) loaded audio data, or
-// a DRM Protected audio data that may have been downloaded by the Apple Music app.
+// The audio item is expected to represent a user (manually - such as thru' iTunes,
+// or an audio item that may have been downloaded by the Apple Music app.
 @available(iOS 16, *)
 public class MediaPlayableItem: PlayableItem {
     public let mediaItem: MPMediaItem

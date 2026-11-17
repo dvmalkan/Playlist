@@ -12,7 +12,7 @@ import MyUtilLib
 // A PlayableItem that represents a audio item in the user's media library.
 // The playable item represents an item that is in Apple Music's library (possibly downloaded).
 // It is normally created if a MediaAudioPlayableItem cannot be created when the item does not have a valid URL.
-// Such a playable item will be digitally protected, which is why it does not have a URL.
+// Such a playable item will be digitally (DRM) protected, which is why it does not have a URL.
 // The playable item is played using an MPMusicPlayerController, which in turn is managed by MPMusicPlayerManager.
 // The playable item is a sub-type of MediaPlayableItem which is available only on iOS.
 @available(iOS 16, *)
@@ -21,6 +21,10 @@ public class MediaControllerPlayableItem: MediaPlayableItem {
 
     public override var userSource: PlayableLibrarySource { return .APPLE_MUSIC_LIBRARY }
     
+    public override var isDRMProtected: Bool {
+        get { return true }
+    }
+
     deinit {
         musicPlayerManager.stop ()
     }

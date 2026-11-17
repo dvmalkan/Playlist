@@ -35,6 +35,10 @@ public class PlayableItem {
     // The override property holder - mainly for tag category properties.
     private var overrideMetadata: OverrideMetadata
     
+    public var isDRMProtected: Bool {
+        get { return false }
+    }
+    
     public init (playableKey: PlayableKey, playlistDb: PlaylistDb?) {
         self.playableKey = playableKey
         self.playlistDb = playlistDb
