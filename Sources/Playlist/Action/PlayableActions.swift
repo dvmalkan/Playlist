@@ -97,7 +97,7 @@ public final class PlayNextPlayableAction: BaseAction {
 public final class PlayAtPlayableAction: BaseAction {
     private let atTime: Double
 
-    public override var name: String { "Play At" }
+    public override var name: String { "Play At: \(atTime)" }
     
     public init (atTime: Double) {
         self.atTime = atTime

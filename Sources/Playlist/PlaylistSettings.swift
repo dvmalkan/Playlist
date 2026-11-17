@@ -8,7 +8,7 @@
 import Foundation
 import MyUtilLib
 
-let LOAD_APPLE_MUSIC_KEY = "loadAppleMusic"
+let LOAD_APPLE_MUSIC_PLAYLISTS_KEY = "loadAppleMusicPlaylists"
 let PRIORITIZE_LIKE_DISLIKE_KEY = "prioritizeLikeDislike"
 let PRIORITIZE_PLAY_HISTORY_KEY = "prioritizePlayHistory"
 let SORT_SHUFFLE_FACTOR_KEY = "sortShuffleFactor"
@@ -49,15 +49,15 @@ public class PlaylistSettings {
     public let showBetaFeatures: Bool = false           // Internal variable to control display of beta features
     
     // If true, load Apple Music playlists. If changed the App needs to be reloaded to reflect the change.
-    public var loadAppleMusic: Bool {
+    public var loadAppleMusicPlaylists: Bool {
         didSet {
-            UserDefaults.standard.set (loadAppleMusic, forKey: LOAD_APPLE_MUSIC_KEY)
+            UserDefaults.standard.set (loadAppleMusicPlaylists, forKey: LOAD_APPLE_MUSIC_PLAYLISTS_KEY)
         }
     }
     
-    // Initial value of loadAppleMusic while loading songs. Set during initialization.
+    // Initial value of loadAppleMusicPlaylists while loading playlists. Set during initialization.
     // This is needed to message user if they change the settings to reload the App to reflect the change.
-    public let initialLoadAppleMusic: Bool
+    public let initialLoadAppleMusicPlaylists: Bool
     
     public var loadDuplicatePlayables: Bool {
         didSet {
@@ -142,8 +142,8 @@ public class PlaylistSettings {
         self.speedAdjustmentFactor = UserDefaults.standard.object (forKey: SPEED_ADJUSTMENT_KEY) == nil ? 1.0 : UserDefaults.standard.float (forKey: SPEED_ADJUSTMENT_KEY)
 
         self.loadDuplicatePlayables = UserDefaults.standard.bool (forKey: LOAD_DUPLICATE_PLAYABLES_KEY)
-        self.loadAppleMusic = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_KEY)
-        self.initialLoadAppleMusic = self.loadAppleMusic
+        self.loadAppleMusicPlaylists = UserDefaults.standard.bool (forKey: LOAD_APPLE_MUSIC_PLAYLISTS_KEY)
+        self.initialLoadAppleMusicPlaylists = self.loadAppleMusicPlaylists
         self.prioritizeLikeDislike = UserDefaults.standard.bool (forKey: PRIORITIZE_LIKE_DISLIKE_KEY)
         self.prioritizePlayHistory = UserDefaults.standard.bool (forKey: PRIORITIZE_PLAY_HISTORY_KEY)
         self.sortShuffleFactor = UserDefaults.standard.double (forKey: SORT_SHUFFLE_FACTOR_KEY)

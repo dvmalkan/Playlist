@@ -12,7 +12,7 @@ public final class CreateHandpickedPlaylistAction: BaseAction {
     private let playlistName: String
 
     public override var name: String {
-        "Create Handpicked Playlist"
+        "Create Handpicked Playlist: \(playlistName)"
     }
     
     public init (playlistName: String) {
@@ -35,7 +35,7 @@ public final class CreateSmartPlaylistAction: BaseAction {
     private let filterExpression: String
 
     public override var name: String {
-        "Create Smart Playlist"
+        "Create Smart Playlist: \(playlistName), base: \(basePlaylist), expression: \(filterExpression)"
     }
     
     public init (playlistName: String, basePlaylist: Playlist, filterExpression: String) {
@@ -57,7 +57,7 @@ public final class DeletePlaylistAction: BaseAction {
     private let playlist: Playlist
 
     public override var name: String {
-        "Delete Playlist"
+        "Delete Playlist: \(playlist.name)"
     }
     
     public init (playlist: Playlist) {
@@ -78,7 +78,7 @@ public final class RenamePlaylistAction: BaseAction {
     private let newName: String
 
     public override var name: String {
-        "Rename Playlist"
+        "Rename Playlist: \(playlist.name) to \(newName)"
     }
     
     public init (playlist: Playlist, newName: String) {
@@ -99,7 +99,7 @@ public final class PlayPlaylistAction: BaseAction {
     private let playlistID: UUID
 
     public override var name: String {
-        "Play Playlist"
+        "Play Playlist: \(playlistID)"
     }
     
     public init (playlistID: UUID) {

@@ -43,7 +43,7 @@ public class PlaylistManager: ObservableObject {
         self.playlistDb = playlistDb
         
         // Load the playlists from the database
-        try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist, loadAppleMusicPlaylists: settings.loadAppleMusic)
+        try! playlistDict = self.playlistDb?.loadPlaylists (allPlaylist: allPlaylist, loadAppleMusicPlaylists: settings.loadAppleMusicPlaylists)
         
         // Add the allPlaylist to the playlistDict
         try! addPlaylist (playlist: allPlaylist)

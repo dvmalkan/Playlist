@@ -82,7 +82,7 @@ public final class ImportAudioFileAction: BaseAction {
     private let sourceURL: URL
 
     public override var name: String {
-        "Import Audio File"
+        "Import Audio File: \(sourceURL)"
     }
 
     public init (folderPlaylist: FolderPlaylist, sourceURL: URL) {
@@ -106,7 +106,7 @@ public final class ExportAudioFileAction: BaseAction {
     private let exportPolicy: ExportPolicy
 
     public override var name: String {
-        "Import Audio File"
+        "Import Audio File: \(destinationFolder)"
     }
 
     public init (folderPlaylist: FolderPlaylist, playableKey: PlayableKey, destinationFolder: URL, exportPolicy: ExportPolicy) {

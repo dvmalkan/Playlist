@@ -15,12 +15,12 @@ public final class ActionManager {
     public init () {}
 
     public func perform (action: Action, actionContext: ActionContext) throws {
-        AppLog.info ("Performing Action: \(action.name)")
+        AppLog.info ("Perform: \(action.name)", category: "Action")
         try action.perform (actionContext: actionContext)
     }
     
     public func performAsync (action: Action, actionContext: ActionContext) async throws {
-        AppLog.info ("Performing Action: \(action.name)")
+        AppLog.info ("Perform Async: \(action.name)", category: "Action")
         try await action.performAsync (actionContext: actionContext)
     }
 }
