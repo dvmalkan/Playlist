@@ -701,11 +701,9 @@ public class PlayablesManager: ObservableObject {
                 playId = newId
             } while !isExpanded (id: playId)
             
-            if !continueLoop { break }
-            
             do {
                 try setAndPlay (newListPlayable: listPlayables[playId])
-                break
+                break       // continueLoop is existed, as we found a reasonable Playable to play and no error was thrown.
             } catch {
                 switch error {
                 case ErrorAVAudioFilePrepare.CannotInterruptOthers:
@@ -721,7 +719,7 @@ public class PlayablesManager: ObservableObject {
                     // Ideally, we should re-throw the error, or return a fail status. But for now we return silently,
                     // as the caller wouldn't have any idea how to handle the error. Currently we do not know under
                     // what situation this failure would occur
-                    continueLoop = false
+                    continueLoop = false    // Time to exit continueLoop
                     break
                 }
             }
