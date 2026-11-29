@@ -123,13 +123,13 @@ public class AVAudioEngineManager {
         delayUnit.wetDryMix = min (35, max (0, finalDelayMix))
 
         if let delayTime = delayTime {
-            let clampedDelayTime = min(0.20, max(0.03, delayTime))
-            delayUnit.delayTime = TimeInterval(clampedDelayTime)
+            let clampedDelayTime = min (0.20, max (0.03, delayTime))
+            delayUnit.delayTime = TimeInterval (clampedDelayTime)
         }
         
         let auVirtualBassUnit = virtualBassUnit?.auAudioUnit as? VirtualBassAudioUnit
         if let auVirtualBassUnit {
-            auVirtualBassUnit.isActive = speakerType == .PhoneSpeaker || speakerType == .BuiltInSpeaker
+            auVirtualBassUnit.isActive = eqBoosts.bass != 0.0 && (speakerType == .PhoneSpeaker || speakerType == .BuiltInSpeaker)
         }
         
         let auVocalReductionUnit = vocalReductionUnit?.auAudioUnit as? VocalReductionAudioUnit
